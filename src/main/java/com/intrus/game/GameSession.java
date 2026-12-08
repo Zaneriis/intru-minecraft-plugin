@@ -362,9 +362,9 @@ public final class GameSession {
                         e.getValue() + ". " + env.name(e.getKey()) + " : +" + points.get(e.getKey()) + " points"));
         // Étape 6 : fondu au noir et retour dans la salle du conseil, puis le vote.
         phase = Phase.VOTE;
-        int token = voteToken;
+        int councilToken = voteToken;
         transition(() -> teleporter.toCouncil(audience()), () -> {
-            if (phase == Phase.VOTE && token == voteToken) {
+            if (phase == Phase.VOTE && councilToken == voteToken) {
                 startVote();
             }
         });
