@@ -18,15 +18,15 @@ class StartChecksTest {
 
     @Test
     void tooFewOrTooManyPlayersBlock() {
-        assertEquals(1, StartChecks.check(2, 3, 15, false, List.of()).blockers().size());
-        assertEquals(1, StartChecks.check(16, 3, 15, false, List.of()).blockers().size());
-        assertTrue(StartChecks.check(3, 3, 15, false, List.of()).canStart(false));
-        assertTrue(StartChecks.check(15, 3, 15, false, List.of()).canStart(false));
+        assertEquals(1, StartChecks.check(2, 3, 15, false, List.of(), List.of()).blockers().size());
+        assertEquals(1, StartChecks.check(16, 3, 15, false, List.of(), List.of()).blockers().size());
+        assertTrue(StartChecks.check(3, 3, 15, false, List.of(), List.of()).canStart(false));
+        assertTrue(StartChecks.check(15, 3, 15, false, List.of(), List.of()).canStart(false));
     }
 
     @Test
     void missingPackBlocksOnlyWhenRequired() {
-        assertTrue(StartChecks.check(5, 3, 15, false, List.of("Bob")).canStart(false));
+        assertTrue(StartChecks.check(5, 3, 15, false, List.of("Bob"), List.of()).canStart(false));
         StartChecks.Report r = StartChecks.check(5, 3, 15, true, List.of("Bob", "Carol"), List.of());
         assertFalse(r.canStart(false));
         assertTrue(r.blockers().get(0).contains("Bob, Carol"));
