@@ -151,6 +151,11 @@ public final class GameManager {
         return new Result(true, "Étape passée (" + before + ").");
     }
 
+    /** Un joueur clique son objet « prêt ». Faux si aucune partie n'attend de « prêt » ou qu'il n'y joue pas. */
+    public boolean toggleReady(UUID player) {
+        return session().map(s -> s.toggleReady(player)).orElse(false);
+    }
+
     public Result setIntrus(Set<UUID> chosen) {
         Optional<GameSession> current = session();
         if (current.isEmpty()) {

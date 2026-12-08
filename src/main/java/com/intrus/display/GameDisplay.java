@@ -28,6 +28,15 @@ public interface GameDisplay {
     /** Retire la boss bar du compte à rebours. */
     void clearCountdown();
 
+    /**
+     * Système « prêt » : donne (ou met à jour) l'objet « Pas prêt / Prêt » dans la barre de chaque joueur de
+     * {@code players} et la croix rouge ou le check vert au-dessus de sa tête, selon qu'il est dans {@code ready}.
+     */
+    void ready(Collection<UUID> players, java.util.Set<UUID> ready);
+
+    /** Retire les objets « prêt » et les indicateurs au-dessus des têtes. */
+    void clearReady();
+
     /** Affichage qui ne fait rien : tests et épreuves lancées sans écran. */
     GameDisplay NONE = new GameDisplay() {
         @Override
@@ -47,5 +56,11 @@ public interface GameDisplay {
 
         @Override
         public void clearCountdown() {}
+
+        @Override
+        public void ready(Collection<UUID> players, java.util.Set<UUID> ready) {}
+
+        @Override
+        public void clearReady() {}
     };
 }

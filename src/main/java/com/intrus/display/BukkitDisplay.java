@@ -2,7 +2,9 @@ package com.intrus.display;
 
 import java.time.Duration;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -13,9 +15,16 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
 
 /** {@link GameDisplay} branché sur Paper : titres, boss bar et sons Adventure, images du pack via la police. */
 public final class BukkitDisplay implements GameDisplay {
@@ -28,8 +37,21 @@ public final class BukkitDisplay implements GameDisplay {
     private final Set<UUID> barViewers = new LinkedHashSet<>();
     private BukkitTask barTask;
 
+    /** Emplacement de la barre rapide où l'objet « prêt » est posé. */
+    static final int READY_SLOT = 4;
+
+    private final ReadyItems readyItems;
+    /** Ce que le joueur avait dans l'emplacement avant qu'on y pose l'objet « prêt ». */
+    private final Map<UUID, ItemStack> replaced = new HashMap<>();
+    private final Map<UUID, TextDisplay> indicators = new HashMap<>();
+
     public BukkitDisplay(Plugin plugin) {
         this.plugin = plugin;
+        this.readyItems = new ReadyItems(plugin);
+    }
+
+    public ReadyItems readyItems() {
+        return readyItems;
     }
 
     private static Duration ticks(long ticks) {
@@ -120,5 +142,78 @@ public final class BukkitDisplay implements GameDisplay {
             bar = null;
         }
         barViewers.clear();
+    }
+
+    // ------------------------------------------------- système « prêt »
+
+    @Override
+    public void ready(Collection<UUID> players, java.util.Set<UUID> ready) {
+        each(players, p -> {
+            boolean isReady = ready.contains(p.getUniqueId());
+            ItemStack current = p.getInventory().getItem(READY_SLOT);
+            if (!readyItems.isReadyItem(current)) {
+                replaced.putIfAbsent(p.getUniqueId(), current);
+            }
+            p.getInventory().setItem(READY_SLOT, readyItems.create(isReady));
+            p.getInventory().setHeldItemSlot(READY_SLOT);
+            indicator(p).text(Component.text(isReady ? Glyphs.ICON_CHECK : Glyphs.ICON_CROSS).font(HUD));
+        });
+    }
+
+    @Override
+    public void clearReady() {
+        for (UUID id : new LinkedHashSet<>(indicators.keySet())) {
+            release(id);
+        }
+        for (UUID id : new LinkedHashSet<>(replaced.keySet())) {
+            release(id);
+        }
+    }
+
+    /** Rend au joueur son emplacement et retire son indicateur (aussi quand il se déconnecte en plein « prêt »). */
+    public void release(UUID id) {
+        TextDisplay indicator = indicators.remove(id);
+        if (indicator != null) {
+            indicator.remove();
+        }
+        Player player = Bukkit.getPlayer(id);
+        if (player != null && replaced.containsKey(id)) {
+            ItemStack previous = replaced.get(id);
+            // L'objet « prêt » est retiré où qu'il soit, puis l'objet d'origine revient : à sa place s'il est
+            // libre, sinon dans l'inventaire, et au sol si celui-ci est plein. Il ne se perd jamais.
+            for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
+                if (readyItems.isReadyItem(player.getInventory().getItem(slot))) {
+                    player.getInventory().setItem(slot, null);
+                }
+            }
+            if (previous != null) {
+                if (player.getInventory().getItem(READY_SLOT) == null) {
+                    player.getInventory().setItem(READY_SLOT, previous);
+                } else {
+                    player.getInventory().addItem(previous).values()
+                            .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+                }
+            }
+        }
+        replaced.remove(id);
+    }
+
+    /** Croix ou check au-dessus de la tête : un texte flottant monté sur le joueur, caché à lui-même. */
+    private TextDisplay indicator(Player player) {
+        TextDisplay existing = indicators.get(player.getUniqueId());
+        if (existing != null && existing.isValid()) {
+            return existing;
+        }
+        TextDisplay display = player.getWorld().spawn(player.getLocation(), TextDisplay.class, td -> {
+            td.setBillboard(Display.Billboard.CENTER);
+            td.setBackgroundColor(Color.fromARGB(0));
+            td.setPersistent(false);
+            td.setTransformation(new Transformation(
+                    new Vector3f(0f, 0.45f, 0f), new AxisAngle4f(), new Vector3f(2f, 2f, 2f), new AxisAngle4f()));
+        });
+        player.addPassenger(display);
+        player.hideEntity(plugin, display);
+        indicators.put(player.getUniqueId(), display);
+        return display;
     }
 }

@@ -46,7 +46,11 @@ public final class GameSession {
     /** Durée d'un fondu au noir (entrée ou sortie), d'après « Technique » : environ 10 ticks. */
     static final long FADE_TICKS = 10;
 
-    static final long BRIEFING_TICKS = 100; // 5 s de règles ; le système « prêt » arrive à la PR suivante
+    /** Attente maximale du « prêt » de tout le monde (un joueur absent ne doit pas bloquer la partie). */
+    static final long READY_TIMEOUT_TICKS = 60 * 20;
+
+    /** Décompte 3, 2, 1 avant le début de l'épreuve. */
+    static final long COUNTDOWN_TICKS = 60;
     static final long BETWEEN_ROUNDS_TICKS = 60;
 
     /** Le titre de rôle (5 + 50 + 10 ticks) doit rester lisible avant que la roue ne prenne l'écran. */
@@ -79,6 +83,10 @@ public final class GameSession {
     private boolean instant;
     /** L'intrus a déjà appris son rôle pour cette manche. */
     private boolean roleRevealed;
+    /** Étape 4 : les joueurs qui ont cliqué « Prêt », tant que {@code readyOpen} est vrai. */
+    private final Set<UUID> ready = new LinkedHashSet<>();
+    private boolean readyOpen;
+    private boolean starting;
     /** La révélation finale est faite : il ne reste que l'annonce du vainqueur. */
     private boolean finishing;
 
@@ -175,6 +183,7 @@ public final class GameSession {
         runToken++;
         voteToken++;
         display.clearCountdown();
+        display.clearReady();
         display.black(audience(), false);
         env.broadcast("La partie est arrêtée.");
         phase = Phase.ENDED;
@@ -328,12 +337,72 @@ public final class GameSession {
         // Étape 4 : fondu au noir, arrivée sur l'épreuve, règles.
         transition(() -> teleporter.toArena(currentEntry().id(), onlinePlayers(), spectatorsOnline()), () -> {
             env.broadcast("Règles : " + currentEntry().rules());
-            later(BRIEFING_TICKS, this::startRunning);
+            display.sound(audience(), Sounds.RULES);
+            openReady();
         });
+    }
+
+    /** Un joueur clique son objet « prêt » (ou le reclique pour annuler). Faux si ce n'est pas le moment. */
+    public boolean toggleReady(UUID id) {
+        if (phase != Phase.BRIEFING || !readyOpen || !players.contains(id) || !onlinePlayers().contains(id)) {
+            return false;
+        }
+        boolean nowReady = ready.add(id);
+        if (!nowReady) {
+            ready.remove(id);
+        }
+        display.ready(onlinePlayers(), ready);
+        display.sound(List.of(id), nowReady ? Sounds.READY_ON : Sounds.READY_OFF);
+        if (starting && !nowReady) {
+            starting = false;
+            display.clearCountdown();
+            env.broadcast(env.name(id) + " n'est plus prêt : le départ est annulé.");
+            later(READY_TIMEOUT_TICKS, this::readyTimedOut);
+        } else if (!starting && onlinePlayers().stream().allMatch(ready::contains)) {
+            beginCountdown();
+        }
+        return true;
+    }
+
+    private void openReady() {
+        ready.clear();
+        readyOpen = true;
+        starting = false;
+        env.broadcast("Clique sur l'objet de ta barre pour passer « Prêt ». L'épreuve démarre quand tout le monde l'est.");
+        display.ready(onlinePlayers(), ready);
+        later(READY_TIMEOUT_TICKS, this::readyTimedOut);
+    }
+
+    private void readyTimedOut() {
+        env.broadcast("Temps écoulé : l'épreuve démarre quand même.");
+        ready.addAll(onlinePlayers());
+        display.ready(onlinePlayers(), ready);
+        beginCountdown();
+    }
+
+    /** Étape 4 : tout le monde est prêt, décompte 3, 2, 1 puis l'épreuve. */
+    private void beginCountdown() {
+        starting = true;
+        display.countdown(audience(), "L'épreuve démarre", COUNTDOWN_TICKS);
+        display.sound(audience(), Sounds.COUNTDOWN);
+        countdownStep(3);
+    }
+
+    private void countdownStep(int n) {
+        if (n == 0) {
+            startRunning();
+            return;
+        }
+        display.title(audience(), String.valueOf(n), "");
+        later(COUNTDOWN_TICKS / 3, () -> countdownStep(n - 1));
     }
 
     private void startRunning() {
         cancelPending();
+        readyOpen = false;
+        starting = false;
+        display.clearReady();
+        display.clearCountdown();
         participants = onlinePlayers();
         if (participants.size() < minPlayers) {
             env.broadcast("Il ne reste pas assez de joueurs connectés : la partie s'arrête.");
@@ -440,6 +509,8 @@ public final class GameSession {
     private void end() {
         cancelPending();
         finishing = false;
+        readyOpen = false;
+        display.clearReady();
         display.clearCountdown();
         phase = Phase.ENDED;
         broadcastStandings("Classement final :");

@@ -22,6 +22,8 @@ final class RecordingDisplay implements GameDisplay {
     final List<Boolean> blacks = new ArrayList<>();
     final List<String> countdowns = new ArrayList<>();
     int cleared;
+    final List<Set<UUID>> readies = new ArrayList<>();
+    int readyCleared;
 
     @Override
     public void title(Collection<UUID> to, String title, String subtitle) {
@@ -51,6 +53,16 @@ final class RecordingDisplay implements GameDisplay {
     @Override
     public void clearCountdown() {
         cleared++;
+    }
+
+    @Override
+    public void ready(Collection<UUID> players, Set<UUID> ready) {
+        readies.add(Set.copyOf(ready));
+    }
+
+    @Override
+    public void clearReady() {
+        readyCleared++;
     }
 
     long soundCount(String key) {
