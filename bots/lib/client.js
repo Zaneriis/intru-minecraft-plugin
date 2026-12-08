@@ -41,6 +41,7 @@ class Client {
     this.name = name;
     this.bot = bot;
     this.log = [];
+    this.debugCount = 0;
     this.attach();
   }
 
@@ -80,6 +81,24 @@ class Client {
 
   attach() {
     const c = this.bot._client;
+    // Le serveur expulse un client qui envoie une position ou une rotation non finie (« Invalid move player
+    // packet received ») : on garde des valeurs valides même si le paquet traduit par Via est incomplet.
+    const write = c.write.bind(c);
+    c.write = (name, params) => {
+      if (params && ['position', 'position_look', 'look'].includes(name)) {
+        if ('yaw' in params && !Number.isFinite(params.yaw)) params.yaw = 0;
+        if ('pitch' in params && !Number.isFinite(params.pitch)) params.pitch = 0;
+        if (process.env.BOT_DEBUG && this.debugCount++ < 6) {
+          console.log(`[debug ${this.name}] envoi ${name} ${JSON.stringify(params, jsonSafe)}`);
+        }
+      }
+      return write(name, params);
+    };
+    c.on('position', (packet) => {
+      if (process.env.BOT_DEBUG && this.debugCount < 6) {
+        console.log(`[debug ${this.name}] reçu position ${JSON.stringify(packet, jsonSafe)}`);
+      }
+    });
     c.on('packet', (data, meta) => {
       switch (meta.name) {
         case 'set_title_text':
