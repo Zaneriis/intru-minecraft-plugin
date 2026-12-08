@@ -34,6 +34,12 @@ public final class MiniGameRegistry {
         return new ArrayList<>(entries.keySet());
     }
 
+    /** Les épreuves qui défilent sur la roue : toutes les vraies épreuves (celles de test s'il n'y en a aucune). */
+    public List<String> wheelIds() {
+        List<String> real = entries.values().stream().filter(e -> !e.debugOnly()).map(Entry::id).toList();
+        return real.isEmpty() ? ids() : real;
+    }
+
     /**
      * Tire {@code rounds} épreuves sans jamais deux fois la même dans une partie. S'il y en a moins que de
      * manches, la partie compte autant de manches que d'épreuves. Les épreuves de test ne sont tirées que

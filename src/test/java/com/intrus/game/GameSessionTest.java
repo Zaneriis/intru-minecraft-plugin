@@ -119,6 +119,11 @@ class GameSessionTest {
         ticker.advance(2 * GameSession.FADE_TICKS + 30 * 20 - 1);
         assertEquals(Phase.COUNCIL, s.phase());
         ticker.advance(1);
+        // Le rôle de l'intrus reste seul à l'écran un moment avant la roue.
+        assertEquals(Phase.COUNCIL, s.phase());
+        ticker.advance(GameSession.ROLE_TICKS - 1);
+        assertEquals(Phase.COUNCIL, s.phase());
+        ticker.advance(1);
         assertEquals(Phase.WHEEL, s.phase());
         // La roue tourne, marque une pause sur l'image finale, puis on passe aux règles.
         long wheel = 50 + WheelAnimation.HOLD_TICKS;
@@ -222,7 +227,10 @@ class GameSessionTest {
         s.start();
         s.setIntrus(Set.of(bob));
         assertEquals(Set.of(bob), s.intrus());
-        assertTrue(env.privates.get(bob).contains("Tu es l'intrus !"));
+        // Rien n'est annoncé avant la révélation du rôle, qui ne le fait qu'une seule fois.
+        assertTrue(env.privates.isEmpty());
+        s.skip();
+        assertEquals(List.of("Tu es l'intrus !"), env.privates.get(bob));
     }
 
     @Test

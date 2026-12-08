@@ -124,6 +124,36 @@ class GameSessionDisplayTest {
     }
 
     @Test
+    void theRoleTitleStaysAloneOnScreenBeforeTheWheelStarts() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + 30 * 20 + 1);
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().contains("l'intrus")));
+        assertTrue(display.wheels.isEmpty());
+        ticker.advance(GameSession.ROLE_TICKS - 2);
+        assertTrue(display.wheels.isEmpty());
+        ticker.advance(1);
+        assertFalse(display.wheels.isEmpty());
+    }
+
+    @Test
+    void theFinalRevealStaysOnScreenBeforeTheWinnerIsAnnounced() {
+        GameSession s = session(1);
+        s.start();
+        for (int i = 0; i < 100_000 && display.soundCount(Sounds.REVEAL) == 0; i++) {
+            ticker.advance(1);
+        }
+        assertEquals(1, display.soundCount(Sounds.REVEAL));
+        assertEquals(0, display.soundCount(Sounds.VICTORY));
+        assertFalse(s.isOver());
+        ticker.advance(GameSession.BETWEEN_ROUNDS_TICKS - 1);
+        assertEquals(0, display.soundCount(Sounds.VICTORY));
+        ticker.advance(1);
+        assertEquals(1, display.soundCount(Sounds.VICTORY));
+        assertTrue(s.isOver());
+    }
+
+    @Test
     void theWheelIsShownToEveryoneAndStopsOnTheDrawnGame() {
         GameSession s = session(1);
         s.start();

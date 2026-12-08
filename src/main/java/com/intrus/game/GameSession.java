@@ -49,6 +49,9 @@ public final class GameSession {
     static final long BRIEFING_TICKS = 100; // 5 s de règles ; le système « prêt » arrive à la PR suivante
     static final long BETWEEN_ROUNDS_TICKS = 60;
 
+    /** Le titre de rôle (5 + 50 + 10 ticks) doit rester lisible avant que la roue ne prenne l'écran. */
+    static final long ROLE_TICKS = 70;
+
     private final GameSettings settings;
     private final GameEnvironment env;
     private final Ticker ticker;
@@ -74,6 +77,10 @@ public final class GameSession {
     private int voteToken;
     /** Pendant un {@code skip}, les fondus et pauses sont sautés. */
     private boolean instant;
+    /** L'intrus a déjà appris son rôle pour cette manche. */
+    private boolean roleRevealed;
+    /** La révélation finale est faite : il ne reste que l'annonce du vainqueur. */
+    private boolean finishing;
 
     /** Partie sans écran ni téléportation (tests, épreuve lancée seule en debug). */
     public GameSession(
@@ -187,9 +194,15 @@ public final class GameSession {
     private void skipStep() {
         display.clearCountdown();
         display.black(audience(), false);
+        if (finishing) {
+            end();
+            return;
+        }
         switch (phase) {
             case COUNCIL -> {
-                revealToIntrus();
+                if (!roleRevealed) {
+                    revealToIntrus();
+                }
                 startWheel();
             }
             case WHEEL -> startBriefing();
@@ -213,8 +226,12 @@ public final class GameSession {
     public void setIntrus(Set<UUID> chosen) {
         Set<UUID> valid = chosen.stream().filter(players::contains).collect(Collectors.toCollection(LinkedHashSet::new));
         if (phase == Phase.COUNCIL || phase == Phase.WHEEL || phase == Phase.BRIEFING) {
+            Set<UUID> before = intrus;
             intrus = valid;
-            announceIntrus();
+            if (roleRevealed) {
+                // Le rôle a déjà été annoncé : seuls les nouveaux intrus l'apprennent (sans titre, la roue est à l'écran).
+                valid.stream().filter(id -> !before.contains(id)).forEach(id -> env.send(id, "Tu es l'intrus !"));
+            }
         } else {
             forcedIntrus = valid;
         }
@@ -225,6 +242,7 @@ public final class GameSession {
     private void nextRound() {
         round++;
         phase = Phase.COUNCIL;
+        roleRevealed = false;
         drawIntrus();
         if (round == 1) {
             // Étape 2 : fondu au noir, salle du conseil, présentation, puis l'intrus apprend son rôle.
@@ -234,17 +252,13 @@ public final class GameSession {
                 display.countdown(audience(), "Présentation du mode", ticks);
                 later(ticks, () -> {
                     display.clearCountdown();
-                    revealToIntrus();
-                    startWheel();
+                    revealThenWheel();
                 });
             });
         } else {
             // Étape 9 : retour dans la salle du conseil, nouvel intrus, nouvelle roue.
             env.broadcast("Manche " + round + "/" + plan.size() + " : nouvel intrus tiré au sort.");
-            later(BETWEEN_ROUNDS_TICKS, () -> {
-                revealToIntrus();
-                startWheel();
-            });
+            later(BETWEEN_ROUNDS_TICKS, this::revealThenWheel);
         }
     }
 
@@ -270,9 +284,20 @@ public final class GameSession {
 
     /** Titre et son réservés aux intrus ; les autres joueurs ne voient et n'entendent rien. */
     private void revealToIntrus() {
+        roleRevealed = true;
         announceIntrus();
         display.title(intrus, "Tu es l'intrus", "Sois discret");
         display.sound(intrus, Sounds.ROLE);
+    }
+
+    /** Le titre de rôle reste seul à l'écran le temps d'être lu ; la roue démarre ensuite (tout de suite en skip). */
+    private void revealThenWheel() {
+        revealToIntrus();
+        if (instant) {
+            startWheel();
+        } else {
+            later(ROLE_TICKS, this::startWheel);
+        }
     }
 
     private void startWheel() {
@@ -280,7 +305,7 @@ public final class GameSession {
         MiniGameRegistry.Entry entry = currentEntry();
         env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « " + entry.displayName() + " ».");
 
-        List<WheelAnimation.Frame> frames = WheelAnimation.frames(plan, entry.id(), random);
+        List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(), entry.id(), random);
         playWheel(frames, 0);
     }
 
@@ -400,7 +425,13 @@ public final class GameSession {
         broadcastStandings("Classement général :");
 
         if (round >= plan.size()) {
-            end();
+            if (instant) {
+                end();
+            } else {
+                // Laisse le titre de révélation à l'écran avant l'annonce du vainqueur.
+                finishing = true;
+                later(BETWEEN_ROUNDS_TICKS, this::end);
+            }
         } else {
             nextRound();
         }
@@ -408,6 +439,7 @@ public final class GameSession {
 
     private void end() {
         cancelPending();
+        finishing = false;
         display.clearCountdown();
         phase = Phase.ENDED;
         broadcastStandings("Classement final :");
