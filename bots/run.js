@@ -39,13 +39,20 @@ async function main() {
     process.stdout.write(`▶ ${scenario.name} (${file})\n`);
     try {
       await ctx.reset();
-      await Promise.race([
-        scenario.run(ctx),
-        sleep(scenario.timeout || 120000).then(() => {
-          ctx.abort(); // le scénario continue en arrière-plan : on lui coupe ses commandes
-          throw new Error(`Scénario trop long (> ${(scenario.timeout || 120000) / 1000} s).`);
-        }),
-      ]);
+      let timer;
+      try {
+        await Promise.race([
+          scenario.run(ctx),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => {
+              ctx.abort(); // le scénario continue en arrière-plan : on lui coupe ses commandes
+              reject(new Error(`Scénario trop long (> ${(scenario.timeout || 120000) / 1000} s).`));
+            }, scenario.timeout || 120000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer); // sans cela, le délai d'un scénario réussi interrompt le suivant
+      }
       console.log(`  ✓ réussi en ${((Date.now() - started) / 1000).toFixed(1)} s`);
     } catch (err) {
       failed++;
