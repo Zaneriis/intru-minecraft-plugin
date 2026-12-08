@@ -90,6 +90,7 @@ public final class ReadyListener implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        display.restore(player);
         for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
             if (display.readyItems().isReadyItem(player.getInventory().getItem(slot))) {
                 player.getInventory().setItem(slot, null);
