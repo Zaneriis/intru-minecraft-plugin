@@ -133,7 +133,7 @@ class GameManagerTest {
         env.join("Carol");
         manager.start(false);
         // Une partie de 3 manches maximum (3 épreuves factices) : largement assez de temps simulé.
-        ticker.advance(30 * 20 + 3 * 400);
+        ticker.advance(100_000);
         assertTrue(manager.session().isEmpty());
     }
 

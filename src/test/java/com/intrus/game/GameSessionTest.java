@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.intrus.config.GameSettings;
 import com.intrus.config.GameSettings.IntrusMode;
+import com.intrus.display.WheelAnimation;
 import com.intrus.game.GameSession.Phase;
 import com.intrus.minigame.DummyMiniGame;
 import com.intrus.minigame.MiniGame;
@@ -26,8 +27,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class GameSessionTest {
-
-    private static final long ROUND_TICKS = GameSession.WHEEL_TICKS + GameSession.BRIEFING_TICKS + 40;
 
     private FakeEnvironment env;
     private ManualTicker ticker;
@@ -56,6 +55,13 @@ class GameSessionTest {
     private GameSession session(GameSettings s, List<String> plan, VotePhase vote, int min) {
         return new GameSession(
                 s, env, ticker, registry, vote, new Random(7), List.of(alice, bob, carol), plan, min, ended::incrementAndGet);
+    }
+
+    /** Fait avancer le temps simulé jusqu'à la manche {@code round} (ou la fin de la partie). */
+    private void advanceToRound(GameSession s, int round) {
+        for (int i = 0; i < 5000 && !s.isOver() && s.round() < round; i++) {
+            ticker.advance(20);
+        }
     }
 
     private GameSession session(int rounds) {
@@ -87,6 +93,9 @@ class GameSessionTest {
         assertEquals(Phase.COUNCIL, s.phase());
         assertEquals(1, s.round());
         assertEquals(1, s.intrus().size());
+        // Le rôle n'est révélé qu'à la fin de la présentation (ici : on la passe).
+        assertTrue(env.privates.isEmpty());
+        s.skip();
         UUID intrus = s.intrus().iterator().next();
         assertEquals(List.of("Tu es l'intrus !"), env.privates.get(intrus));
         // Personne d'autre ne reçoit rien en privé.
@@ -106,13 +115,25 @@ class GameSessionTest {
     void firstRoundWaitsForThePresentationThenRunsTheWheelBriefingAndGame() {
         GameSession s = session(2);
         s.start();
-        ticker.advance(30 * 20 - 1);
+        // Fondu au noir (2 × 10 ticks) puis 30 s de présentation.
+        ticker.advance(2 * GameSession.FADE_TICKS + 30 * 20 - 1);
+        assertEquals(Phase.COUNCIL, s.phase());
+        ticker.advance(1);
+        // Le rôle de l'intrus reste seul à l'écran un moment avant la roue.
+        assertEquals(Phase.COUNCIL, s.phase());
+        ticker.advance(GameSession.ROLE_TICKS - 1);
         assertEquals(Phase.COUNCIL, s.phase());
         ticker.advance(1);
         assertEquals(Phase.WHEEL, s.phase());
-        ticker.advance(GameSession.WHEEL_TICKS);
+        // La roue tourne, marque une pause sur l'image finale, puis on passe aux règles.
+        long wheel = 50 + WheelAnimation.HOLD_TICKS;
+        ticker.advance(wheel - 1);
+        assertEquals(Phase.WHEEL, s.phase());
+        ticker.advance(1);
         assertEquals(Phase.BRIEFING, s.phase());
-        ticker.advance(GameSession.BRIEFING_TICKS);
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.BRIEFING_TICKS - 1);
+        assertEquals(Phase.BRIEFING, s.phase());
+        ticker.advance(1);
         assertEquals(Phase.RUNNING, s.phase());
     }
 
@@ -120,7 +141,7 @@ class GameSessionTest {
     void fullGameRunsEveryRoundAndEnds() {
         GameSession s = session(3);
         s.start();
-        ticker.advance(30 * 20 + 3 * ROUND_TICKS + 3 * GameSession.BETWEEN_ROUNDS_TICKS + 100);
+        ticker.advance(100_000);
         assertTrue(s.isOver());
         assertEquals(1, ended.get());
         assertEquals(3, env.count("Manche ") - env.count("nouvel intrus"));
@@ -133,7 +154,7 @@ class GameSessionTest {
     void placementPointsAreAwardedAfterEachGame() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(30 * 20 + ROUND_TICKS);
+        ticker.advance(100_000);
         // 3 joueurs, un seul classement : 30 + 20 + 10 = 60 points distribués, sans vote.
         int total = s.scores().snapshot().values().stream().mapToInt(Integer::intValue).sum();
         assertEquals(300 + 60, total);
@@ -172,7 +193,7 @@ class GameSessionTest {
         s.start();
         for (int i = 0; i < 6; i++) {
             seen.addAll(s.intrus());
-            ticker.advance(30 * 20 + ROUND_TICKS + GameSession.BETWEEN_ROUNDS_TICKS);
+            advanceToRound(s, i + 2);
         }
         assertTrue(seen.size() >= 2);
     }
@@ -182,7 +203,7 @@ class GameSessionTest {
         GameSession s = session(settings(3, false), registry.draw(new Random(1), 3), VotePhase.NONE, 2);
         s.start();
         Set<UUID> first = s.intrus();
-        ticker.advance(30 * 20 + ROUND_TICKS + GameSession.BETWEEN_ROUNDS_TICKS + 1);
+        advanceToRound(s, 2);
         assertEquals(2, s.round());
         assertEquals(first, s.intrus());
     }
@@ -206,7 +227,10 @@ class GameSessionTest {
         s.start();
         s.setIntrus(Set.of(bob));
         assertEquals(Set.of(bob), s.intrus());
-        assertTrue(env.privates.get(bob).contains("Tu es l'intrus !"));
+        // Rien n'est annoncé avant la révélation du rôle, qui ne le fait qu'une seule fois.
+        assertTrue(env.privates.isEmpty());
+        s.skip();
+        assertEquals(List.of("Tu es l'intrus !"), env.privates.get(bob));
     }
 
     @Test
@@ -226,7 +250,7 @@ class GameSessionTest {
         s.skip();
         assertEquals(Phase.RUNNING, s.phase());
         s.setIntrus(Set.of(carol));
-        ticker.advance(40);
+        advanceToRound(s, 2);
         // Le vote factice est passé : on est à la manche 2 avec l'intrus imposé.
         assertEquals(2, s.round());
         assertEquals(Set.of(carol), s.intrus());
@@ -255,7 +279,9 @@ class GameSessionTest {
     void stopCancelsEverythingAndNothingRunsAfterwards() {
         GameSession s = session(3);
         s.start();
-        ticker.advance(30 * 20 + GameSession.WHEEL_TICKS + GameSession.BRIEFING_TICKS + 5);
+        s.skip();
+        s.skip();
+        s.skip();
         assertEquals(Phase.RUNNING, s.phase());
         s.stop();
         assertTrue(s.isOver());

@@ -1,0 +1,211 @@
+package com.intrus.game;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.intrus.config.GameSettings;
+import com.intrus.config.GameSettings.IntrusMode;
+import com.intrus.display.Sounds;
+import com.intrus.minigame.DummyMiniGame;
+import com.intrus.minigame.MiniGameRegistry;
+import com.intrus.vote.VotePhase;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** Ce que la partie montre et fait entendre, et sous quel fondu elle téléporte. */
+class GameSessionDisplayTest {
+
+    private FakeEnvironment env;
+    private ManualTicker ticker;
+    private RecordingDisplay display;
+    private MiniGameRegistry registry;
+    private UUID alice;
+    private UUID bob;
+    private UUID carol;
+    private UUID spectator;
+    private final List<String> teleports = new ArrayList<>();
+
+    @BeforeEach
+    void setUp() {
+        env = new FakeEnvironment();
+        ticker = new ManualTicker();
+        display = new RecordingDisplay();
+        registry = new MiniGameRegistry();
+        DummyMiniGame.registerIn(registry);
+        alice = env.join("Alice");
+        bob = env.join("Bob");
+        carol = env.join("Carol");
+        spectator = env.join("Spectateur");
+    }
+
+    private GameSession session(int rounds) {
+        GameSettings settings =
+                new GameSettings(rounds, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, 30, false);
+        Teleporter teleporter = new Teleporter() {
+            @Override
+            public void toCouncil(Collection<UUID> everyone) {
+                teleports.add("conseil:" + everyone.size() + ":noir=" + lastBlack());
+            }
+
+            @Override
+            public void toArena(String gameId, Collection<UUID> players, Collection<UUID> spectators) {
+                teleports.add("arene:" + gameId + ":" + players.size() + "+" + spectators.size() + ":noir=" + lastBlack());
+            }
+        };
+        return new GameSession(
+                settings, env, ticker, registry, VotePhase.NONE, display, teleporter, new Random(5),
+                List.of(alice, bob, carol), registry.draw(new Random(1), rounds), 2, () -> {});
+    }
+
+    private boolean lastBlack() {
+        return !display.blacks.isEmpty() && display.blacks.get(display.blacks.size() - 1);
+    }
+
+    @Test
+    void everyTeleportationHappensWhileTheScreenIsBlack() {
+        GameSession s = session(2);
+        s.start();
+        ticker.advance(100_000);
+        assertTrue(s.isOver());
+        assertFalse(teleports.isEmpty());
+        teleports.forEach(t -> assertTrue(t.endsWith("noir=true"), t));
+        // Chaque fondu vers le noir est suivi de son retour : l'écran n'est jamais laissé noir.
+        long on = display.blacks.stream().filter(b -> b).count();
+        long off = display.blacks.stream().filter(b -> !b).count();
+        assertEquals(on, off);
+        assertFalse(lastBlack());
+    }
+
+    @Test
+    void teleportsGoToTheCouncilThenTheArenaThenBackToTheCouncil() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(100_000);
+        assertEquals(3, teleports.size());
+        assertTrue(teleports.get(0).startsWith("conseil:4"), teleports.get(0)); // spectateur compris
+        assertTrue(teleports.get(1).startsWith("arene:test-"), teleports.get(1));
+        assertTrue(teleports.get(1).contains(":3+1:"), teleports.get(1)); // 3 joueurs, 1 spectateur
+        assertTrue(teleports.get(2).startsWith("conseil:4"), teleports.get(2));
+    }
+
+    @Test
+    void presentationShowsACountdownInTheBossBar() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + 1);
+        assertEquals(List.of("Présentation du mode:600"), display.countdowns);
+        ticker.advance(100_000);
+        assertTrue(display.cleared >= 1);
+    }
+
+    @Test
+    void onlyTheIntrusGetsTheRoleTitleAndSound() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + 30 * 20 + 1);
+        UUID intrus = s.intrus().iterator().next();
+        RecordingDisplay.Title role = display.titles.stream()
+                .filter(t -> t.title().contains("l'intrus"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(Set.of(intrus), role.to());
+        RecordingDisplay.Sound sound = display.sounds.stream()
+                .filter(x -> x.key().equals(Sounds.ROLE))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(Set.of(intrus), sound.to());
+    }
+
+    @Test
+    void theRoleTitleStaysAloneOnScreenBeforeTheWheelStarts() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + 30 * 20 + 1);
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().contains("l'intrus")));
+        assertTrue(display.wheels.isEmpty());
+        ticker.advance(GameSession.ROLE_TICKS - 2);
+        assertTrue(display.wheels.isEmpty());
+        ticker.advance(1);
+        assertFalse(display.wheels.isEmpty());
+    }
+
+    @Test
+    void theFinalRevealStaysOnScreenBeforeTheWinnerIsAnnounced() {
+        GameSession s = session(1);
+        s.start();
+        for (int i = 0; i < 100_000 && display.soundCount(Sounds.REVEAL) == 0; i++) {
+            ticker.advance(1);
+        }
+        assertEquals(1, display.soundCount(Sounds.REVEAL));
+        assertEquals(0, display.soundCount(Sounds.VICTORY));
+        assertFalse(s.isOver());
+        ticker.advance(GameSession.BETWEEN_ROUNDS_TICKS - 1);
+        assertEquals(0, display.soundCount(Sounds.VICTORY));
+        ticker.advance(1);
+        assertEquals(1, display.soundCount(Sounds.VICTORY));
+        assertTrue(s.isOver());
+    }
+
+    @Test
+    void theWheelIsShownToEveryoneAndStopsOnTheDrawnGame() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(100_000);
+        assertFalse(display.wheels.isEmpty());
+        display.wheels.forEach(w -> assertEquals(Set.of(alice, bob, carol, spectator), w.to()));
+        RecordingDisplay.Wheel last = display.wheels.get(display.wheels.size() - 1);
+        assertTrue(last.last());
+        assertEquals(1, display.wheels.stream().filter(RecordingDisplay.Wheel::last).count());
+        assertTrue(env.said("la roue s'arrête sur « " + registry.get(last.center()).orElseThrow().displayName()));
+        // Un tick par image, puis le son d'arrêt une seule fois.
+        assertEquals(display.wheels.size() - 1, display.soundCount(Sounds.WHEEL_TICK));
+        assertEquals(1, display.soundCount(Sounds.WHEEL_STOP));
+    }
+
+    @Test
+    void theEndAnnouncesTheWinnerToEveryone() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(100_000);
+        RecordingDisplay.Title winner = display.titles.stream()
+                .filter(t -> t.title().equals("Vainqueur"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(Set.of(alice, bob, carol, spectator), winner.to());
+        assertEquals(1, display.soundCount(Sounds.VICTORY));
+        assertEquals(1, display.soundCount(Sounds.REVEAL));
+    }
+
+    @Test
+    void skipNeverLeavesTheScreenBlackAndSkipsTheFades() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(5); // en plein fondu vers le noir
+        assertTrue(lastBlack());
+        s.skip();
+        assertFalse(lastBlack());
+        s.skip();
+        s.skip();
+        s.skip();
+        assertTrue(s.isOver());
+        assertFalse(lastBlack());
+    }
+
+    @Test
+    void stopClearsTheScreenAndTheBossBar() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + 5); // pendant la présentation
+        int clearedBefore = display.cleared;
+        s.stop();
+        assertTrue(display.cleared > clearedBefore);
+        assertFalse(lastBlack());
+    }
+}
