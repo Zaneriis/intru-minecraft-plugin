@@ -4,3 +4,5 @@ target/
 .vscode/
 run/
 .DS_Store
+run-bots/
+node_modules/

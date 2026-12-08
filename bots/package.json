@@ -1,0 +1,16 @@
+{
+  "name": "intrus-bots",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scénarios de bots Mineflayer joués contre un vrai serveur Paper avec le plugin L'intrus.",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "mineflayer": "4.39.0",
+    "prismarine-nbt": "^2.7.0"
+  }
+}

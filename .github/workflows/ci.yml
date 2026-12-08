@@ -13,6 +13,9 @@ concurrency:
 env:
   PAPER_BUILD: '205'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Compilation et tests
@@ -66,3 +69,41 @@ jobs:
         with:
           name: server-log
           path: run/server.log
+
+  bots:
+    name: Scénarios de bots sur un vrai serveur Paper 26.3
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: bots/package-lock.json
+      - run: npm ci
+        working-directory: bots
+      - uses: actions/download-artifact@v4
+        with:
+          name: Intrus-jar
+          path: dist
+      - uses: actions/cache@v4
+        with:
+          path: |
+            run-bots/paper.jar
+            run-bots/cache
+            run-bots/libraries
+            run-bots/versions
+          key: paper-26.3-build-${{ env.PAPER_BUILD }}-bots
+      - name: Jouer les scénarios de bots
+        run: scripts/bots-test.sh dist/Intrus.jar 26.3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bots-server-log
+          path: run-bots/server.log
