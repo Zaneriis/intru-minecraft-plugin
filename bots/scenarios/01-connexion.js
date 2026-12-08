@@ -13,5 +13,8 @@ module.exports = {
       assert.ok(lines.includes(name), `${name} absent de la liste : ${lines}`);
     }
     assert.match(lines, /Spectateurs \(0\)/, lines);
+    // Le plugin apparaît dans /plugins.
+    const plugins = (await ctx.raw('/plugins', 800)).join(' | ');
+    assert.match(plugins, /Intrus/, plugins);
   },
 };

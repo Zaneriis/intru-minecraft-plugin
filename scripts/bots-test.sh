@@ -39,6 +39,7 @@ for name in ViaVersion ViaBackwards; do
 done
 
 cp "$PLUGIN_JAR" plugins/
+PWD_RUN="$(pwd)"
 echo "eula=true" > eula.txt
 cat > server.properties <<PROPS
 online-mode=false
@@ -77,7 +78,7 @@ if [[ $started -eq 1 ]]; then
   sleep 2
   echo "===== Scénarios de bots ====="
   set +e
-  (cd "$ROOT/bots" && BOT_MC_VERSION="$BOT_MC_VERSION" timeout 900 node run.js)
+  (cd "$ROOT/bots" && SERVER_DIR="$PWD_RUN" BOT_MC_VERSION="$BOT_MC_VERSION" timeout 1200 node run.js)
   bots_status=$?
   set -e
   echo "stop" >&3

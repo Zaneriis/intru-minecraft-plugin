@@ -27,6 +27,15 @@ class Context {
     return this.admin.texts('chat', since);
   }
 
+  /** Envoie une ligne de chat telle quelle (autre commande que /intrus) et rend les réponses reçues. */
+  async raw(text, waitMs = 600) {
+    this.checkAlive();
+    const since = this.admin.mark();
+    this.admin.say(text);
+    await sleep(waitMs);
+    return this.admin.texts('chat', since);
+  }
+
   /** Texte de {@code /intrus status} (manche, étape, intrus) ou « Aucune partie en cours. ». */
   async status() {
     this.checkAlive();
@@ -49,6 +58,18 @@ class Context {
       await sleep(300);
     }
     throw new Error(`Étape ${phase} jamais atteinte en ${timeout} ms (dernier état : « ${last} »).`);
+  }
+
+  /** Attend que {@code /intrus status} réponde un texte qui satisfait {@code regex}. */
+  async waitStatus(regex, timeout = 30000) {
+    const end = Date.now() + timeout;
+    let last = '';
+    while (Date.now() < end) {
+      last = await this.status();
+      if (regex.test(last)) return last;
+      await sleep(300);
+    }
+    throw new Error(`État ${regex} jamais atteint en ${timeout} ms (dernier état : « ${last} »).`);
   }
 
   async waitNoGame(timeout = 30000) {

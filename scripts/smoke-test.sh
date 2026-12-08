@@ -74,6 +74,7 @@ echo "----------------------"
 fail=0
 if [[ $started -ne 1 ]]; then echo "::error::Le serveur n'a pas fini de démarrer en ${TIMEOUT}s"; fail=1; fi
 if ! grep -q '\[Intrus\] Enabling Intrus' server.log; then echo "::error::Le plugin Intrus ne s'est pas activé"; fail=1; fi
+if [[ ! -f plugins/Intrus/config.yml ]]; then echo "::error::plugins/Intrus/config.yml n'a pas été créé au premier démarrage"; fail=1; fi
 if ! grep -q "L'intrus est prêt\." server.log; then echo "::error::Message « L'intrus est prêt. » absent : onEnable n'est pas allé au bout"; fail=1; fi
 if grep -Eq 'Error occurred while enabling Intrus|Could not load .*Intrus|\[Intrus\].*(Exception|ERROR|SEVERE)|Intrus.*(ERROR|SEVERE)' server.log; then
   echo "::error::Erreur du plugin Intrus au démarrage"; fail=1
