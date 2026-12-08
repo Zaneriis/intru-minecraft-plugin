@@ -31,6 +31,8 @@ public final class BukkitEnvironment implements GameEnvironment {
 
     @Override
     public void broadcast(String message) {
-        Bukkit.getServer().sendMessage(Component.text(message));
+        Component text = Component.text(message);
+        Bukkit.getOnlinePlayers().forEach(p -> p.sendMessage(text));
+        Bukkit.getConsoleSender().sendMessage(text);
     }
 }
