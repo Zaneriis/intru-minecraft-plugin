@@ -34,6 +34,8 @@ function plain(c) {
   return '';
 }
 
+const MODES = ['survival', 'creative', 'adventure', 'spectator'];
+
 const jsonSafe = (_, v) => (typeof v === 'bigint' ? v.toString() : v);
 
 class Client {
@@ -42,6 +44,7 @@ class Client {
     this.bot = bot;
     this.log = [];
     this.debugCount = 0;
+    this.mode = undefined;
     this.attach();
   }
 
@@ -108,6 +111,15 @@ class Client {
           if (data.action === 0) this.push('bossbar_add', { id: data.entityUUID, text: plain(data.title), health: data.health });
           else if (data.action === 1) this.push('bossbar_remove', { id: data.entityUUID });
           else if (data.action === 3) this.push('bossbar_title', { id: data.entityUUID, text: plain(data.title) });
+          break;
+        case 'game_state_change':
+          this.push('gamestate', { text: JSON.stringify(data, jsonSafe) });
+          if (data.reason === 3 || data.reason === 'change_game_mode') this.mode = MODES[Math.floor(data.gameMode)];
+          break;
+        case 'player_info':
+          if (data.action && data.action.update_game_mode) {
+            this.push('gamestate', { text: `player_info ${JSON.stringify(data, jsonSafe).slice(0, 300)}` });
+          }
           break;
         case 'system_chat':
           this.push('chat', { text: plain(data.content) });
@@ -177,7 +189,7 @@ class Client {
   }
 
   gameMode() {
-    return this.bot.game?.gameMode;
+    return this.mode ?? this.bot.game?.gameMode;
   }
 
   /** Nom de l'objet dans un emplacement de la barre rapide (0 à 8), ou null. */
