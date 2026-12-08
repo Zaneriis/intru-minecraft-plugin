@@ -7,7 +7,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -58,6 +60,22 @@ public final class ReadyListener implements Listener {
     public void onInventoryClick(InventoryClickEvent event) {
         if (display.readyItems().isReadyItem(event.getCurrentItem())
                 || display.readyItems().isReadyItem(event.getCursor())) {
+            event.setCancelled(true);
+            return;
+        }
+        // Touche numérique : échange l'emplacement cliqué avec la barre rapide, objet « prêt » compris.
+        if (event.getClick() == ClickType.NUMBER_KEY
+                && event.getWhoClicked() instanceof Player player
+                && event.getHotbarButton() >= 0
+                && display.readyItems().isReadyItem(player.getInventory().getItem(event.getHotbarButton()))) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (display.readyItems().isReadyItem(event.getOldCursor())
+                || event.getNewItems().values().stream().anyMatch(display.readyItems()::isReadyItem)) {
             event.setCancelled(true);
         }
     }
