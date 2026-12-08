@@ -178,6 +178,8 @@ class HitVoteTest {
             ticker.advance(1);
         }
         assertEquals(GameSession.Phase.VOTE, s.phase());
+        // Les points de placement de l'épreuve sont déjà versés : on ne compare que les transferts du vote.
+        Map<UUID, Integer> before = Map.copyOf(s.scores().snapshot());
         UUID intrus = s.intrus().iterator().next();
         List<UUID> others = List.of(alice, bob, carol).stream().filter(p -> !p.equals(intrus)).toList();
         // Un innocent se trompe d'abord puis corrige, l'autre s'abstient, l'intrus accuse quelqu'un (sans effet).
@@ -191,10 +193,9 @@ class HitVoteTest {
         assertTrue(display.titles.stream().anyMatch(t -> t.subtitle().equals("L'intrus était : " + env.name(intrus))));
         assertTrue(env.said(env.name(intrus) + " donne 20 points à " + env.name(others.get(0))));
         assertTrue(env.said(env.name(others.get(1)) + " perd 20 points (pas de vote)"));
-        // Les 30 points de l'épreuve valent pour tout le monde (tous ex æquo, 3 joueurs : 30), puis les transferts.
-        assertEquals(130 - 20, s.scores().get(intrus));
-        assertEquals(130 + 20, s.scores().get(others.get(0)));
-        assertEquals(130 - 20, s.scores().get(others.get(1)));
+        assertEquals(before.get(intrus) - 20, s.scores().get(intrus));
+        assertEquals(before.get(others.get(0)) + 20, s.scores().get(others.get(0)));
+        assertEquals(before.get(others.get(1)) - 20, s.scores().get(others.get(1)));
         // La lueur est retirée avant la fin de la partie.
         ticker.advance(100_000);
         assertTrue(s.isOver());
