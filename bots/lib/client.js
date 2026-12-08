@@ -43,7 +43,6 @@ class Client {
     this.name = name;
     this.bot = bot;
     this.log = [];
-    this.debugCount = 0;
     this.mode = undefined;
     this.attach();
   }
@@ -91,11 +90,6 @@ class Client {
       if (['position', 'position_look', 'look', 'flying'].includes(name)) return undefined;
       return write(name, params);
     };
-    c.on('position', (packet) => {
-      if (process.env.BOT_DEBUG && this.debugCount < 6) {
-        console.log(`[debug ${this.name}] reçu position ${JSON.stringify(packet, jsonSafe)}`);
-      }
-    });
     c.on('packet', (data, meta) => {
       switch (meta.name) {
         case 'set_title_text':
@@ -113,13 +107,7 @@ class Client {
           else if (data.action === 3) this.push('bossbar_title', { id: data.entityUUID, text: plain(data.title) });
           break;
         case 'game_state_change':
-          this.push('gamestate', { text: JSON.stringify(data, jsonSafe) });
           if (data.reason === 3 || data.reason === 'change_game_mode') this.mode = MODES[Math.floor(data.gameMode)];
-          break;
-        case 'player_info':
-          if (data.action && data.action.update_game_mode) {
-            this.push('gamestate', { text: `player_info ${JSON.stringify(data, jsonSafe).slice(0, 300)}` });
-          }
           break;
         case 'action_bar':
           this.push('actionbar', { text: plain(data.text) });

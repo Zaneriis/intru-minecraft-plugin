@@ -40,6 +40,7 @@ async function main() {
       await Promise.race([
         scenario.run(ctx),
         sleep(scenario.timeout || 120000).then(() => {
+          ctx.abort(); // le scénario continue en arrière-plan : on lui coupe ses commandes
           throw new Error(`Scénario trop long (> ${(scenario.timeout || 120000) / 1000} s).`);
         }),
       ]);
@@ -48,6 +49,10 @@ async function main() {
       failed++;
       console.log(`  ✗ ÉCHEC : ${err.message}`);
       for (const c of ctx.everyone) console.log(c.dump(0, 12));
+      if (ctx.aborted) {
+        console.log('  Délai dépassé : la suite est arrêtée pour ne pas enchaîner des échecs sans rapport.');
+        break;
+      }
     }
   }
 

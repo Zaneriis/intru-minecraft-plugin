@@ -6,7 +6,7 @@
 # (installés sur le serveur de test seulement) traduisent. Voir bots/README.md.
 #
 # Usage : scripts/bots-test.sh <chemin du jar du plugin> [version de Minecraft]
-# Variables : PAPER_BUILD, RUN_DIR, TIMEOUT, SCENARIO (filtre), GITHUB_TOKEN (téléchargement de ViaVersion)
+# Variables : PAPER_BUILD, VIA_VERSION, RUN_DIR, TIMEOUT, SCENARIO (filtre)
 set -euo pipefail
 
 PLUGIN_JAR="$(realpath "$1")"
@@ -29,24 +29,14 @@ if [[ ! -f paper.jar ]]; then
   curl -fsSL -H "User-Agent: $UA" -o paper.jar "$URL"
 fi
 
-# ---- ViaVersion et ViaBackwards (dernières versions publiées) -------------------------------------
-fetch_via() {
-  local name="$1" out="plugins/$1.jar" auth=()
-  [[ -n "${GITHUB_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
-  local url
-  url=$(curl -fsSL "${auth[@]}" -H "User-Agent: $UA" "https://api.github.com/repos/ViaVersion/$name/releases/latest" \
-    | jq -r --arg n "$name" '[.assets[] | select(.name | test("^" + $n + "-[0-9][^/]*\\.jar$") and (test("sources|javadoc") | not))][0].browser_download_url // empty') || true
-  if [[ -z "$url" ]]; then
-    echo "Pas de jar $name sur GitHub, essai sur Hangar…"
-    local ver
-    ver=$(curl -fsSL -H "User-Agent: $UA" "https://hangar.papermc.io/api/v1/projects/$name/latestrelease")
-    url="https://hangar.papermc.io/api/v1/projects/$name/versions/$ver/PAPER/download"
-  fi
-  echo "Téléchargement de $name : $url"
-  curl -fsSL -H "User-Agent: $UA" -o "$out" "$url"
-}
-fetch_via ViaVersion
-fetch_via ViaBackwards
+# ---- ViaVersion et ViaBackwards, version épinglée (comme PAPER_BUILD) -----------------------------
+# Pour monter de version : changer VIA_VERSION (la CI échoue si le serveur ne la supporte pas).
+VIA_VERSION="${VIA_VERSION:-5.12.3}"
+for name in ViaVersion ViaBackwards; do
+  url="https://github.com/ViaVersion/$name/releases/download/$VIA_VERSION/$name-$VIA_VERSION.jar"
+  echo "Téléchargement de $name $VIA_VERSION"
+  curl -fsSL -H "User-Agent: $UA" -o "plugins/$name.jar" "$url"
+done
 
 cp "$PLUGIN_JAR" plugins/
 echo "eula=true" > eula.txt
