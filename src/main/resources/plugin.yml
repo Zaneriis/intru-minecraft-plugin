@@ -1,0 +1,6 @@
+name: Intrus
+version: ${project.version}
+main: com.intrus.IntrusPlugin
+api-version: '26.3'
+description: ${project.description}
+authors: [ "Zaneriis" ]
