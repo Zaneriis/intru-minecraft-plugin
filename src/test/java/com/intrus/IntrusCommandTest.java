@@ -46,6 +46,45 @@ class IntrusCommandTest {
     }
 
     @Test
+    void opCanMakeAPlayerASpectatorAndBringHimBack() {
+        PlayerMock host = server.addPlayer();
+        host.setOp(true);
+        PlayerMock bob = server.addPlayer("Bob");
+        host.performCommand("intrus spectateur Bob");
+        assertTrue(plugin.gameManager().roster().isSpectator(bob.getUniqueId()));
+        assertTrue(new java.io.File(plugin.getDataFolder(), "spectateurs.yml").exists());
+        host.performCommand("intrus joueur Bob");
+        assertEquals(false, plugin.gameManager().roster().isSpectator(bob.getUniqueId()));
+    }
+
+    @Test
+    void startIsRefusedWithoutEnoughPlayers() {
+        PlayerMock host = server.addPlayer();
+        host.setOp(true);
+        host.performCommand("intrus start");
+        assertTrue(plugin.gameManager().session().isEmpty());
+    }
+
+    @Test
+    void aPlayerJoiningDuringAPartyBecomesASpectator() {
+        PlayerMock host = server.addPlayer();
+        host.setOp(true);
+        host.performCommand("intrus force test-a");
+        PlayerMock late = server.addPlayer("Late");
+        assertEquals(org.bukkit.GameMode.SPECTATOR, late.getGameMode());
+        host.performCommand("intrus stop");
+        assertEquals(org.bukkit.GameMode.SURVIVAL, late.getGameMode());
+    }
+
+    @Test
+    void listCommandRuns() {
+        PlayerMock host = server.addPlayer();
+        host.setOp(true);
+        host.performCommand("intrus liste");
+        assertTrue(plugin.gameManager().listing().players().contains(host.getUniqueId()));
+    }
+
+    @Test
     void nonAdminCannotStartAGame() {
         PlayerMock player = server.addPlayer();
         player.performCommand("intrus force test-a");

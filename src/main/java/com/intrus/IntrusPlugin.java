@@ -5,6 +5,12 @@ import com.intrus.config.ConfigService;
 import com.intrus.game.BukkitEnvironment;
 import com.intrus.game.BukkitTicker;
 import com.intrus.game.GameManager;
+import com.intrus.game.PlayerListener;
+import com.intrus.roster.Roster;
+import com.intrus.roster.RosterStorage;
+import java.io.File;
+import java.io.IOException;
+import java.util.logging.Level;
 import com.intrus.minigame.DummyMiniGame;
 import com.intrus.minigame.MiniGameRegistry;
 import java.util.Random;
@@ -29,8 +35,18 @@ public class IntrusPlugin extends JavaPlugin {
 
         MiniGameRegistry registry = new MiniGameRegistry();
         DummyMiniGame.registerIn(registry); // les vraies épreuves arrivent PR par PR
+        File spectatorsFile = new File(getDataFolder(), "spectateurs.yml");
+        Roster roster = new Roster(RosterStorage.load(spectatorsFile), spectators -> {
+            try {
+                RosterStorage.save(spectatorsFile, spectators);
+            } catch (IOException e) {
+                getLogger().log(Level.WARNING, "Impossible de sauvegarder spectateurs.yml", e);
+            }
+        });
+        BukkitEnvironment environment = new BukkitEnvironment();
         gameManager = new GameManager(
-                configService, new BukkitEnvironment(), new BukkitTicker(this), registry, new Random());
+                configService, environment, new BukkitTicker(this), registry, new Random(), roster);
+        getServer().getPluginManager().registerEvents(new PlayerListener(gameManager, environment), this);
 
         PluginCommand command = getCommand("intrus");
         if (command != null) {

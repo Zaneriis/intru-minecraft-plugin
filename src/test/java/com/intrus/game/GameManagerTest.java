@@ -7,9 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.intrus.config.ConfigService;
 import com.intrus.minigame.DummyMiniGame;
 import com.intrus.minigame.MiniGameRegistry;
+import com.intrus.roster.Roster;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +22,9 @@ class GameManagerTest {
     private FakeEnvironment env;
     private ManualTicker ticker;
     private GameManager manager;
+    private ConfigService config;
+    private Roster roster;
+    private AtomicInteger saves;
     private UUID alice;
 
     @BeforeEach
@@ -27,15 +33,17 @@ class GameManagerTest {
         ticker = new ManualTicker();
         MiniGameRegistry registry = new MiniGameRegistry();
         DummyMiniGame.registerIn(registry);
-        manager = new GameManager(
-                new ConfigService(new YamlConfiguration(), () -> {}), env, ticker, registry, new Random(1));
+        config = new ConfigService(new YamlConfiguration(), () -> {});
+        saves = new AtomicInteger();
+        roster = new Roster(Set.of(), spectators -> saves.incrementAndGet());
+        manager = new GameManager(config, env, ticker, registry, new Random(1), roster);
         alice = env.join("Alice");
     }
 
     @Test
     void startNeedsAtLeastThreePlayers() {
         env.join("Bob");
-        GameManager.Result result = manager.start();
+        GameManager.Result result = manager.start(false);
         assertFalse(result.ok());
         assertTrue(manager.session().isEmpty());
     }
@@ -45,16 +53,16 @@ class GameManagerTest {
         for (int i = 0; i < 15; i++) {
             env.join("P" + i);
         }
-        assertFalse(manager.start().ok());
+        assertFalse(manager.start(false).ok());
     }
 
     @Test
     void startLaunchesAPartyAndRefusesASecondOne() {
         env.join("Bob");
         env.join("Carol");
-        assertTrue(manager.start().ok());
+        assertTrue(manager.start(false).ok());
         assertTrue(manager.session().isPresent());
-        assertFalse(manager.start().ok());
+        assertFalse(manager.start(false).ok());
         assertFalse(manager.force("test-a").ok());
     }
 
@@ -82,11 +90,11 @@ class GameManagerTest {
     void stopEndsThePartyAndAllowsANewOne() {
         env.join("Bob");
         env.join("Carol");
-        manager.start();
+        manager.start(false);
         assertTrue(manager.stop().ok());
         assertTrue(manager.session().isEmpty());
         assertFalse(manager.stop().ok());
-        assertTrue(manager.start().ok());
+        assertTrue(manager.start(false).ok());
     }
 
     @Test
@@ -100,7 +108,7 @@ class GameManagerTest {
     void setIntrusRejectsPlayersOutsideTheParty() {
         env.join("Bob");
         env.join("Carol");
-        manager.start();
+        manager.start(false);
         assertFalse(manager.setIntrus(Set.of(UUID.randomUUID())).ok());
         assertTrue(manager.setIntrus(Set.of(alice)).ok());
         assertEquals(Set.of(alice), manager.session().orElseThrow().intrus());
@@ -111,9 +119,146 @@ class GameManagerTest {
     void partyEndsByItselfAndFreesTheSlot() {
         env.join("Bob");
         env.join("Carol");
-        manager.start();
+        manager.start(false);
         // Une partie de 3 manches maximum (3 épreuves factices) : largement assez de temps simulé.
         ticker.advance(30 * 20 + 3 * 400);
         assertTrue(manager.session().isEmpty());
+    }
+
+    private void threePlayers() {
+        env.join("Bob");
+        env.join("Carol");
+    }
+
+    @Test
+    void spectatorsDoNotCountAsPlayers() {
+        threePlayers();
+        UUID dave = env.join("Dave");
+        manager.setSpectator(dave, "Dave", true);
+        manager.setSpectator(env.join("Eve"), "Eve", true);
+        // 3 joueurs + 2 spectateurs : le lancement est accepté, et seuls les 3 joueurs jouent.
+        assertTrue(manager.start(false).ok());
+        assertEquals(3, manager.session().orElseThrow().players().size());
+        assertFalse(manager.session().orElseThrow().players().contains(dave));
+    }
+
+    @Test
+    void tooFewPlayersOnceSpectatorsAreExcluded() {
+        env.join("Bob");
+        UUID carol = env.join("Carol");
+        manager.setSpectator(carol, "Carol", true);
+        GameManager.Result result = manager.start(false);
+        assertFalse(result.ok());
+        assertTrue(result.message().contains("au moins 3"));
+    }
+
+    @Test
+    void spectatorsAreNeverDrawnAsIntrus() {
+        threePlayers();
+        UUID dave = env.join("Dave");
+        manager.setSpectator(dave, "Dave", true);
+        for (int i = 0; i < 20; i++) {
+            manager.start(false);
+            assertFalse(manager.session().orElseThrow().intrus().contains(dave));
+            manager.stop();
+        }
+    }
+
+    @Test
+    void spectatorsWatchInSpectatorModeUntilTheEnd() {
+        threePlayers();
+        UUID dave = env.join("Dave");
+        manager.setSpectator(dave, "Dave", true);
+        assertTrue(env.spectatorMode.isEmpty()); // hors partie : pas de mode spectateur
+        manager.start(false);
+        assertEquals(Set.of(dave), env.spectatorMode);
+        manager.stop();
+        assertTrue(env.spectatorMode.isEmpty());
+    }
+
+    @Test
+    void aPlayerWhoJoinsDuringAPartyWatchesUntilItEnds() {
+        threePlayers();
+        manager.start(false);
+        UUID late = env.join("Late");
+        manager.onJoin(late);
+        assertEquals(Set.of(late), env.spectatorMode);
+        assertFalse(manager.session().orElseThrow().players().contains(late));
+        assertTrue(env.privates.get(late).get(0).contains("spectateur"));
+        assertTrue(manager.listing().spectators().contains(late));
+        manager.stop();
+        assertTrue(env.spectatorMode.isEmpty());
+        // Il n'est pas devenu spectateur pour de bon : il jouera à la partie suivante.
+        assertFalse(roster.isSpectator(late));
+        assertTrue(manager.listing().players().contains(late));
+    }
+
+    @Test
+    void joiningWithoutAPartyChangesNothing() {
+        UUID bob = env.join("Bob");
+        manager.onJoin(bob);
+        assertTrue(env.spectatorMode.isEmpty());
+        assertTrue(manager.listing().players().contains(bob));
+    }
+
+    @Test
+    void aParticipantCannotBecomeSpectatorDuringTheParty() {
+        threePlayers();
+        manager.start(false);
+        GameManager.Result result = manager.setSpectator(alice, "Alice", true);
+        assertFalse(result.ok());
+        assertFalse(roster.isSpectator(alice));
+    }
+
+    @Test
+    void spectatorStatusIsSavedAndReversible() {
+        UUID bob = env.join("Bob");
+        assertTrue(manager.setSpectator(bob, "Bob", true).ok());
+        assertEquals(1, saves.get());
+        assertFalse(manager.setSpectator(bob, "Bob", true).ok()); // déjà spectateur
+        assertEquals(1, saves.get());
+        assertTrue(manager.setSpectator(bob, "Bob", false).ok());
+        assertEquals(2, saves.get());
+        assertFalse(roster.isSpectator(bob));
+    }
+
+    @Test
+    void spectatorStatusSurvivesALeaveAndReturn() {
+        UUID bob = env.join("Bob");
+        manager.setSpectator(bob, "Bob", true);
+        env.quit(bob);
+        env.join("Bob");
+        assertTrue(roster.isSpectator(bob));
+    }
+
+    @Test
+    void resourcePackIsOnlyRequiredWhenConfigured() {
+        threePlayers();
+        assertTrue(manager.start(false).ok());
+        manager.stop();
+
+        config.set("resource-pack.required", "true");
+        GameManager.Result refused = manager.start(false);
+        assertFalse(refused.ok());
+        assertTrue(refused.message().contains("Alice"));
+        assertTrue(refused.message().contains("Pack de ressources"));
+
+        env.onlinePlayers().forEach(env.withPack::add);
+        assertTrue(manager.start(false).ok());
+    }
+
+    @Test
+    void forceDoesNotOverrideABlocker() {
+        env.join("Bob");
+        assertFalse(manager.start(true).ok());
+    }
+
+    @Test
+    void listingSeparatesPlayersAndSpectators() {
+        UUID bob = env.join("Bob");
+        manager.setSpectator(bob, "Bob", true);
+        GameManager.Listing listing = manager.listing();
+        assertEquals(List.of(alice), listing.players());
+        assertEquals(List.of(bob), listing.spectators());
     }
 }

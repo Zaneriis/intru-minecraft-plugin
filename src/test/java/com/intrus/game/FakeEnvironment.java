@@ -47,6 +47,23 @@ final class FakeEnvironment implements GameEnvironment {
         broadcasts.add(message);
     }
 
+    final Set<UUID> spectatorMode = new LinkedHashSet<>();
+    final Set<UUID> withPack = new LinkedHashSet<>();
+
+    @Override
+    public void setSpectatorMode(UUID player, boolean spectating) {
+        if (spectating) {
+            spectatorMode.add(player);
+        } else {
+            spectatorMode.remove(player);
+        }
+    }
+
+    @Override
+    public boolean hasResourcePack(UUID player) {
+        return withPack.contains(player);
+    }
+
     boolean said(String fragment) {
         return broadcasts.stream().anyMatch(m -> m.contains(fragment));
     }

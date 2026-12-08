@@ -12,6 +12,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -20,14 +21,15 @@ import org.bukkit.entity.Player;
 
 /**
  * Commande {@code /intrus}, réservée à l'hôte (permission {@code intrus.admin}) :
- * {@code start}, {@code stop}, {@code skip}, {@code status}, {@code force <épreuve>},
- * {@code setintrus <joueur…>} et {@code config [clé [valeur]]}.
+ * {@code start [force]}, {@code stop}, {@code skip}, {@code status}, {@code liste},
+ * {@code spectateur <joueur>}, {@code joueur <joueur>}, {@code force <épreuve>}, {@code setintrus <joueur…>}
+ * et {@code config [clé [valeur]]}.
  */
 public final class IntrusCommand implements CommandExecutor, TabCompleter {
 
     private static final String ADMIN = "intrus.admin";
     private static final List<String> SUBCOMMANDS =
-            List.of("start", "stop", "skip", "status", "force", "setintrus", "config");
+            List.of("start", "stop", "skip", "status", "liste", "spectateur", "joueur", "force", "setintrus", "config");
 
     private final ConfigService config;
     private final GameManager game;
@@ -48,10 +50,13 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "start" -> result(sender, game.start());
+            case "start" -> result(sender, game.start(args.length > 1 && args[1].equalsIgnoreCase("force")));
             case "stop" -> result(sender, game.stop());
             case "skip" -> result(sender, game.skip());
             case "status" -> reply(sender, game.status(), NamedTextColor.YELLOW);
+            case "liste" -> list(sender);
+            case "spectateur" -> setSpectator(sender, args, true);
+            case "joueur" -> setSpectator(sender, args, false);
             case "force" -> {
                 if (args.length < 2) {
                     reply(sender, "Utilisation : /intrus force <épreuve>", NamedTextColor.GRAY);
@@ -64,6 +69,49 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             default -> reply(sender, "Sous-commande inconnue : " + args[0], NamedTextColor.RED);
         }
         return true;
+    }
+
+    private void setSpectator(CommandSender sender, String[] args, boolean spectator) {
+        if (args.length < 2) {
+            reply(sender, "Utilisation : /intrus " + args[0].toLowerCase(Locale.ROOT) + " <joueur>", NamedTextColor.GRAY);
+            return;
+        }
+        // Un joueur déconnecté mais déjà connu du serveur peut aussi changer de statut.
+        OfflinePlayer target = Bukkit.getPlayerExact(args[1]);
+        if (target == null) {
+            target = Bukkit.getOfflinePlayerIfCached(args[1]);
+        }
+        if (target == null) {
+            reply(sender, "Joueur introuvable : " + args[1], NamedTextColor.RED);
+            return;
+        }
+        String name = target.getName() != null ? target.getName() : args[1];
+        result(sender, game.setSpectator(target.getUniqueId(), name, spectator));
+    }
+
+    /** {@code /intrus liste} : joueurs (vert si le pack de ressources est chargé, rouge sinon) et spectateurs. */
+    private void list(CommandSender sender) {
+        GameManager.Listing listing = game.listing();
+        sender.sendMessage(Component.text("Joueurs (" + listing.players().size() + ") : ", NamedTextColor.GOLD)
+                .append(names(listing.players(), true)));
+        sender.sendMessage(Component.text("Spectateurs (" + listing.spectators().size() + ") : ", NamedTextColor.GOLD)
+                .append(names(listing.spectators(), false)));
+    }
+
+    private Component names(List<UUID> ids, boolean packColors) {
+        Component out = Component.empty();
+        for (int i = 0; i < ids.size(); i++) {
+            Player player = Bukkit.getPlayer(ids.get(i));
+            String name = player != null ? player.getName() : ids.get(i).toString();
+            TextColor color = !packColors
+                    ? NamedTextColor.GRAY
+                    : game.hasResourcePack(ids.get(i)) ? NamedTextColor.GREEN : NamedTextColor.RED;
+            out = out.append(Component.text(name, color));
+            if (i < ids.size() - 1) {
+                out = out.append(Component.text(", ", NamedTextColor.GRAY));
+            }
+        }
+        return out;
     }
 
     private void setIntrus(CommandSender sender, String[] args) {
@@ -119,7 +167,13 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             config.keys().stream().filter(k -> k.startsWith(typed)).forEach(out::add);
         } else if (args[0].equalsIgnoreCase("force") && args.length == 2) {
             game.registry().ids().stream().filter(id -> id.startsWith(typed)).forEach(out::add);
-        } else if (args[0].equalsIgnoreCase("setintrus")) {
+        } else if (args[0].equalsIgnoreCase("start") && args.length == 2) {
+            if ("force".startsWith(typed)) {
+                out.add("force");
+            }
+        } else if (args[0].equalsIgnoreCase("setintrus")
+                || args[0].equalsIgnoreCase("spectateur")
+                || args[0].equalsIgnoreCase("joueur")) {
             Bukkit.getOnlinePlayers().stream()
                     .map(Player::getName)
                     .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(typed))
