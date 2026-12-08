@@ -119,7 +119,7 @@ class GameManagerTest {
     void setIntrusRejectsPlayersWhoAreOffline() {
         UUID bob = env.join("Bob");
         env.join("Carol");
-        manager.start();
+        manager.start(false);
         env.quit(bob);
         GameManager.Result result = manager.setIntrus(Set.of(bob));
         assertFalse(result.ok());
