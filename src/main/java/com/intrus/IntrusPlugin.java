@@ -1,5 +1,8 @@
 package com.intrus;
 
+import com.intrus.arena.ArenaChecker;
+import com.intrus.arena.ArenaTeleporter;
+import com.intrus.arena.Arenas;
 import com.intrus.command.IntrusCommand;
 import com.intrus.config.ConfigService;
 import com.intrus.display.BukkitDisplay;
@@ -52,6 +55,9 @@ public class IntrusPlugin extends JavaPlugin {
                 configService, environment, new BukkitTicker(this), registry, new Random(), roster);
         BukkitDisplay display = new BukkitDisplay(this);
         gameManager.setDisplay(display);
+        Arenas arenas = new Arenas(new File(getDataFolder(), "arenes"));
+        gameManager.setSetup(new ArenaChecker(registry, arenas));
+        gameManager.setTeleporter(new ArenaTeleporter(arenas));
         HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());
         gameManager.setVotePhase(vote);
         getServer().getPluginManager().registerEvents(new PlayerListener(gameManager, environment), this);
@@ -60,7 +66,7 @@ public class IntrusPlugin extends JavaPlugin {
 
         PluginCommand command = getCommand("intrus");
         if (command != null) {
-            IntrusCommand handler = new IntrusCommand(configService, gameManager);
+            IntrusCommand handler = new IntrusCommand(configService, gameManager, arenas);
             command.setExecutor(handler);
             command.setTabCompleter(handler);
         }

@@ -93,6 +93,13 @@ class Context {
     }
   }
 
+  /** Place Admin à (x, y, z) puis lance une commande /intrus (pour poser les points aux bons endroits). */
+  async placeAt(x, y, z, args) {
+    this.admin.say(`/tp Admin ${x} ${y} ${z}`);
+    await sleep(120);
+    return this.cmd(args, 120);
+  }
+
   /** Les bots qui jouent (pas spectateurs). */
   active() {
     return this.everyone.filter((c) => c.gameMode() !== 'spectator');

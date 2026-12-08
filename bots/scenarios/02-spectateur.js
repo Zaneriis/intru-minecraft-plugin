@@ -24,6 +24,12 @@ module.exports = {
       label: 'boss bar de présentation vue par le spectateur',
     });
 
+    // Il est téléporté au point spectateur de la salle du conseil, pas à une place de joueur.
+    await carol.waitFor('teleport', (e) => e.x === 150.5 && e.z === 100.5, {
+      since: from,
+      label: 'téléportation au point spectateur du conseil',
+    });
+
     // Fin de partie : il retrouve son mode de jeu.
     await ctx.cmd('stop', 500);
     await carol.waitUntil(() => carol.gameMode() === 'survival', { label: 'Carol de retour en survie' });

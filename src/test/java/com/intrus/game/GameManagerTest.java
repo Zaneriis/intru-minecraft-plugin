@@ -49,6 +49,56 @@ class GameManagerTest {
     }
 
     @Test
+    void startIsRefusedWhileTheCouncilRoomIsNotSetUp() {
+        env.join("Bob");
+        env.join("Carol");
+        manager.setSetup(new SetupChecker() {
+            @Override
+            public List<String> councilBlockers(int players) {
+                return List.of("La salle du conseil n'est pas posée.");
+            }
+
+            @Override
+            public boolean isPlayable(String gameId) {
+                return true;
+            }
+        });
+        GameManager.Result result = manager.start(false);
+        assertFalse(result.ok());
+        assertTrue(result.message().contains("salle du conseil"), result.message());
+        // Un blocage ne se contourne pas avec « force ».
+        assertFalse(manager.start(true).ok());
+        assertTrue(manager.session().isEmpty());
+    }
+
+    @Test
+    void startWithNoPlayableGameIsRefused() {
+        env.join("Bob");
+        env.join("Carol");
+        MiniGameRegistry real = new MiniGameRegistry();
+        real.register(new MiniGameRegistry.Entry("infection", "Infection", "règles", false, DummyMiniGame::new));
+        GameManager m = new GameManager(config, env, ticker, real, new Random(1), roster);
+        m.setSetup(new SetupChecker() {
+            @Override
+            public List<String> councilBlockers(int players) {
+                return List.of();
+            }
+
+            @Override
+            public boolean isPlayable(String gameId) {
+                return false; // arène incomplète
+            }
+        });
+        // L'épreuve incomplète est signalée (avertissement) puis, sans aucune autre, la partie est refusée.
+        GameManager.Result warned = m.start(false);
+        assertFalse(warned.ok());
+        assertTrue(warned.message().contains("infection"), warned.message());
+        GameManager.Result forced = m.start(true);
+        assertFalse(forced.ok());
+        assertTrue(forced.message().contains("Aucune épreuve complète"), forced.message());
+    }
+
+    @Test
     void startNeedsAtMostFifteenPlayers() {
         for (int i = 0; i < 15; i++) {
             env.join("P" + i);

@@ -260,7 +260,7 @@ public final class GameSession {
         drawIntrus();
         if (round == 1) {
             // Étape 2 : fondu au noir, salle du conseil, présentation, puis l'intrus apprend son rôle.
-            transition(() -> teleporter.toCouncil(audience()), () -> {
+            transition(() -> teleporter.toCouncil(onlinePlayers(), spectatorsOnline()), () -> {
                 env.broadcast("Salle du conseil : présentation du mode (" + settings.councilSeconds() + " s).");
                 long ticks = settings.councilSeconds() * 20L;
                 display.countdown(audience(), "Présentation du mode", ticks);
@@ -465,7 +465,7 @@ public final class GameSession {
         // Étape 6 : fondu au noir et retour dans la salle du conseil, puis le vote.
         phase = Phase.VOTE;
         int councilToken = voteToken;
-        transition(() -> teleporter.toCouncil(audience()), () -> {
+        transition(() -> teleporter.toCouncil(onlinePlayers(), spectatorsOnline()), () -> {
             if (phase == Phase.VOTE && councilToken == voteToken) {
                 startVote();
             }
