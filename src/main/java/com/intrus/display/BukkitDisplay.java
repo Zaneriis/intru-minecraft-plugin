@@ -195,6 +195,15 @@ public final class BukkitDisplay implements GameDisplay {
     @Override
     public void highlight(Collection<UUID> players, boolean on) {
         Team team = redTeam();
+        if (!on) {
+            // Hors ligne aussi : sinon un intrus déconnecté resterait dans l'équipe rouge jusqu'à sa prochaine connexion.
+            for (UUID id : players) {
+                String name = Bukkit.getOfflinePlayer(id).getName();
+                if (name != null) {
+                    team.removeEntry(name);
+                }
+            }
+        }
         each(players, p -> {
             if (on) {
                 team.addEntry(p.getName());

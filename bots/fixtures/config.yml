@@ -15,6 +15,6 @@ intrus:
   redraw-each-round: true
 timing:
   council-seconds: 3
-  vote-seconds: 8
+  vote-seconds: 15
 resource-pack:
   required: false
