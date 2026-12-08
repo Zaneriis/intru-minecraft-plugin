@@ -261,4 +261,29 @@ class GameManagerTest {
         assertEquals(List.of(alice), listing.players());
         assertEquals(List.of(bob), listing.spectators());
     }
+
+    @Test
+    void aLateArrivalCannotBePromotedBeforeTheEndAndTheMessageSaysWhy() {
+        threePlayers();
+        manager.start(false);
+        UUID late = env.join("Late");
+        manager.onJoin(late);
+        GameManager.Result result = manager.setSpectator(late, "Late", false);
+        assertFalse(result.ok());
+        assertTrue(result.message().contains("regarde jusqu'à la fin"));
+    }
+
+    @Test
+    void unknownPackStateOnlyWarnsAndForceLetsTheGameStart() {
+        threePlayers();
+        config.set("resource-pack.required", "true");
+        env.onlinePlayers().forEach(env.withPack::add);
+        env.withPack.remove(alice);
+        env.packUnknown.add(alice);
+        GameManager.Result refused = manager.start(false);
+        assertFalse(refused.ok());
+        assertTrue(refused.message().contains("inconnu"));
+        assertTrue(refused.message().contains("start force"));
+        assertTrue(manager.start(true).ok());
+    }
 }

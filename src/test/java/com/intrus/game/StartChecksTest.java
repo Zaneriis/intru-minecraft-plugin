@@ -11,7 +11,7 @@ class StartChecksTest {
 
     @Test
     void validPartyHasNoBlockerNorWarning() {
-        StartChecks.Report r = StartChecks.check(8, 3, 15, true, List.of());
+        StartChecks.Report r = StartChecks.check(8, 3, 15, true, List.of(), List.of());
         assertTrue(r.blockers().isEmpty());
         assertTrue(r.canStart(false));
     }
@@ -27,7 +27,7 @@ class StartChecksTest {
     @Test
     void missingPackBlocksOnlyWhenRequired() {
         assertTrue(StartChecks.check(5, 3, 15, false, List.of("Bob")).canStart(false));
-        StartChecks.Report r = StartChecks.check(5, 3, 15, true, List.of("Bob", "Carol"));
+        StartChecks.Report r = StartChecks.check(5, 3, 15, true, List.of("Bob", "Carol"), List.of());
         assertFalse(r.canStart(false));
         assertTrue(r.blockers().get(0).contains("Bob, Carol"));
     }
@@ -39,5 +39,17 @@ class StartChecksTest {
         assertTrue(warned.canStart(true));
         StartChecks.Report blocked = new StartChecks.Report(List.of("trop peu"), List.of());
         assertFalse(blocked.canStart(true));
+    }
+
+    @Test
+    void unknownPackStateIsAWarningNotABlocker() {
+        StartChecks.Report r = StartChecks.check(5, 3, 15, true, List.of(), List.of("Bob"));
+        assertTrue(r.blockers().isEmpty());
+        assertEquals(1, r.warnings().size());
+        assertTrue(r.warnings().get(0).contains("Bob"));
+        assertFalse(r.canStart(false));
+        assertTrue(r.canStart(true));
+        // Sans pack exigé, l'état inconnu ne gêne pas.
+        assertTrue(StartChecks.check(5, 3, 15, false, List.of(), List.of("Bob")).canStart(false));
     }
 }

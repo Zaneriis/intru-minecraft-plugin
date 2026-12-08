@@ -22,4 +22,12 @@ public interface GameEnvironment {
 
     /** Le joueur a-t-il accepté et chargé le pack de ressources du serveur ? */
     boolean hasResourcePack(UUID player);
+
+    /**
+     * Vrai si le serveur ne peut pas savoir si le joueur a le pack : il était déjà connecté quand le plugin s'est
+     * activé (par exemple après un /reload), donc son événement de statut a été manqué.
+     */
+    default boolean isResourcePackStatusUnknown(UUID player) {
+        return false;
+    }
 }

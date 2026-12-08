@@ -89,7 +89,7 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
         result(sender, game.setSpectator(target.getUniqueId(), name, spectator));
     }
 
-    /** {@code /intrus liste} : joueurs (vert si le pack de ressources est chargé, rouge sinon) et spectateurs. */
+    /** {@code /intrus liste} : joueurs (vert si le pack de ressources est chargé, rouge sinon, jaune si l'état est inconnu) et spectateurs. */
     private void list(CommandSender sender) {
         GameManager.Listing listing = game.listing();
         sender.sendMessage(Component.text("Joueurs (" + listing.players().size() + ") : ", NamedTextColor.GOLD)
@@ -103,9 +103,14 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
         for (int i = 0; i < ids.size(); i++) {
             Player player = Bukkit.getPlayer(ids.get(i));
             String name = player != null ? player.getName() : ids.get(i).toString();
-            TextColor color = !packColors
-                    ? NamedTextColor.GRAY
-                    : game.hasResourcePack(ids.get(i)) ? NamedTextColor.GREEN : NamedTextColor.RED;
+            TextColor color;
+            if (!packColors) {
+                color = NamedTextColor.GRAY;
+            } else if (game.isResourcePackStatusUnknown(ids.get(i))) {
+                color = NamedTextColor.YELLOW; // état du pack inconnu (plugin rechargé)
+            } else {
+                color = game.hasResourcePack(ids.get(i)) ? NamedTextColor.GREEN : NamedTextColor.RED;
+            }
             out = out.append(Component.text(name, color));
             if (i < ids.size() - 1) {
                 out = out.append(Component.text(", ", NamedTextColor.GRAY));

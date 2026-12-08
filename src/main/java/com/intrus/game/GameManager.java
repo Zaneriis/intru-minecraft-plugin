@@ -63,6 +63,10 @@ public final class GameManager {
         return env.hasResourcePack(player);
     }
 
+    public boolean isResourcePackStatusUnknown(UUID player) {
+        return env.isResourcePackStatusUnknown(player);
+    }
+
     public Roster roster() {
         return roster;
     }
@@ -74,11 +78,16 @@ public final class GameManager {
         }
         List<UUID> players = roster.players(env.onlinePlayers());
         List<String> withoutPack = players.stream()
-                .filter(p -> !env.hasResourcePack(p))
+                .filter(p -> !env.hasResourcePack(p) && !env.isResourcePackStatusUnknown(p))
+                .map(env::name)
+                .toList();
+        List<String> unknownPack = players.stream()
+                .filter(env::isResourcePackStatusUnknown)
                 .map(env::name)
                 .toList();
         StartChecks.Report report = StartChecks.check(
-                players.size(), MIN_PLAYERS, MAX_PLAYERS, config.settings().resourcePackRequired(), withoutPack);
+                players.size(), MIN_PLAYERS, MAX_PLAYERS, config.settings().resourcePackRequired(), withoutPack,
+                unknownPack);
         if (!report.canStart(force)) {
             List<String> all = new ArrayList<>(report.blockers());
             all.addAll(report.warnings());
@@ -188,6 +197,9 @@ public final class GameManager {
             env.setSpectatorMode(player, true);
         }
         String now = spectator ? "spectateur" : "joueur";
+        if (!changed && !spectator && watching.contains(player)) {
+            return new Result(false, name + " regarde jusqu'à la fin de la partie (arrivé en cours de route), puis il jouera.");
+        }
         if (!changed) {
             return new Result(false, name + " est déjà " + now + ".");
         }

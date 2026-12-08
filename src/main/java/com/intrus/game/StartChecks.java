@@ -22,8 +22,11 @@ public final class StartChecks {
     /**
      * @param players joueurs connectés, spectateurs exclus
      * @param withoutPack noms des joueurs qui n'ont pas accepté le pack (ignorés si le pack n'est pas exigé)
+     * @param unknownPack noms des joueurs dont l'état du pack est inconnu (déjà connectés quand le plugin s'est
+     *     activé) : un avertissement, que {@code /intrus start force} permet de passer
      */
-    public static Report check(int players, int min, int max, boolean packRequired, List<String> withoutPack) {
+    public static Report check(
+            int players, int min, int max, boolean packRequired, List<String> withoutPack, List<String> unknownPack) {
         List<String> blockers = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
         if (players < min) {
@@ -34,6 +37,10 @@ public final class StartChecks {
         }
         if (packRequired && !withoutPack.isEmpty()) {
             blockers.add("Pack de ressources non accepté par : " + String.join(", ", withoutPack) + ".");
+        }
+        if (packRequired && !unknownPack.isEmpty()) {
+            warnings.add("État du pack de ressources inconnu pour : " + String.join(", ", unknownPack)
+                    + " (plugin rechargé ; il se met à jour à leur prochaine reconnexion).");
         }
         return new Report(blockers, warnings);
     }

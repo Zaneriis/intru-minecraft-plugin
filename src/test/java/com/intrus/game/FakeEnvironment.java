@@ -64,6 +64,13 @@ final class FakeEnvironment implements GameEnvironment {
         return withPack.contains(player);
     }
 
+    final Set<UUID> packUnknown = new LinkedHashSet<>();
+
+    @Override
+    public boolean isResourcePackStatusUnknown(UUID player) {
+        return packUnknown.contains(player);
+    }
+
     boolean said(String fragment) {
         return broadcasts.stream().anyMatch(m -> m.contains(fragment));
     }
