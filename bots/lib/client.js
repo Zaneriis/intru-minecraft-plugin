@@ -46,7 +46,17 @@ class Client {
 
   static connect(name, { host = '127.0.0.1', port = 25565, version = '26.1', timeout = 90000 } = {}) {
     return new Promise((resolve, reject) => {
-      const bot = mineflayer.createBot({ host, port, username: name, version, auth: 'offline', hideErrors: false });
+      // Pas de physique : les bots restent où ils apparaissent. (Les paquets de mouvement traduits par Via vers 26.3
+      // étaient refusés par le serveur : « Invalid move player packet received ».)
+      const bot = mineflayer.createBot({
+        host,
+        port,
+        username: name,
+        version,
+        auth: 'offline',
+        hideErrors: false,
+        physicsEnabled: false,
+      });
       const client = new Client(name, bot);
       const timer = setTimeout(() => reject(new Error(`${name} : pas de spawn en ${timeout} ms`)), timeout);
       bot.once('spawn', () => {
