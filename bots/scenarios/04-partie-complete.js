@@ -73,6 +73,25 @@ module.exports = {
     }
     await alice.waitUntil(() => textDisplays(alice) === 0, { label: 'indicateurs retirés' });
 
+    // Téléportations réelles : salle du conseil (une place par joueur), puis l'épreuve, puis retour au conseil,
+    // toujours entre deux fondus au noir (le fondu d'entrée, la téléportation, le fondu de sortie).
+    const teleportsOf = (c) => c.all('teleport', since(c)).filter((e) => e.id !== undefined);
+    for (const c of ctx.everyone) {
+      const tps = teleportsOf(c);
+      assert.ok(tps.length >= 3, `${c.name} : ${tps.length} téléportation(s) au lieu de 3 (conseil, épreuve, conseil)`);
+      const [council, arena] = tps;
+      assert.ok(council.x >= 100 && council.x <= 114.6 && council.z === 100.5, `${c.name} : place du conseil attendue, reçu ${JSON.stringify(council)}`);
+      assert.ok(arena.x >= 200 && arena.x <= 203.6 && arena.z === 200.5, `${c.name} : spawn d'épreuve attendu, reçu ${JSON.stringify(arena)}`);
+      for (const tp of tps.slice(0, 3)) {
+        const fadeBefore = c.log.slice(0, tp.i).reverse().find((e) => e.kind === 'title' && e.text.includes(FADE));
+        const fadeAfter = c.log.slice(tp.i + 1).find((e) => e.kind === 'title' && e.text.includes(FADE));
+        assert.ok(fadeBefore && fadeBefore.i > since(c) - 1, `${c.name} : pas de fondu au noir avant la téléportation`);
+        assert.ok(fadeAfter, `${c.name} : pas de retour de l'image après la téléportation`);
+      }
+    }
+    const councilPlaces = ctx.everyone.map((c) => teleportsOf(c)[0].x);
+    assert.equal(new Set(councilPlaces).size, ctx.everyone.length, `une place du conseil par joueur : ${councilPlaces}`);
+
     // Étape 10 : la partie se termine, titre du vainqueur pour tout le monde.
     await ctx.waitNoGame(60000);
     for (const c of ctx.everyone) {

@@ -109,6 +109,9 @@ class Client {
         case 'game_state_change':
           if (data.reason === 3 || data.reason === 'change_game_mode') this.mode = MODES[Math.floor(data.gameMode)];
           break;
+        case 'position':
+          this.push('teleport', { x: data.x, y: data.y, z: data.z, id: data.teleportId });
+          break;
         case 'action_bar':
           this.push('actionbar', { text: plain(data.text) });
           break;

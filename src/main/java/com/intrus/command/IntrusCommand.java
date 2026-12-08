@@ -1,5 +1,8 @@
 package com.intrus.command;
 
+import com.intrus.arena.ArenaDefinitions;
+import com.intrus.arena.Arenas;
+import com.intrus.arena.Spot;
 import com.intrus.config.ConfigService;
 import com.intrus.game.GameManager;
 import java.util.ArrayList;
@@ -9,6 +12,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
@@ -29,14 +34,22 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
 
     private static final String ADMIN = "intrus.admin";
     private static final List<String> SUBCOMMANDS =
-            List.of("start", "stop", "skip", "status", "liste", "spectateur", "joueur", "force", "setintrus", "config");
+            List.of("start", "stop", "skip", "status", "liste", "verifier", "point", "spectateur", "joueur", "force",
+                    "setintrus", "config");
 
     private final ConfigService config;
     private final GameManager game;
+    private final Arenas arenas;
 
     public IntrusCommand(ConfigService config, GameManager game) {
+        this(config, game, null);
+    }
+
+    /** {@code arenas} est {@code null} quand le kit de setup n'est pas branché (tests). */
+    public IntrusCommand(ConfigService config, GameManager game, Arenas arenas) {
         this.config = config;
         this.game = game;
+        this.arenas = arenas;
     }
 
     @Override
@@ -55,6 +68,8 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             case "skip" -> result(sender, game.skip());
             case "status" -> reply(sender, game.status(), NamedTextColor.YELLOW);
             case "liste" -> list(sender);
+            case "verifier" -> verify(sender);
+            case "point" -> point(sender, args);
             case "spectateur" -> setSpectator(sender, args, true);
             case "joueur" -> setSpectator(sender, args, false);
             case "force" -> {
@@ -96,6 +111,62 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
                 .append(names(listing.players(), true)));
         sender.sendMessage(Component.text("Spectateurs (" + listing.spectators().size() + ") : ", NamedTextColor.GOLD)
                 .append(names(listing.spectators(), false)));
+    }
+
+    /** {@code /intrus verifier} : ce qui manque, épreuve par épreuve, avec des lignes cliquables. */
+    private void verify(CommandSender sender) {
+        if (arenas == null) {
+            reply(sender, "Le kit de setup n'est pas actif.", NamedTextColor.RED);
+            return;
+        }
+        List<String> ids = new ArrayList<>();
+        ids.add(ArenaDefinitions.COMMUN);
+        game.registry().ids().stream()
+                .filter(id -> game.registry().get(id).map(e -> !e.debugOnly()).orElse(false))
+                .forEach(ids::add);
+        int missing = 0;
+        for (String id : ids) {
+            Arenas.Line line = arenas.line(id);
+            if (!line.ok()) {
+                missing++;
+            }
+            sender.sendMessage(Component.text((line.ok() ? "✔ " : "✘ ") + line.title() + " : " + line.detail(),
+                            line.ok() ? NamedTextColor.GREEN : NamedTextColor.RED)
+                    .clickEvent(ClickEvent.suggestCommand(line.command()))
+                    .hoverEvent(HoverEvent.showText(Component.text("Clique pour préparer : " + line.command()))));
+        }
+        reply(sender,
+                missing == 0 ? "Tout est prêt." : missing + " élément(s) à compléter.",
+                missing == 0 ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+    }
+
+    /** {@code /intrus point poser|retirer <épreuve> <type>} et {@code /intrus point liste <épreuve>}. */
+    private void point(CommandSender sender, String[] args) {
+        if (arenas == null) {
+            reply(sender, "Le kit de setup n'est pas actif.", NamedTextColor.RED);
+            return;
+        }
+        String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+        if (action.equals("liste") && args.length >= 3) {
+            reply(sender, ArenaDefinitions.title(args[2]) + " : " + arenas.summary(args[2]), NamedTextColor.YELLOW);
+            reply(sender, "Types : " + Arenas.typeList(args[2]), NamedTextColor.GRAY);
+            return;
+        }
+        if ((action.equals("poser") || action.equals("retirer")) && args.length >= 4) {
+            if (!(sender instanceof Player player)) {
+                reply(sender, "Il faut être en jeu : le point se pose à ta position.", NamedTextColor.RED);
+                return;
+            }
+            org.bukkit.Location l = player.getLocation();
+            Spot here = new Spot(l.getWorld().getName(), l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch());
+            Arenas.Result result = action.equals("poser")
+                    ? arenas.place(args[2], args[3], here)
+                    : arenas.removeNearest(args[2], args[3], here);
+            reply(sender, result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED);
+            return;
+        }
+        reply(sender, "Utilisation : /intrus point <poser|retirer> <épreuve> <type> · /intrus point liste <épreuve>",
+                NamedTextColor.GRAY);
     }
 
     private Component names(List<UUID> ids, boolean packColors) {
@@ -172,6 +243,17 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             config.keys().stream().filter(k -> k.startsWith(typed)).forEach(out::add);
         } else if (args[0].equalsIgnoreCase("force") && args.length == 2) {
             game.registry().ids().stream().filter(id -> id.startsWith(typed)).forEach(out::add);
+        } else if (args[0].equalsIgnoreCase("point")) {
+            if (args.length == 2) {
+                List.of("poser", "retirer", "liste").stream().filter(s -> s.startsWith(typed)).forEach(out::add);
+            } else if (args.length == 3) {
+                out.add(ArenaDefinitions.COMMUN);
+                game.registry().ids().forEach(out::add);
+                out.removeIf(s -> !s.startsWith(typed));
+            } else if (args.length == 4 && !args[1].equalsIgnoreCase("liste")) {
+                ArenaDefinitions.types(args[2]).stream().map(ArenaDefinitions.PointType::id)
+                        .filter(s -> s.startsWith(typed)).forEach(out::add);
+            }
         } else if (args[0].equalsIgnoreCase("start") && args.length == 2) {
             if ("force".startsWith(typed)) {
                 out.add("force");

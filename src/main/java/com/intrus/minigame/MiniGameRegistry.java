@@ -46,9 +46,16 @@ public final class MiniGameRegistry {
      * s'il n'existe aucune vraie épreuve.
      */
     public List<String> draw(Random random, int rounds) {
+        return draw(random, rounds, id -> true);
+    }
+
+    /** Comme {@link #draw(Random, int)} mais seules les vraies épreuves acceptées par {@code playable} sont tirées. */
+    public List<String> draw(Random random, int rounds, java.util.function.Predicate<String> playable) {
         List<String> pool = new ArrayList<>();
-        entries.values().stream().filter(e -> !e.debugOnly()).forEach(e -> pool.add(e.id()));
-        if (pool.isEmpty()) {
+        boolean hasReal = entries.values().stream().anyMatch(e -> !e.debugOnly());
+        if (hasReal) {
+            entries.values().stream().filter(e -> !e.debugOnly() && playable.test(e.id())).forEach(e -> pool.add(e.id()));
+        } else {
             entries.values().forEach(e -> pool.add(e.id()));
         }
         Collections.shuffle(pool, random);

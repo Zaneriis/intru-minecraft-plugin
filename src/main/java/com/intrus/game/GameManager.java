@@ -33,6 +33,7 @@ public final class GameManager {
     private VotePhase votePhase = VotePhase.NONE;
     private GameDisplay display = GameDisplay.NONE;
     private Teleporter teleporter = Teleporter.NONE;
+    private SetupChecker setup = SetupChecker.NONE;
     private GameSession session;
 
     public GameManager(
@@ -56,6 +57,10 @@ public final class GameManager {
 
     public void setTeleporter(Teleporter teleporter) {
         this.teleporter = teleporter;
+    }
+
+    public void setSetup(SetupChecker setup) {
+        this.setup = setup;
     }
 
     public void setVotePhase(VotePhase votePhase) {
@@ -96,18 +101,30 @@ public final class GameManager {
                 .filter(env::isResourcePackStatusUnknown)
                 .map(env::name)
                 .toList();
-        StartChecks.Report report = StartChecks.check(
+        StartChecks.Report base = StartChecks.check(
                 players.size(), MIN_PLAYERS, MAX_PLAYERS, config.settings().resourcePackRequired(), withoutPack,
                 unknownPack);
+        // Arènes posées par l'admin : la salle du conseil bloque, une épreuve incomplète est seulement retirée de la roue.
+        List<String> blockers = new ArrayList<>(base.blockers());
+        blockers.addAll(setup.councilBlockers(players.size()));
+        List<String> warnings = new ArrayList<>(base.warnings());
+        List<String> removed = registry.ids().stream()
+                .filter(id -> registry.get(id).map(e -> !e.debugOnly()).orElse(false) && !setup.isPlayable(id))
+                .toList();
+        if (!removed.isEmpty()) {
+            warnings.add("Épreuve(s) retirée(s) de la roue, arène incomplète : " + String.join(", ", removed)
+                    + " (/intrus verifier).");
+        }
+        StartChecks.Report report = new StartChecks.Report(blockers, warnings);
         if (!report.canStart(force)) {
             List<String> all = new ArrayList<>(report.blockers());
             all.addAll(report.warnings());
             String hint = report.blockers().isEmpty() ? " (/intrus start force pour passer outre)" : "";
             return new Result(false, "Lancement refusé : " + String.join(" ", all) + hint);
         }
-        List<String> plan = registry.draw(random, config.settings().rounds());
+        List<String> plan = registry.draw(random, config.settings().rounds(), setup::isPlayable);
         if (plan.isEmpty()) {
-            return new Result(false, "Aucune épreuve n'est enregistrée.");
+            return new Result(false, "Aucune épreuve complète : /intrus verifier.");
         }
         launch(players, plan, MIN_PLAYERS);
         return new Result(true, "Partie lancée : " + plan.size() + " manche(s), " + players.size() + " joueurs.");
