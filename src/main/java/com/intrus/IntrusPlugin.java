@@ -7,7 +7,7 @@ import org.bukkit.plugin.java.JavaPlugin;
  *
  * <p>Le câblage des services (partie, score, vote…) arrive dans les PR suivantes.
  */
-public final class IntrusPlugin extends JavaPlugin {
+public class IntrusPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {

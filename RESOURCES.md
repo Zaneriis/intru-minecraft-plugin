@@ -36,7 +36,7 @@ existe mais il est moins bon ; **Optionnel** = bonus.
 | ⬜ | `icon.cross` | Croix rouge, 16 × 16, fond transparent, lisible de loin | Au-dessus de la tête : « pas prêt » (étape 4) et « n'a pas voté » (étape 7) | Requis | Caractère `✖` rouge |
 | ⬜ | `icon.check` | Check vert, 16 × 16, même style que la croix | Au-dessus de la tête : « prêt » et « a voté » | Requis | Caractère `✔` vert |
 | ⬜ | `wheel.infection` | Vignette de l'épreuve, 64 × 64 environ, même style pour les 10 | Case de la roue des épreuves (étape 3) | Requis | Nom de l'épreuve en texte |
-| ⬜ | `wheel.woolbo` | idem | idem | Requis | idem |
+| ⬜ | `wheel.woolbow` | idem | idem | Requis | idem |
 | ⬜ | `wheel.escalier` | idem (L'escalier de la minorité) | idem | Requis | idem |
 | ⬜ | `wheel.chrono` | idem (Chrono caché) | idem | Requis | idem |
 | ⬜ | `wheel.bon_bloc` | idem (Le bon bloc) | idem | Requis | idem |
@@ -84,7 +84,7 @@ entités et sons vanilla.
 |---|---|---|---|---|---|
 | ⬜ | `infection.heartbeat` (son) | Un seul battement de cœur, court et sec. Le plugin le rejoue de plus en plus vite (toutes les 2 s, puis jusqu'à 0,4 s). C'est le fichier que le doc dit « fourni par Léo ». | 30 dernières secondes, pour tous | Requis | `entity.warden.heartbeat` |
 
-### Woolbo
+### Woolbow
 
 Les ballons sont de vrais objets 3D : ils passent par des modèles d'objet du pack, affichés par une
 entité d'affichage d'objet (`ItemDisplay`) avec le composant `item_model`. Les clés sont à renommer
@@ -93,11 +93,11 @@ modèles actuels : dis-moi comment ils sont nommés pour que je cale les clés c
 
 | Statut | Clé | Ce que je voudrais | Utilisé pour | Priorité | En attendant |
 |---|---|---|---|---|---|
-| ⬜ | `woolbo.balloon_white` (objet, modèle 3D) | Ballon blanc (1 point) | Ballons à abattre | Requis | Bloc de laine blanche |
-| ⬜ | `woolbo.balloon_green` (objet, modèle 3D) | Ballon vert (3 points) | idem | Requis | Laine verte |
-| ⬜ | `woolbo.balloon_blue` (objet, modèle 3D) | Ballon bleu (5 points) | idem | Requis | Laine bleue |
-| ⬜ | `woolbo.balloon_gold` (objet, modèle 3D) | Ballon or (10 points) | idem | Requis | Bloc d'or |
-| ⬜ | `woolbo.pop` (son) | Éclatement de ballon | Ballon touché, entendu de tous | Optionnel | `entity.puffer_fish.blow_out` |
+| ⬜ | `woolbow.balloon_white` (objet, modèle 3D) | Ballon blanc (1 point) | Ballons à abattre | Requis | Bloc de laine blanche |
+| ⬜ | `woolbow.balloon_green` (objet, modèle 3D) | Ballon vert (3 points) | idem | Requis | Laine verte |
+| ⬜ | `woolbow.balloon_blue` (objet, modèle 3D) | Ballon bleu (5 points) | idem | Requis | Laine bleue |
+| ⬜ | `woolbow.balloon_gold` (objet, modèle 3D) | Ballon or (10 points) | idem | Requis | Bloc d'or |
+| ⬜ | `woolbow.pop` (son) | Éclatement de ballon | Ballon touché, entendu de tous | Optionnel | `entity.puffer_fish.blow_out` |
 
 La silhouette du pouvoir de l'intrus utilise ces mêmes modèles (même `item_model`, avec l'effet
 lumineux), visible par lui seul.
