@@ -55,8 +55,10 @@ class IntrusDrawTest {
     void everyCandidateCanBeDrawn() {
         List<String> candidates = List.of("a", "b", "c", "d");
         Set<String> seen = new HashSet<>();
-        for (int seed = 0; seed < 200; seed++) {
-            seen.addAll(IntrusDraw.draw(new Random(seed), candidates, 1));
+        // Un seul générateur pour tous les tirages : des graines consécutives donnent des premiers tirages corrélés.
+        Random random = new Random(1234);
+        for (int i = 0; i < 400; i++) {
+            seen.addAll(IntrusDraw.draw(random, candidates, 1));
         }
         assertEquals(Set.copyOf(candidates), seen);
     }
