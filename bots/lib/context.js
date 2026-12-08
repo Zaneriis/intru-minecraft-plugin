@@ -66,6 +66,22 @@ class Context {
     }
   }
 
+  byName(name) {
+    const found = this.everyone.find((c) => c.name === name);
+    if (!found) throw new Error(`Bot inconnu : ${name}`);
+    return found;
+  }
+
+  /** Téléporte tout le monde sur Admin : les coups ne portent qu'à quelques blocs. */
+  async gatherEveryone() {
+    this.admin.say('/tp @a Admin');
+    for (const c of this.everyone) {
+      for (const other of this.everyone) {
+        if (other !== c) await c.waitUntil(() => c.entityOf(other.name), { label: `${c.name} voit ${other.name}` });
+      }
+    }
+  }
+
   /** Les bots qui jouent (pas spectateurs). */
   active() {
     return this.everyone.filter((c) => c.gameMode() !== 'spectator');

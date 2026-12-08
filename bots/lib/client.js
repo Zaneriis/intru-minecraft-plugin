@@ -121,6 +121,12 @@ class Client {
             this.push('gamestate', { text: `player_info ${JSON.stringify(data, jsonSafe).slice(0, 300)}` });
           }
           break;
+        case 'action_bar':
+          this.push('actionbar', { text: plain(data.text) });
+          break;
+        case 'teams':
+          this.push('team', { text: JSON.stringify(data, jsonSafe) });
+          break;
         case 'system_chat':
           this.push('chat', { text: plain(data.content) });
           break;
@@ -186,6 +192,22 @@ class Client {
 
   say(text) {
     this.bot.chat(text);
+  }
+
+  /** Le bot {@code name} tel que ce client le voit (entité), ou undefined s'il n'est pas à portée. */
+  entityOf(name) {
+    return this.bot.players[name]?.entity;
+  }
+
+  /** Vrai si {@code name} brille (effet lumineux) du point de vue de ce client. */
+  seesGlowing(name) {
+    const flags = this.entityOf(name)?.metadata?.[0];
+    return typeof flags === 'number' && (flags & 0x40) !== 0;
+  }
+
+  /** Nombre d'entités « texte flottant » visibles (croix et checks au-dessus des têtes). */
+  marksVisible() {
+    return Object.values(this.bot.entities).filter((e) => e.name === 'text_display').length;
   }
 
   gameMode() {
