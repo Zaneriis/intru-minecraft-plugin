@@ -7,6 +7,7 @@ import com.intrus.game.BukkitEnvironment;
 import com.intrus.game.BukkitTicker;
 import com.intrus.game.GameManager;
 import com.intrus.game.PlayerListener;
+import com.intrus.game.ReadyListener;
 import com.intrus.roster.Roster;
 import com.intrus.roster.RosterStorage;
 import java.io.File;
@@ -47,8 +48,10 @@ public class IntrusPlugin extends JavaPlugin {
         BukkitEnvironment environment = new BukkitEnvironment(new File(getDataFolder(), "modes-spectateur.yml"));
         gameManager = new GameManager(
                 configService, environment, new BukkitTicker(this), registry, new Random(), roster);
-        gameManager.setDisplay(new BukkitDisplay(this));
+        BukkitDisplay display = new BukkitDisplay(this);
+        gameManager.setDisplay(display);
         getServer().getPluginManager().registerEvents(new PlayerListener(gameManager, environment), this);
+        getServer().getPluginManager().registerEvents(new ReadyListener(gameManager, display), this);
 
         PluginCommand command = getCommand("intrus");
         if (command != null) {

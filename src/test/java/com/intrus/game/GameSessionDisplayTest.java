@@ -153,6 +153,80 @@ class GameSessionDisplayTest {
         assertTrue(s.isOver());
     }
 
+    /** Avance jusqu'à ce que les joueurs puissent cliquer « prêt ». */
+    private GameSession sessionWaitingForReady() {
+        GameSession s = session(1);
+        s.start();
+        for (int i = 0; i < 100_000 && display.readies.isEmpty(); i++) {
+            ticker.advance(1);
+        }
+        assertEquals(GameSession.Phase.BRIEFING, s.phase());
+        return s;
+    }
+
+    @Test
+    void everyoneReadyStartsACountdownThenTheGame() {
+        GameSession s = sessionWaitingForReady();
+        assertEquals(Set.of(), display.readies.get(0));
+        assertTrue(s.toggleReady(alice));
+        assertTrue(s.toggleReady(bob));
+        assertFalse(s.toggleReady(spectator)); // un spectateur ne joue pas
+        assertTrue(display.countdowns.stream().noneMatch(c -> c.startsWith("L'épreuve démarre")));
+        assertTrue(s.toggleReady(carol));
+        assertEquals(Set.of(alice, bob, carol), display.readies.get(display.readies.size() - 1));
+        assertTrue(display.countdowns.contains("L'épreuve démarre:" + GameSession.COUNTDOWN_TICKS));
+        ticker.advance(GameSession.COUNTDOWN_TICKS - 1);
+        assertEquals(GameSession.Phase.BRIEFING, s.phase());
+        ticker.advance(1);
+        assertEquals(GameSession.Phase.RUNNING, s.phase());
+        assertTrue(display.readyCleared >= 1);
+        assertFalse(s.toggleReady(alice)); // trop tard
+        // 3, 2, 1 en titre, vus de tout le monde.
+        assertEquals(
+                List.of("3", "2", "1"),
+                display.titles.stream().map(RecordingDisplay.Title::title).filter(t -> t.matches("[123]")).toList());
+    }
+
+    @Test
+    void goingBackToNotReadyCancelsTheCountdown() {
+        GameSession s = sessionWaitingForReady();
+        s.toggleReady(alice);
+        s.toggleReady(bob);
+        s.toggleReady(carol);
+        ticker.advance(10);
+        s.toggleReady(bob); // il change d'avis
+        ticker.advance(GameSession.COUNTDOWN_TICKS * 2);
+        assertEquals(GameSession.Phase.BRIEFING, s.phase());
+        assertTrue(env.said("n'est plus prêt"));
+        s.toggleReady(bob);
+        ticker.advance(GameSession.COUNTDOWN_TICKS);
+        assertEquals(GameSession.Phase.RUNNING, s.phase());
+    }
+
+    @Test
+    void theGameStartsAnywayWhenSomeoneNeverGetsReady() {
+        GameSession s = sessionWaitingForReady();
+        s.toggleReady(alice);
+        ticker.advance(GameSession.READY_TIMEOUT_TICKS - 1);
+        assertEquals(GameSession.Phase.BRIEFING, s.phase());
+        ticker.advance(1);
+        assertTrue(env.said("Temps écoulé"));
+        assertEquals(Set.of(alice, bob, carol), display.readies.get(display.readies.size() - 1));
+        ticker.advance(GameSession.COUNTDOWN_TICKS);
+        assertEquals(GameSession.Phase.RUNNING, s.phase());
+    }
+
+    @Test
+    void skipAndStopRemoveTheReadyItems() {
+        GameSession s = sessionWaitingForReady();
+        int before = display.readyCleared;
+        s.skip();
+        assertEquals(GameSession.Phase.RUNNING, s.phase());
+        assertTrue(display.readyCleared > before);
+        s.stop();
+        assertTrue(display.readyCleared > before + 1);
+    }
+
     @Test
     void theWheelIsShownToEveryoneAndStopsOnTheDrawnGame() {
         GameSession s = session(1);
