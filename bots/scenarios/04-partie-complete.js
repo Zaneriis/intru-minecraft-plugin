@@ -73,6 +73,16 @@ module.exports = {
     }
     await alice.waitUntil(() => textDisplays(alice) === 0, { label: 'indicateurs retirés' });
 
+    // Étape 10 : la partie se termine, titre du vainqueur pour tout le monde.
+    await ctx.waitNoGame(60000);
+    for (const c of ctx.everyone) {
+      await c.waitFor('title', (e) => e.text === 'Vainqueur', { since: since(c), label: 'titre « Vainqueur »' });
+      await c.waitFor('sound', (e) => e.desc.includes('dulia:game.victory'), { since: since(c), label: 'son de victoire' });
+      const added = c.all('bossbar_add', since(c)).length;
+      const removed = c.all('bossbar_remove', since(c)).length;
+      assert.equal(removed, added, `${c.name} : boss bars ajoutées (${added}) et retirées (${removed}) doivent correspondre`);
+    }
+
     // Téléportations réelles : salle du conseil (une place par joueur), puis l'épreuve, puis retour au conseil,
     // toujours entre deux fondus au noir (le fondu d'entrée, la téléportation, le fondu de sortie).
     const teleportsOf = (c) => c.all('teleport', since(c)).filter((e) => e.id !== undefined);
@@ -91,15 +101,5 @@ module.exports = {
     }
     const councilPlaces = ctx.everyone.map((c) => teleportsOf(c)[0].x);
     assert.equal(new Set(councilPlaces).size, ctx.everyone.length, `une place du conseil par joueur : ${councilPlaces}`);
-
-    // Étape 10 : la partie se termine, titre du vainqueur pour tout le monde.
-    await ctx.waitNoGame(60000);
-    for (const c of ctx.everyone) {
-      await c.waitFor('title', (e) => e.text === 'Vainqueur', { since: since(c), label: 'titre « Vainqueur »' });
-      await c.waitFor('sound', (e) => e.desc.includes('dulia:game.victory'), { since: since(c), label: 'son de victoire' });
-      const added = c.all('bossbar_add', since(c)).length;
-      const removed = c.all('bossbar_remove', since(c)).length;
-      assert.equal(removed, added, `${c.name} : boss bars ajoutées (${added}) et retirées (${removed}) doivent correspondre`);
-    }
   },
 };
