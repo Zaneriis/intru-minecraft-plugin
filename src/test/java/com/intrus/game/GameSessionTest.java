@@ -50,7 +50,7 @@ class GameSessionTest {
     }
 
     private static GameSettings settings(int rounds, boolean redraw) {
-        return new GameSettings(rounds, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, redraw, 30, 30);
+        return new GameSettings(rounds, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, redraw, 30, 30, false);
     }
 
     private GameSession session(GameSettings s, List<String> plan, VotePhase vote, int min) {
