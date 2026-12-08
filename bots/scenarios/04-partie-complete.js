@@ -83,6 +83,12 @@ module.exports = {
       assert.equal(removed, added, `${c.name} : boss bars ajoutées (${added}) et retirées (${removed}) doivent correspondre`);
     }
 
+    // Le chat commun : classement de l'épreuve, classement final et vainqueur (PR 3).
+    const said = ctx.admin.texts('chat', since(ctx.admin)).join(' | ');
+    for (const text of ["Classement de l'épreuve", 'Classement général', 'Classement final', 'Vainqueur : ']) {
+      assert.ok(said.includes(text), `« ${text} » absent du chat : ${said}`);
+    }
+
     // Téléportations réelles : salle du conseil (une place par joueur), puis l'épreuve, puis retour au conseil,
     // toujours entre deux fondus au noir (le fondu d'entrée, la téléportation, le fondu de sortie).
     const teleportsOf = (c) => c.all('teleport', since(c)).filter((e) => e.id !== undefined);

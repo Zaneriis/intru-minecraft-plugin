@@ -28,6 +28,8 @@ async function main() {
     players[name] = await Client.connect(name, opts);
   }
   const ctx = new Context(admin, players);
+  ctx.opts = opts; // pour connecter d'autres bots en cours de scénario
+  ctx.serverDir = process.env.SERVER_DIR; // dossier du serveur : fichiers du plugin (config.yml, spectateurs.yml…)
   await sleep(2000);
 
   let failed = 0;
