@@ -21,7 +21,7 @@ module.exports = {
     const intrus = ctx.byName(intrusName);
     const [a, b, c] = ctx.everyone.filter((x) => x !== intrus);
 
-    // 3 s après l'arrivée : l'annonce, la boss bar de 8 s et la croix au-dessus des têtes.
+    // 3 s après l'arrivée : l'annonce, la boss bar de 15 s et la croix au-dessus des têtes.
     for (const x of ctx.everyone) {
       await x.waitFor('chat', (e) => e.text.includes("Qui est l'intrus"), { since: from.get(x), label: 'annonce du vote' });
       await x.waitFor('bossbar_add', (e) => e.text.startsWith('Vote'), { since: from.get(x), label: 'boss bar du vote' });
