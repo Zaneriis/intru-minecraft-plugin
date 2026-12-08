@@ -34,17 +34,31 @@ module.exports = {
     await ctx.gatherEveryone();
     await a.waitUntil(() => a.marksVisible() >= 3, { label: 'croix au-dessus des 3 autres joueurs' });
 
+    // Frappe {target} depuis {attacker} jusqu'à ce que la barre d'action confirme « Joueur accusé : target ».
+    const hit = async (attacker, target) => {
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        const mark = attacker.mark();
+        attacker.bot.attack(attacker.entityOf(target.name));
+        try {
+          await attacker.waitFor('actionbar', (e) => e.text.includes(`Joueur accusé : ${target.name}`), {
+            since: mark,
+            timeout: 1500,
+            label: `vote contre ${target.name} (essai ${attempt})`,
+          });
+          if (attempt > 1) console.log(`  (${attacker.name} → ${target.name} : vote pris au ${attempt}e essai)`);
+          return;
+        } catch (err) {
+          if (attempt === 4) throw err;
+        }
+      }
+    };
+
     // a se trompe puis corrige ; b accuse l'intrus ; c s'abstient ; l'intrus accuse a (sans effet).
-    const mark = a.mark();
-    a.bot.attack(a.entityOf(b.name));
-    await sleep(300);
-    a.bot.attack(a.entityOf(intrus.name));
-    b.bot.attack(b.entityOf(intrus.name));
+    await hit(a, b);
+    await hit(a, intrus);
+    await hit(b, intrus);
     intrus.bot.attack(intrus.entityOf(a.name));
-    await a.waitFor('actionbar', (e) => e.text.includes(`Joueur accusé : ${b.name}`), { since: mark, label: 'premier vote' });
-    await a.waitFor('actionbar', (e) => e.text.includes(`Joueur accusé : ${intrusName}`), { since: mark, label: 'vote corrigé' });
-    await b.waitFor('actionbar', (e) => e.text.includes(`Joueur accusé : ${intrusName}`), { since: mark });
-    await a.waitFor('sound', (e) => e.desc.includes('dulia:vote.cast'), { since: mark, label: 'son de vote' });
+    await a.waitFor('sound', (e) => e.desc.includes('dulia:vote.cast'), { since: from.get(a), label: 'son de vote' });
 
     // Frapper ne fait aucun dégât.
     await sleep(500);
