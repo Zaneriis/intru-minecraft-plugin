@@ -148,6 +148,9 @@ public final class GameManager {
         if (chosen.isEmpty() || !current.get().players().containsAll(chosen)) {
             return new Result(false, "Ces joueurs ne participent pas à la partie.");
         }
+        if (!env.onlinePlayers().containsAll(chosen)) {
+            return new Result(false, "Ces joueurs ne sont pas connectés : un intrus absent ne pourrait pas jouer.");
+        }
         current.get().setIntrus(chosen);
         return new Result(true, chosen.size() + " intrus imposé(s).");
     }

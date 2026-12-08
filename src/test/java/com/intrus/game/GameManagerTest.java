@@ -116,6 +116,18 @@ class GameManagerTest {
     }
 
     @Test
+    void setIntrusRejectsPlayersWhoAreOffline() {
+        UUID bob = env.join("Bob");
+        env.join("Carol");
+        manager.start();
+        env.quit(bob);
+        GameManager.Result result = manager.setIntrus(Set.of(bob));
+        assertFalse(result.ok());
+        assertTrue(result.message().contains("connectés"));
+        assertTrue(manager.setIntrus(Set.of(alice)).ok());
+    }
+
+    @Test
     void partyEndsByItselfAndFreesTheSlot() {
         env.join("Bob");
         env.join("Carol");
