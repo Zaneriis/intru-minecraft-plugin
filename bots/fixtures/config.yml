@@ -1,0 +1,20 @@
+# Configuration du plugin pour les scénarios de bots : tout est raccourci pour que les parties soient rapides.
+rounds: 1
+start-score: 100
+placement:
+  step: 10
+vote:
+  good: 20
+  bad-penalty: 0
+  abstain-penalty: 20
+  intrus-loss-cap: 200
+intrus:
+  mode: fixed
+  count: 1
+  ratio: 0.15
+  redraw-each-round: true
+timing:
+  council-seconds: 3
+  vote-seconds: 5
+resource-pack:
+  required: false
