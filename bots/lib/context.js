@@ -7,10 +7,20 @@ class Context {
     this.admin = admin; // « Admin » : opérateur, lance les commandes ; il joue aussi
     this.players = players; // les autres bots, par nom
     this.everyone = [admin, ...Object.values(players)];
+    this.aborted = false; // vrai quand un scénario a dépassé son délai : ses commandes ne doivent plus partir
+  }
+
+  abort() {
+    this.aborted = true;
+  }
+
+  checkAlive() {
+    if (this.aborted) throw new Error('Scénario abandonné (délai dépassé).');
   }
 
   /** Lance une commande /intrus en tant qu'admin et rend les lignes de chat reçues en réponse. */
   async cmd(args, waitMs = 600) {
+    this.checkAlive();
     const since = this.admin.mark();
     this.admin.say(`/intrus ${args}`);
     await sleep(waitMs);
@@ -19,6 +29,7 @@ class Context {
 
   /** Texte de {@code /intrus status} (manche, étape, intrus) ou « Aucune partie en cours. ». */
   async status() {
+    this.checkAlive();
     const since = this.admin.mark();
     this.admin.say('/intrus status');
     const line = await this.admin.waitFor('chat', (e) => /Manche|Aucune partie/.test(e.text), {

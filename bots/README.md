@@ -9,7 +9,7 @@ gamemode. La checklist manuelle de chaque PR ne garde que le rendu visuel et son
 ```bash
 mvn -B clean verify                      # produit target/Intrus.jar
 cd bots && npm ci && cd ..
-scripts/bots-test.sh target/Intrus.jar   # télécharge Paper, ViaVersion et ViaBackwards, joue tous les scénarios
+scripts/bots-test.sh target/Intrus.jar   # télécharge Paper, ViaVersion et ViaBackwards (versions épinglées : PAPER_BUILD, VIA_VERSION), joue tous les scénarios
 SCENARIO=partie scripts/bots-test.sh target/Intrus.jar   # seulement les scénarios dont le nom contient « partie »
 ```
 
