@@ -1,2 +1,30 @@
 # Configuration du mode « L'intrus ».
-# Les clés de jeu (manches, barème, vote…) arrivent avec la PR « Score, config, tirage ».
+# Modifiable aussi en jeu : /intrus config <clé> <valeur>
+
+# Nombre de manches (une épreuve + un vote chacune).
+rounds: 10
+
+# Score de départ de chaque joueur. Les scores négatifs sont autorisés.
+start-score: 100
+
+placement:
+  # Points de placement = step × (joueurs − rang + 1) : 40/30/20/10 à 4 joueurs.
+  step: 10
+
+vote:
+  # Points que l'intrus transfère à chaque joueur qui le désigne.
+  good: 20
+  # Points perdus par un joueur qui désigne un innocent.
+  bad-penalty: 0
+  # Points perdus par un joueur qui ne vote pas (les intrus ne sont jamais pénalisés).
+  abstain-penalty: 20
+  # Plafond de points qu'un intrus peut perdre en une manche.
+  intrus-loss-cap: 200
+
+intrus:
+  # fixed : toujours « count » intrus ; ratio : proportion « ratio » des joueurs (au moins 1).
+  mode: fixed
+  count: 1
+  ratio: 0.15
+  # Nouveau tirage à chaque manche (comme dans l'original).
+  redraw-each-round: true
