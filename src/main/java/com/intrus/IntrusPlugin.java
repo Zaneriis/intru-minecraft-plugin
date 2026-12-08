@@ -10,6 +10,8 @@ import com.intrus.game.PlayerListener;
 import com.intrus.game.ReadyListener;
 import com.intrus.roster.Roster;
 import com.intrus.roster.RosterStorage;
+import com.intrus.vote.HitVote;
+import com.intrus.vote.VoteListener;
 import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
@@ -50,8 +52,11 @@ public class IntrusPlugin extends JavaPlugin {
                 configService, environment, new BukkitTicker(this), registry, new Random(), roster);
         BukkitDisplay display = new BukkitDisplay(this);
         gameManager.setDisplay(display);
+        HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());
+        gameManager.setVotePhase(vote);
         getServer().getPluginManager().registerEvents(new PlayerListener(gameManager, environment), this);
         getServer().getPluginManager().registerEvents(new ReadyListener(gameManager, display), this);
+        getServer().getPluginManager().registerEvents(new VoteListener(vote), this);
 
         PluginCommand command = getCommand("intrus");
         if (command != null) {

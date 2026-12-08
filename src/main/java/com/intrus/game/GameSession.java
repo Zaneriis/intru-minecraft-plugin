@@ -87,6 +87,8 @@ public final class GameSession {
     private final Set<UUID> ready = new LinkedHashSet<>();
     private boolean readyOpen;
     private boolean starting;
+    /** Intrus qui brillent en rouge depuis la révélation. */
+    private Set<UUID> highlighted = Set.of();
     /** La révélation finale est faite : il ne reste que l'annonce du vainqueur. */
     private boolean finishing;
 
@@ -184,6 +186,8 @@ public final class GameSession {
         voteToken++;
         display.clearCountdown();
         display.clearReady();
+        display.clearMarks();
+        clearHighlight();
         display.black(audience(), false);
         env.broadcast("La partie est arrêtée.");
         phase = Phase.ENDED;
@@ -201,6 +205,7 @@ public final class GameSession {
     }
 
     private void skipStep() {
+        clearHighlight();
         display.clearCountdown();
         display.black(audience(), false);
         if (finishing) {
@@ -267,7 +272,10 @@ public final class GameSession {
         } else {
             // Étape 9 : retour dans la salle du conseil, nouvel intrus, nouvelle roue.
             env.broadcast("Manche " + round + "/" + plan.size() + " : nouvel intrus tiré au sort.");
-            later(BETWEEN_ROUNDS_TICKS, this::revealThenWheel);
+            later(BETWEEN_ROUNDS_TICKS, () -> {
+                clearHighlight();
+                revealThenWheel();
+            });
         }
     }
 
@@ -478,6 +486,8 @@ public final class GameSession {
         env.broadcast("L'intrus était : " + names(intrus));
         display.title(audience(), "", "L'intrus était : " + names(intrus));
         display.sound(audience(), Sounds.REVEAL);
+        highlighted = Set.copyOf(intrus);
+        display.highlight(highlighted, true);
 
         VoteResolver.Rules rules = new VoteResolver.Rules(
                 settings.goodVote(), settings.badVotePenalty(), settings.abstainPenalty(), settings.intrusLossCap());
@@ -510,6 +520,7 @@ public final class GameSession {
         cancelPending();
         finishing = false;
         readyOpen = false;
+        clearHighlight();
         display.clearReady();
         display.clearCountdown();
         phase = Phase.ENDED;
@@ -595,6 +606,13 @@ public final class GameSession {
 
     private List<UUID> spectatorsOnline() {
         return env.onlinePlayers().stream().filter(p -> !players.contains(p)).toList();
+    }
+
+    private void clearHighlight() {
+        if (!highlighted.isEmpty()) {
+            display.highlight(highlighted, false);
+            highlighted = Set.of();
+        }
     }
 
     private void cancelPending() {

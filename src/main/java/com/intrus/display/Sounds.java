@@ -13,6 +13,7 @@ public final class Sounds {
     public static final String REVEAL = "dulia:reveal.sting";
     public static final String POINTS_TRANSFER = "dulia:points.transfer";
     public static final String VICTORY = "dulia:game.victory";
+    public static final String VOTE_CAST = "dulia:vote.cast";
     public static final String RULES = "dulia:sfx.rules";
     public static final String READY_ON = "dulia:sfx.checkpoint";
     public static final String READY_OFF = "dulia:sfx.alert_info";

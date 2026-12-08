@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
-/** Le vote qui suit chaque épreuve. La vraie implémentation (frapper un joueur) arrive à la PR « Vote ». */
+/** Le vote qui suit chaque épreuve. La vraie implémentation (frapper un joueur) est {@link HitVote}. */
 public interface VotePhase {
 
     /**
@@ -25,7 +25,7 @@ public interface VotePhase {
     /** Annule un vote en cours (skip ou arrêt de la partie). */
     default void cancel() {}
 
-    /** Pas de vote : personne ne vote, personne n'est pénalisé. Sert en attendant la PR « Vote ». */
+    /** Pas de vote : personne ne vote, personne n'est pénalisé. Sert aux tests de la boucle de jeu. */
     VotePhase NONE = (voters, intrus, environment, ticker, done) -> {
         environment.broadcast("[Vote] Pas encore disponible : aucun point n'est transféré.");
         done.accept(Map.of(), Set.of());

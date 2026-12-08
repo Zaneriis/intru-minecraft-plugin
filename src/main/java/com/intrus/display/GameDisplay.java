@@ -37,6 +37,21 @@ public interface GameDisplay {
     /** Retire les objets « prêt » et les indicateurs au-dessus des têtes. */
     void clearReady();
 
+    /** Message dans la barre d'action (en bas de l'écran), à renvoyer régulièrement pour qu'il reste affiché. */
+    void actionBar(Collection<UUID> to, String message);
+
+    /**
+     * Croix rouge ou check vert au-dessus de la tête de chacun des {@code players} : check s'il est dans
+     * {@code done}. Sert au « prêt » et au vote.
+     */
+    void marks(Collection<UUID> players, java.util.Set<UUID> done);
+
+    /** Retire les croix et les checks au-dessus des têtes. */
+    void clearMarks();
+
+    /** Fait briller en rouge (effet lumineux avec une équipe rouge) ou arrête : la révélation de l'intrus. */
+    void highlight(Collection<UUID> players, boolean on);
+
     /** Affichage qui ne fait rien : tests et épreuves lancées sans écran. */
     GameDisplay NONE = new GameDisplay() {
         @Override
@@ -56,6 +71,18 @@ public interface GameDisplay {
 
         @Override
         public void clearCountdown() {}
+
+        @Override
+        public void actionBar(Collection<UUID> to, String message) {}
+
+        @Override
+        public void marks(Collection<UUID> players, java.util.Set<UUID> done) {}
+
+        @Override
+        public void clearMarks() {}
+
+        @Override
+        public void highlight(Collection<UUID> players, boolean on) {}
 
         @Override
         public void ready(Collection<UUID> players, java.util.Set<UUID> ready) {}

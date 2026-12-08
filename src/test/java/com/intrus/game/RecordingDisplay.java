@@ -22,6 +22,14 @@ final class RecordingDisplay implements GameDisplay {
     final List<Boolean> blacks = new ArrayList<>();
     final List<String> countdowns = new ArrayList<>();
     int cleared;
+    record ActionBar(Set<UUID> to, String text) {}
+
+    record Highlight(Set<UUID> to, boolean on) {}
+
+    final List<ActionBar> actionBars = new ArrayList<>();
+    final List<Set<UUID>> marks = new ArrayList<>();
+    int marksCleared;
+    final List<Highlight> highlights = new ArrayList<>();
     final List<Set<UUID>> readies = new ArrayList<>();
     int readyCleared;
 
@@ -53,6 +61,26 @@ final class RecordingDisplay implements GameDisplay {
     @Override
     public void clearCountdown() {
         cleared++;
+    }
+
+    @Override
+    public void actionBar(Collection<UUID> to, String message) {
+        actionBars.add(new ActionBar(Set.copyOf(to), message));
+    }
+
+    @Override
+    public void marks(Collection<UUID> players, Set<UUID> done) {
+        marks.add(Set.copyOf(done));
+    }
+
+    @Override
+    public void clearMarks() {
+        marksCleared++;
+    }
+
+    @Override
+    public void highlight(Collection<UUID> players, boolean on) {
+        highlights.add(new Highlight(Set.copyOf(players), on));
     }
 
     @Override

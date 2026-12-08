@@ -22,6 +22,8 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
@@ -156,15 +158,84 @@ public final class BukkitDisplay implements GameDisplay {
             }
             p.getInventory().setItem(READY_SLOT, readyItems.create(isReady));
             p.getInventory().setHeldItemSlot(READY_SLOT);
-            indicator(p).text(Component.text(isReady ? Glyphs.ICON_CHECK : Glyphs.ICON_CROSS).font(HUD));
         });
+        marks(players, ready);
+    }
+
+    @Override
+    public void marks(Collection<UUID> players, Set<UUID> done) {
+        each(players, p -> indicator(p)
+                .text(Component.text(done.contains(p.getUniqueId()) ? Glyphs.ICON_CHECK : Glyphs.ICON_CROSS).font(HUD)));
+    }
+
+    @Override
+    public void clearMarks() {
+        for (UUID id : new LinkedHashSet<>(indicators.keySet())) {
+            removeIndicator(id);
+        }
+    }
+
+    private void removeIndicator(UUID id) {
+        TextDisplay indicator = indicators.remove(id);
+        if (indicator != null) {
+            indicator.remove();
+        }
+    }
+
+    @Override
+    public void actionBar(Collection<UUID> to, String message) {
+        Component text = Component.text(message);
+        each(to, p -> p.sendActionBar(text));
+    }
+
+    // ---------------------------------------------- révélation de l'intrus
+
+    private static final String RED_TEAM = "intrus_rouge";
+
+    @Override
+    public void highlight(Collection<UUID> players, boolean on) {
+        Team team = redTeam();
+        if (!on) {
+            // Hors ligne aussi : sinon un intrus déconnecté resterait dans l'équipe rouge jusqu'à sa prochaine connexion.
+            for (UUID id : players) {
+                String name = Bukkit.getOfflinePlayer(id).getName();
+                if (name != null) {
+                    team.removeEntry(name);
+                }
+            }
+        }
+        each(players, p -> {
+            if (on) {
+                team.addEntry(p.getName());
+            } else {
+                team.removeEntry(p.getName());
+            }
+            p.setGlowing(on);
+        });
+    }
+
+    private Team redTeam() {
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        Team team = board.getTeam(RED_TEAM);
+        if (team == null) {
+            team = board.registerNewTeam(RED_TEAM);
+        }
+        team.color(NamedTextColor.RED);
+        return team;
+    }
+
+    /** Filet de sécurité à la connexion : plus de lueur rouge ni d'objet « prêt » oublié (crash, redémarrage). */
+    public void restore(Player player) {
+        Team team = Bukkit.getScoreboardManager().getMainScoreboard().getTeam(RED_TEAM);
+        if (team != null && team.hasEntry(player.getName())) {
+            team.removeEntry(player.getName());
+            player.setGlowing(false);
+        }
     }
 
     @Override
     public void clearReady() {
-        for (UUID id : new LinkedHashSet<>(indicators.keySet())) {
-            release(id);
-        }
+        clearMarks();
         for (UUID id : new LinkedHashSet<>(replaced.keySet())) {
             release(id);
         }
@@ -172,10 +243,7 @@ public final class BukkitDisplay implements GameDisplay {
 
     /** Rend au joueur son emplacement et retire son indicateur (aussi quand il se déconnecte en plein « prêt »). */
     public void release(UUID id) {
-        TextDisplay indicator = indicators.remove(id);
-        if (indicator != null) {
-            indicator.remove();
-        }
+        removeIndicator(id);
         Player player = Bukkit.getPlayer(id);
         if (player != null && replaced.containsKey(id)) {
             ItemStack previous = replaced.get(id);
