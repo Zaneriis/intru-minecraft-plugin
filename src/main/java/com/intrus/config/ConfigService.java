@@ -34,6 +34,8 @@ public final class ConfigService {
         KEYS.put("intrus.count", Type.POSITIVE_INT);
         KEYS.put("intrus.ratio", Type.RATIO);
         KEYS.put("intrus.redraw-each-round", Type.BOOLEAN);
+        KEYS.put("timing.council-seconds", Type.POSITIVE_INT);
+        KEYS.put("timing.vote-seconds", Type.POSITIVE_INT);
     }
 
     private final FileConfiguration config;

@@ -1,6 +1,7 @@
 package com.intrus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,24 @@ class IntrusCommandTest {
         host.setOp(true);
         host.performCommand("intrus config rounds 7");
         assertEquals(7, plugin.configService().settings().rounds());
+    }
+
+    @Test
+    void opCanForceAGameAndItRunsToTheEnd() {
+        PlayerMock host = server.addPlayer();
+        host.setOp(true);
+        host.performCommand("intrus force test-a");
+        assertTrue(plugin.gameManager().session().isPresent());
+        // Présentation (600 ticks), roue, règles, épreuve factice : largement dépassé.
+        server.getScheduler().performTicks(1500);
+        assertTrue(plugin.gameManager().session().isEmpty());
+    }
+
+    @Test
+    void nonAdminCannotStartAGame() {
+        PlayerMock player = server.addPlayer();
+        player.performCommand("intrus force test-a");
+        assertTrue(plugin.gameManager().session().isEmpty());
     }
 
     @Test

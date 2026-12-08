@@ -1,54 +1,109 @@
 package com.intrus.command;
 
 import com.intrus.config.ConfigService;
+import com.intrus.game.GameManager;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
 
-/** Commande {@code /intrus}. Pour l'instant : {@code /intrus config [clé [valeur]]}. */
+/**
+ * Commande {@code /intrus}, réservée à l'hôte (permission {@code intrus.admin}) :
+ * {@code start}, {@code stop}, {@code skip}, {@code status}, {@code force <épreuve>},
+ * {@code setintrus <joueur…>} et {@code config [clé [valeur]]}.
+ */
 public final class IntrusCommand implements CommandExecutor, TabCompleter {
 
     private static final String ADMIN = "intrus.admin";
+    private static final List<String> SUBCOMMANDS =
+            List.of("start", "stop", "skip", "status", "force", "setintrus", "config");
 
     private final ConfigService config;
+    private final GameManager game;
 
-    public IntrusCommand(ConfigService config) {
+    public IntrusCommand(ConfigService config, GameManager game) {
         this.config = config;
+        this.game = game;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 0) {
-            sender.sendMessage(Component.text("Utilisation : /intrus config [clé [valeur]]", NamedTextColor.GRAY));
-            return true;
-        }
-        if (!args[0].equalsIgnoreCase("config")) {
-            sender.sendMessage(Component.text("Sous-commande inconnue : " + args[0], NamedTextColor.RED));
-            return true;
-        }
         if (!sender.hasPermission(ADMIN)) {
-            sender.sendMessage(Component.text("Tu n'as pas la permission.", NamedTextColor.RED));
+            reply(sender, "Tu n'as pas la permission.", NamedTextColor.RED);
             return true;
         }
-        switch (args.length) {
-            case 1 -> config.keys().forEach(key -> sender.sendMessage(
-                    Component.text(key + " = " + config.get(key).orElse("?"), NamedTextColor.YELLOW)));
-            case 2 -> sender.sendMessage(config.get(args[1])
-                    .map(value -> Component.text(args[1] + " = " + value, NamedTextColor.YELLOW))
-                    .orElseGet(() -> Component.text("Clé inconnue : " + args[1], NamedTextColor.RED)));
-            default -> {
-                ConfigService.Result result = config.set(args[1], args[2]);
-                sender.sendMessage(Component.text(
-                        result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED));
+        if (args.length == 0) {
+            reply(sender, "Utilisation : /intrus <" + String.join("|", SUBCOMMANDS) + ">", NamedTextColor.GRAY);
+            return true;
+        }
+        switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "start" -> result(sender, game.start());
+            case "stop" -> result(sender, game.stop());
+            case "skip" -> result(sender, game.skip());
+            case "status" -> reply(sender, game.status(), NamedTextColor.YELLOW);
+            case "force" -> {
+                if (args.length < 2) {
+                    reply(sender, "Utilisation : /intrus force <épreuve>", NamedTextColor.GRAY);
+                } else {
+                    result(sender, game.force(args[1]));
+                }
             }
+            case "setintrus" -> setIntrus(sender, args);
+            case "config" -> config(sender, args);
+            default -> reply(sender, "Sous-commande inconnue : " + args[0], NamedTextColor.RED);
         }
         return true;
+    }
+
+    private void setIntrus(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            reply(sender, "Utilisation : /intrus setintrus <joueur…>", NamedTextColor.GRAY);
+            return;
+        }
+        Set<UUID> chosen = new LinkedHashSet<>();
+        for (int i = 1; i < args.length; i++) {
+            Player player = Bukkit.getPlayerExact(args[i]);
+            if (player == null) {
+                reply(sender, "Joueur introuvable : " + args[i], NamedTextColor.RED);
+                return;
+            }
+            chosen.add(player.getUniqueId());
+        }
+        result(sender, game.setIntrus(chosen));
+    }
+
+    private void config(CommandSender sender, String[] args) {
+        switch (args.length) {
+            case 1 -> config.keys().forEach(key ->
+                    reply(sender, key + " = " + config.get(key).orElse("?"), NamedTextColor.YELLOW));
+            case 2 -> reply(
+                    sender,
+                    config.get(args[1]).map(v -> args[1] + " = " + v).orElse("Clé inconnue : " + args[1]),
+                    config.get(args[1]).isPresent() ? NamedTextColor.YELLOW : NamedTextColor.RED);
+            default -> {
+                ConfigService.Result result = config.set(args[1], args[2]);
+                reply(sender, result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED);
+            }
+        }
+    }
+
+    private static void result(CommandSender sender, GameManager.Result result) {
+        reply(sender, result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED);
+    }
+
+    private static void reply(CommandSender sender, String message, TextColor color) {
+        sender.sendMessage(Component.text(message, color));
     }
 
     @Override
@@ -57,14 +112,18 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
         if (!sender.hasPermission(ADMIN)) {
             return out;
         }
-        if (args.length == 1 && "config".startsWith(args[0].toLowerCase(Locale.ROOT))) {
-            out.add("config");
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("config")) {
-            for (String key : config.keys()) {
-                if (key.startsWith(args[1].toLowerCase(Locale.ROOT))) {
-                    out.add(key);
-                }
-            }
+        String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
+        if (args.length == 1) {
+            SUBCOMMANDS.stream().filter(s -> s.startsWith(typed)).forEach(out::add);
+        } else if (args[0].equalsIgnoreCase("config") && args.length == 2) {
+            config.keys().stream().filter(k -> k.startsWith(typed)).forEach(out::add);
+        } else if (args[0].equalsIgnoreCase("force") && args.length == 2) {
+            game.registry().ids().stream().filter(id -> id.startsWith(typed)).forEach(out::add);
+        } else if (args[0].equalsIgnoreCase("setintrus")) {
+            Bukkit.getOnlinePlayers().stream()
+                    .map(Player::getName)
+                    .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(typed))
+                    .forEach(out::add);
         }
         return out;
     }

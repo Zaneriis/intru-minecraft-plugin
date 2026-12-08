@@ -1,0 +1,27 @@
+package com.intrus.minigame;
+
+import com.intrus.game.GameEnvironment;
+import com.intrus.game.Ticker;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/** Ce que la partie donne à une épreuve qui démarre. */
+public interface MiniGameContext {
+
+    /** Joueurs présents au départ de l'épreuve : barème, nombre de rangées, de coffres… se calculent dessus. */
+    List<UUID> participants();
+
+    /** Intrus de la manche (déjà tirés, parmi les participants). */
+    Set<UUID> intrus();
+
+    GameEnvironment environment();
+
+    Ticker ticker();
+
+    /**
+     * Rend le classement du meilleur au moins bon ; les joueurs d'un même groupe sont ex æquo. Un participant
+     * absent du classement est classé dernier. Ne fait rien si l'épreuve est déjà terminée.
+     */
+    void finish(List<List<UUID>> rankingGroups);
+}

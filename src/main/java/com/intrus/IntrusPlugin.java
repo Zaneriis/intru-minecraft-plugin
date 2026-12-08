@@ -2,6 +2,12 @@ package com.intrus;
 
 import com.intrus.command.IntrusCommand;
 import com.intrus.config.ConfigService;
+import com.intrus.game.BukkitEnvironment;
+import com.intrus.game.BukkitTicker;
+import com.intrus.game.GameManager;
+import com.intrus.minigame.DummyMiniGame;
+import com.intrus.minigame.MiniGameRegistry;
+import java.util.Random;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -14,15 +20,21 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class IntrusPlugin extends JavaPlugin {
 
     private ConfigService configService;
+    private GameManager gameManager;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         configService = new ConfigService(getConfig(), this::saveConfig);
 
+        MiniGameRegistry registry = new MiniGameRegistry();
+        DummyMiniGame.registerIn(registry); // les vraies épreuves arrivent PR par PR
+        gameManager = new GameManager(
+                configService, new BukkitEnvironment(), new BukkitTicker(this), registry, new Random());
+
         PluginCommand command = getCommand("intrus");
         if (command != null) {
-            IntrusCommand handler = new IntrusCommand(configService);
+            IntrusCommand handler = new IntrusCommand(configService, gameManager);
             command.setExecutor(handler);
             command.setTabCompleter(handler);
         }
@@ -31,10 +43,17 @@ public class IntrusPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (gameManager != null) {
+            gameManager.stop();
+        }
         getLogger().info("L'intrus est arrêté.");
     }
 
     public ConfigService configService() {
         return configService;
+    }
+
+    public GameManager gameManager() {
+        return gameManager;
     }
 }

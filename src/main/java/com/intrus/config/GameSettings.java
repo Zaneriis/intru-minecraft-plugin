@@ -15,7 +15,9 @@ public record GameSettings(
         IntrusMode intrusMode,
         int intrusCount,
         double intrusRatio,
-        boolean redrawEachRound) {
+        boolean redrawEachRound,
+        int councilSeconds,
+        int voteSeconds) {
 
     public enum IntrusMode {
         FIXED,
@@ -45,6 +47,8 @@ public record GameSettings(
                 IntrusMode.parse(c.getString("intrus.mode"), IntrusMode.FIXED),
                 Math.max(1, c.getInt("intrus.count", 1)),
                 c.getDouble("intrus.ratio", 0.15),
-                c.getBoolean("intrus.redraw-each-round", true));
+                c.getBoolean("intrus.redraw-each-round", true),
+                Math.max(1, c.getInt("timing.council-seconds", 30)),
+                Math.max(1, c.getInt("timing.vote-seconds", 30)));
     }
 }
