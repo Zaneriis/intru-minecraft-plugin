@@ -34,3 +34,8 @@ timing:
   council-seconds: 30
   # Durée du vote après chaque épreuve (étape 7).
   vote-seconds: 30
+
+resource-pack:
+  # true : /intrus start refuse de lancer tant qu'un joueur n'a pas accepté le pack de ressources.
+  # À passer à true quand le pack du serveur est en place.
+  required: false
