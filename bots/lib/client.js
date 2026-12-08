@@ -81,17 +81,11 @@ class Client {
 
   attach() {
     const c = this.bot._client;
-    // Le serveur expulse un client qui envoie une position ou une rotation non finie (« Invalid move player
-    // packet received ») : on garde des valeurs valides même si le paquet traduit par Via est incomplet.
+    // Les bots restent immobiles : on n'envoie aucun paquet de mouvement. Ceux que Mineflayer fabrique pour
+    // 26.1, traduits par Via vers 26.3, sont refusés par le serveur (« Invalid move player packet received »).
     const write = c.write.bind(c);
     c.write = (name, params) => {
-      if (params && ['position', 'position_look', 'look'].includes(name)) {
-        if ('yaw' in params && !Number.isFinite(params.yaw)) params.yaw = 0;
-        if ('pitch' in params && !Number.isFinite(params.pitch)) params.pitch = 0;
-        if (process.env.BOT_DEBUG && this.debugCount++ < 6) {
-          console.log(`[debug ${this.name}] envoi ${name} ${JSON.stringify(params, jsonSafe)}`);
-        }
-      }
+      if (['position', 'position_look', 'look', 'flying'].includes(name)) return undefined;
       return write(name, params);
     };
     c.on('position', (packet) => {
