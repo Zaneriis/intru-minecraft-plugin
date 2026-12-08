@@ -67,6 +67,26 @@ class ConfigServiceTest {
     }
 
     @Test
+    void ratioRejectsNanAndJavaNumberSuffixes() {
+        for (String bad : new String[] {"NaN", "0.5f", "0.5d", "0x1p-1", "Infinity", "-0.5", "1e-1", ""}) {
+            assertFalse(service.set("intrus.ratio", bad).ok(), bad);
+        }
+        assertTrue(service.set("intrus.ratio", ".5").ok());
+        assertTrue(service.set("intrus.ratio", "1").ok());
+        assertEquals(0, yaml.getKeys(false).stream().filter(k -> k.equals("NaN")).count());
+    }
+
+    @Test
+    void missingKeyShowsTheDefaultInsteadOfNull() {
+        assertEquals("10", service.get("rounds").orElseThrow());
+        assertEquals("fixed", service.get("intrus.mode").orElseThrow());
+        assertEquals("true", service.get("intrus.redraw-each-round").orElseThrow());
+        for (String key : service.keys()) {
+            assertFalse(service.get(key).orElseThrow().contains("null"), key);
+        }
+    }
+
+    @Test
     void unknownKeyIsRejected() {
         assertFalse(service.set("nimporte.quoi", "1").ok());
         assertTrue(service.get("nimporte.quoi").isEmpty());

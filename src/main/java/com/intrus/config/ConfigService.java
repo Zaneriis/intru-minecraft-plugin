@@ -54,11 +54,36 @@ public final class ConfigService {
         return new ArrayList<>(KEYS.keySet());
     }
 
+    /** Valeur actuelle de la clé ; si elle manque dans config.yml, la valeur par défaut qui s'applique. */
     public Optional<String> get(String key) {
-        return KEYS.containsKey(key) ? Optional.ofNullable(String.valueOf(config.get(key))) : Optional.empty();
+        if (!KEYS.containsKey(key)) {
+            return Optional.empty();
+        }
+        Object value = config.get(key);
+        return Optional.of(value != null ? String.valueOf(value) : defaultOf(key));
     }
 
-    /** Résultat d'une modification : {@code error} est {@code null} en cas de succès. */
+    private String defaultOf(String key) {
+        GameSettings s = settings();
+        return switch (key) {
+            case "rounds" -> String.valueOf(s.rounds());
+            case "start-score" -> String.valueOf(s.startScore());
+            case "placement.step" -> String.valueOf(s.placementStep());
+            case "vote.good" -> String.valueOf(s.goodVote());
+            case "vote.bad-penalty" -> String.valueOf(s.badVotePenalty());
+            case "vote.abstain-penalty" -> String.valueOf(s.abstainPenalty());
+            case "vote.intrus-loss-cap" -> String.valueOf(s.intrusLossCap());
+            case "intrus.mode" -> s.intrusMode().name().toLowerCase(Locale.ROOT);
+            case "intrus.count" -> String.valueOf(s.intrusCount());
+            case "intrus.ratio" -> String.valueOf(s.intrusRatio());
+            case "intrus.redraw-each-round" -> String.valueOf(s.redrawEachRound());
+            case "timing.council-seconds" -> String.valueOf(s.councilSeconds());
+            case "timing.vote-seconds" -> String.valueOf(s.voteSeconds());
+            default -> throw new IllegalStateException("clé sans valeur par défaut : " + key);
+        };
+    }
+
+    /** Résultat d'une modification : {@code ok} dit si elle a été appliquée, {@code message} est à montrer à l'hôte. */
     public record Result(boolean ok, String message) {}
 
     public Result set(String key, String raw) {
@@ -87,9 +112,13 @@ public final class ConfigService {
             case POSITIVE_INT:
                 return parseInt(text, 1);
             case RATIO:
+                // Uniquement des chiffres avec un séparateur décimal : refuse NaN, 0.5f, 0x1p-1…
+                if (!text.matches("\\d*[.,]?\\d+")) {
+                    throw new IllegalArgumentException("Nombre invalide : " + raw);
+                }
                 try {
                     double ratio = Double.parseDouble(text.replace(',', '.'));
-                    if (ratio <= 0 || ratio > 1) {
+                    if (!(ratio > 0 && ratio <= 1)) {
                         throw new IllegalArgumentException("Il faut un nombre entre 0 (exclu) et 1 : " + raw);
                     }
                     return ratio;

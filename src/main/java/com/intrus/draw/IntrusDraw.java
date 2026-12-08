@@ -15,6 +15,8 @@ public final class IntrusDraw {
 
     /**
      * Nombre d'intrus pour {@code players} joueurs : fixe ou proportionnel, au moins 1 et jamais tous les joueurs.
+     * Exception : avec un seul joueur (épreuve lancée seule pour le debug) il est l'intrus, sinon le pouvoir ne
+     * pourrait pas être testé. Une vraie partie demande plusieurs joueurs.
      */
     public static int count(GameSettings settings, int players) {
         if (players <= 1) {

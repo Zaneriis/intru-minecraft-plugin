@@ -36,6 +36,12 @@ class IntrusDrawTest {
     }
 
     @Test
+    void aSoloDebugGameMakesThePlayerTheIntrus() {
+        assertEquals(1, IntrusDraw.count(settings(IntrusMode.FIXED, 1, 0.15), 1));
+        assertEquals(0, IntrusDraw.count(settings(IntrusMode.FIXED, 1, 0.15), 0));
+    }
+
+    @Test
     void drawPicksDistinctCandidatesOnly() {
         List<String> candidates = List.of("a", "b", "c", "d", "e");
         for (int seed = 0; seed < 50; seed++) {

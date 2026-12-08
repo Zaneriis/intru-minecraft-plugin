@@ -9,9 +9,8 @@ commands:
   intrus:
     description: Commandes du mode « L'intrus »
     usage: /intrus <start|stop|skip|status|force|setintrus|config>
-    permission: intrus.admin
 
 permissions:
   intrus.admin:
-    description: Régler et lancer la partie
+    description: Régler et lancer la partie (contrôlé sous-commande par sous-commande)
     default: op
