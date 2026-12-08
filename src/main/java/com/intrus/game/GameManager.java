@@ -1,6 +1,7 @@
 package com.intrus.game;
 
 import com.intrus.config.ConfigService;
+import com.intrus.display.GameDisplay;
 import com.intrus.roster.Roster;
 import com.intrus.minigame.MiniGameRegistry;
 import com.intrus.vote.VotePhase;
@@ -30,6 +31,8 @@ public final class GameManager {
     /** Joueurs mis en spectateur par la partie en cours : arrivés en cours de route ou exclus par l'admin. */
     private final Set<UUID> watching = new LinkedHashSet<>();
     private VotePhase votePhase = VotePhase.NONE;
+    private GameDisplay display = GameDisplay.NONE;
+    private Teleporter teleporter = Teleporter.NONE;
     private GameSession session;
 
     public GameManager(
@@ -45,6 +48,14 @@ public final class GameManager {
         this.registry = registry;
         this.random = random;
         this.roster = roster;
+    }
+
+    public void setDisplay(GameDisplay display) {
+        this.display = display;
+    }
+
+    public void setTeleporter(Teleporter teleporter) {
+        this.teleporter = teleporter;
     }
 
     public void setVotePhase(VotePhase votePhase) {
@@ -232,8 +243,8 @@ public final class GameManager {
                 .forEach(watching::add);
         watching.forEach(p -> env.setSpectatorMode(p, true));
         session = new GameSession(
-                config.settings(), env, ticker, registry, votePhase, random, players, plan, minPlayers,
-                this::releaseSpectators);
+                config.settings(), env, ticker, registry, votePhase, display, teleporter, random, players, plan,
+                minPlayers, this::releaseSpectators);
         session.start();
     }
 

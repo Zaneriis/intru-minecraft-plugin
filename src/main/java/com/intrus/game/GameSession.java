@@ -1,6 +1,9 @@
 package com.intrus.game;
 
 import com.intrus.config.GameSettings;
+import com.intrus.display.GameDisplay;
+import com.intrus.display.Sounds;
+import com.intrus.display.WheelAnimation;
 import com.intrus.draw.IntrusDraw;
 import com.intrus.minigame.MiniGame;
 import com.intrus.minigame.MiniGameContext;
@@ -40,8 +43,10 @@ public final class GameSession {
         ENDED
     }
 
-    static final long WHEEL_TICKS = 80; // environ 4 s, étape 3
-    static final long BRIEFING_TICKS = 100; // 5 s de règles ; le système « prêt » arrive à la PR « Affichages »
+    /** Durée d'un fondu au noir (entrée ou sortie), d'après « Technique » : environ 10 ticks. */
+    static final long FADE_TICKS = 10;
+
+    static final long BRIEFING_TICKS = 100; // 5 s de règles ; le système « prêt » arrive à la PR suivante
     static final long BETWEEN_ROUNDS_TICKS = 60;
 
     private final GameSettings settings;
@@ -49,6 +54,8 @@ public final class GameSession {
     private final Ticker ticker;
     private final MiniGameRegistry registry;
     private final VotePhase votePhase;
+    private final GameDisplay display;
+    private final Teleporter teleporter;
     private final Random random;
     private final Set<UUID> players;
     private final List<String> plan;
@@ -65,7 +72,10 @@ public final class GameSession {
     private List<UUID> participants = List.of();
     private int runToken;
     private int voteToken;
+    /** Pendant un {@code skip}, les fondus et pauses sont sautés. */
+    private boolean instant;
 
+    /** Partie sans écran ni téléportation (tests, épreuve lancée seule en debug). */
     public GameSession(
             GameSettings settings,
             GameEnvironment env,
@@ -77,6 +87,25 @@ public final class GameSession {
             List<String> plan,
             int minPlayers,
             Runnable onEnd) {
+        this(settings, env, ticker, registry, votePhase, GameDisplay.NONE, Teleporter.NONE, random, players, plan,
+                minPlayers, onEnd);
+    }
+
+    public GameSession(
+            GameSettings settings,
+            GameEnvironment env,
+            Ticker ticker,
+            MiniGameRegistry registry,
+            VotePhase votePhase,
+            GameDisplay display,
+            Teleporter teleporter,
+            Random random,
+            Collection<UUID> players,
+            List<String> plan,
+            int minPlayers,
+            Runnable onEnd) {
+        this.display = display;
+        this.teleporter = teleporter;
         this.settings = settings;
         this.env = env;
         this.ticker = ticker;
@@ -138,6 +167,8 @@ public final class GameSession {
         votePhase.cancel();
         runToken++;
         voteToken++;
+        display.clearCountdown();
+        display.black(audience(), false);
         env.broadcast("La partie est arrêtée.");
         phase = Phase.ENDED;
         onEnd.run();
@@ -145,8 +176,22 @@ public final class GameSession {
 
     /** Passe à l'étape suivante (debug). Dans une épreuve, tous les joueurs sont ex æquo ; au vote, personne ne vote. */
     public void skip() {
+        instant = true;
+        try {
+            skipStep();
+        } finally {
+            instant = false;
+        }
+    }
+
+    private void skipStep() {
+        display.clearCountdown();
+        display.black(audience(), false);
         switch (phase) {
-            case COUNCIL -> startWheel();
+            case COUNCIL -> {
+                revealToIntrus();
+                startWheel();
+            }
             case WHEEL -> startBriefing();
             case BRIEFING -> startRunning();
             case RUNNING -> {
@@ -181,15 +226,26 @@ public final class GameSession {
         round++;
         phase = Phase.COUNCIL;
         drawIntrus();
-        long delay;
         if (round == 1) {
-            env.broadcast("Salle du conseil : présentation du mode (" + settings.councilSeconds() + " s).");
-            delay = settings.councilSeconds() * 20L;
+            // Étape 2 : fondu au noir, salle du conseil, présentation, puis l'intrus apprend son rôle.
+            transition(() -> teleporter.toCouncil(audience()), () -> {
+                env.broadcast("Salle du conseil : présentation du mode (" + settings.councilSeconds() + " s).");
+                long ticks = settings.councilSeconds() * 20L;
+                display.countdown(audience(), "Présentation du mode", ticks);
+                later(ticks, () -> {
+                    display.clearCountdown();
+                    revealToIntrus();
+                    startWheel();
+                });
+            });
         } else {
+            // Étape 9 : retour dans la salle du conseil, nouvel intrus, nouvelle roue.
             env.broadcast("Manche " + round + "/" + plan.size() + " : nouvel intrus tiré au sort.");
-            delay = BETWEEN_ROUNDS_TICKS;
+            later(BETWEEN_ROUNDS_TICKS, () -> {
+                revealToIntrus();
+                startWheel();
+            });
         }
-        later(delay, this::startWheel);
     }
 
     private void drawIntrus() {
@@ -205,7 +261,6 @@ public final class GameSession {
                 intrus = kept;
             }
         }
-        announceIntrus();
     }
 
     /** Seuls les intrus le savent : un message privé, sans rien montrer aux autres. */
@@ -213,17 +268,43 @@ public final class GameSession {
         intrus.forEach(id -> env.send(id, "Tu es l'intrus !"));
     }
 
+    /** Titre et son réservés aux intrus ; les autres joueurs ne voient et n'entendent rien. */
+    private void revealToIntrus() {
+        announceIntrus();
+        display.title(intrus, "Tu es l'intrus", "Sois discret");
+        display.sound(intrus, Sounds.ROLE);
+    }
+
     private void startWheel() {
         phase = Phase.WHEEL;
         MiniGameRegistry.Entry entry = currentEntry();
         env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « " + entry.displayName() + " ».");
-        later(WHEEL_TICKS, this::startBriefing);
+
+        List<WheelAnimation.Frame> frames = WheelAnimation.frames(plan, entry.id(), random);
+        playWheel(frames, 0);
+    }
+
+    /** Joue l'image {@code index} de la roue, puis programme la suivante ; après la dernière, passe aux règles. */
+    private void playWheel(List<WheelAnimation.Frame> frames, int index) {
+        WheelAnimation.Frame frame = frames.get(index);
+        boolean last = index == frames.size() - 1;
+        display.wheel(audience(), frame.left(), frame.center(), frame.right(), last);
+        display.sound(audience(), last ? Sounds.WHEEL_STOP : Sounds.WHEEL_TICK);
+        if (last) {
+            later(WheelAnimation.HOLD_TICKS, this::startBriefing);
+        } else {
+            long wait = frames.get(index + 1).delay() - frame.delay();
+            later(wait, () -> playWheel(frames, index + 1));
+        }
     }
 
     private void startBriefing() {
         phase = Phase.BRIEFING;
-        env.broadcast("Règles : " + currentEntry().rules());
-        later(BRIEFING_TICKS, this::startRunning);
+        // Étape 4 : fondu au noir, arrivée sur l'épreuve, règles.
+        transition(() -> teleporter.toArena(currentEntry().id(), onlinePlayers(), spectatorsOnline()), () -> {
+            env.broadcast("Règles : " + currentEntry().rules());
+            later(BRIEFING_TICKS, this::startRunning);
+        });
     }
 
     private void startRunning() {
@@ -279,7 +360,14 @@ public final class GameSession {
                 .sorted(Map.Entry.comparingByValue())
                 .forEach(e -> env.broadcast(
                         e.getValue() + ". " + env.name(e.getKey()) + " : +" + points.get(e.getKey()) + " points"));
-        startVote();
+        // Étape 6 : fondu au noir et retour dans la salle du conseil, puis le vote.
+        phase = Phase.VOTE;
+        int token = voteToken;
+        transition(() -> teleporter.toCouncil(audience()), () -> {
+            if (phase == Phase.VOTE && token == voteToken) {
+                startVote();
+            }
+        });
     }
 
     private void startVote() {
@@ -294,6 +382,8 @@ public final class GameSession {
         }
         voteToken++;
         env.broadcast("L'intrus était : " + names(intrus));
+        display.title(audience(), "", "L'intrus était : " + names(intrus));
+        display.sound(audience(), Sounds.REVEAL);
 
         VoteResolver.Rules rules = new VoteResolver.Rules(
                 settings.goodVote(), settings.badVotePenalty(), settings.abstainPenalty(), settings.intrusLossCap());
@@ -318,12 +408,16 @@ public final class GameSession {
 
     private void end() {
         cancelPending();
+        display.clearCountdown();
         phase = Phase.ENDED;
         broadcastStandings("Classement final :");
         List<UUID> ranked = standings();
         if (!ranked.isEmpty()) {
             int top = scores.get(ranked.get(0));
-            env.broadcast("Vainqueur : " + names(ranked.stream().filter(id -> scores.get(id) == top).toList()));
+            String winners = names(ranked.stream().filter(id -> scores.get(id) == top).toList());
+            env.broadcast("Vainqueur : " + winners);
+            display.title(audience(), "Vainqueur", winners);
+            display.sound(audience(), Sounds.VICTORY);
         }
         onEnd.run();
     }
@@ -370,6 +464,34 @@ public final class GameSession {
     private void later(long ticks, Runnable task) {
         cancelPending();
         pending = ticker.schedule(ticks, task);
+    }
+
+    /**
+     * Fondu au noir, {@code atBlack} pendant que l'écran est noir (téléportation), fondu de sortie, puis
+     * {@code after}. Pendant un skip tout se fait d'un coup.
+     */
+    private void transition(Runnable atBlack, Runnable after) {
+        if (instant) {
+            atBlack.run();
+            after.run();
+            return;
+        }
+        display.sound(audience(), Sounds.FADE_WHOOSH);
+        display.black(audience(), true);
+        later(FADE_TICKS, () -> {
+            atBlack.run();
+            display.black(audience(), false);
+            later(FADE_TICKS, after);
+        });
+    }
+
+    /** Tous les joueurs connectés, spectateurs compris : le décor commun est pour tout le monde. */
+    private Collection<UUID> audience() {
+        return env.onlinePlayers();
+    }
+
+    private List<UUID> spectatorsOnline() {
+        return env.onlinePlayers().stream().filter(p -> !players.contains(p)).toList();
     }
 
     private void cancelPending() {

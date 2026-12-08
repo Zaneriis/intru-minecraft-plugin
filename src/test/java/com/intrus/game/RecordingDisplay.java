@@ -1,0 +1,59 @@
+package com.intrus.game;
+
+import com.intrus.display.GameDisplay;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/** Affichage qui note ce qu'on lui demande. */
+final class RecordingDisplay implements GameDisplay {
+
+    record Title(Set<UUID> to, String title, String subtitle) {}
+
+    record Sound(Set<UUID> to, String key) {}
+
+    record Wheel(Set<UUID> to, String left, String center, String right, boolean last) {}
+
+    final List<Title> titles = new ArrayList<>();
+    final List<Sound> sounds = new ArrayList<>();
+    final List<Wheel> wheels = new ArrayList<>();
+    final List<Boolean> blacks = new ArrayList<>();
+    final List<String> countdowns = new ArrayList<>();
+    int cleared;
+
+    @Override
+    public void title(Collection<UUID> to, String title, String subtitle) {
+        titles.add(new Title(Set.copyOf(to), title, subtitle));
+    }
+
+    @Override
+    public void wheel(Collection<UUID> to, String left, String center, String right, boolean last) {
+        wheels.add(new Wheel(Set.copyOf(to), left, center, right, last));
+    }
+
+    @Override
+    public void black(Collection<UUID> to, boolean on) {
+        blacks.add(on);
+    }
+
+    @Override
+    public void sound(Collection<UUID> to, String key) {
+        sounds.add(new Sound(Set.copyOf(to), key));
+    }
+
+    @Override
+    public void countdown(Collection<UUID> to, String label, long ticks) {
+        countdowns.add(label + ":" + ticks);
+    }
+
+    @Override
+    public void clearCountdown() {
+        cleared++;
+    }
+
+    long soundCount(String key) {
+        return sounds.stream().filter(s -> s.key().equals(key)).count();
+    }
+}
