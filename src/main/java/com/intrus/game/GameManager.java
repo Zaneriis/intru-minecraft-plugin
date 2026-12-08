@@ -13,7 +13,7 @@ import java.util.UUID;
 /** Lance et arrête la partie : une seule à la fois sur le serveur. */
 public final class GameManager {
 
-    public static final int MIN_PLAYERS = 2;
+    public static final int MIN_PLAYERS = 3;
     public static final int MAX_PLAYERS = 15;
 
     /** Réponse d'une commande : {@code ok} dit si l'action a eu lieu, {@code message} est à montrer à l'hôte. */

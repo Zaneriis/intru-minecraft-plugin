@@ -33,7 +33,8 @@ class GameManagerTest {
     }
 
     @Test
-    void startNeedsAtLeastTwoPlayers() {
+    void startNeedsAtLeastThreePlayers() {
+        env.join("Bob");
         GameManager.Result result = manager.start();
         assertFalse(result.ok());
         assertTrue(manager.session().isEmpty());
@@ -50,6 +51,7 @@ class GameManagerTest {
     @Test
     void startLaunchesAPartyAndRefusesASecondOne() {
         env.join("Bob");
+        env.join("Carol");
         assertTrue(manager.start().ok());
         assertTrue(manager.session().isPresent());
         assertFalse(manager.start().ok());
@@ -79,6 +81,7 @@ class GameManagerTest {
     @Test
     void stopEndsThePartyAndAllowsANewOne() {
         env.join("Bob");
+        env.join("Carol");
         manager.start();
         assertTrue(manager.stop().ok());
         assertTrue(manager.session().isEmpty());
@@ -96,6 +99,7 @@ class GameManagerTest {
     @Test
     void setIntrusRejectsPlayersOutsideTheParty() {
         env.join("Bob");
+        env.join("Carol");
         manager.start();
         assertFalse(manager.setIntrus(Set.of(UUID.randomUUID())).ok());
         assertTrue(manager.setIntrus(Set.of(alice)).ok());
@@ -106,6 +110,7 @@ class GameManagerTest {
     @Test
     void partyEndsByItselfAndFreesTheSlot() {
         env.join("Bob");
+        env.join("Carol");
         manager.start();
         // Une partie de 3 manches maximum (3 épreuves factices) : largement assez de temps simulé.
         ticker.advance(30 * 20 + 3 * 400);
