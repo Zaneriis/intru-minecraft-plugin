@@ -179,8 +179,20 @@ public final class BukkitDisplay implements GameDisplay {
         Player player = Bukkit.getPlayer(id);
         if (player != null && replaced.containsKey(id)) {
             ItemStack previous = replaced.get(id);
-            if (readyItems.isReadyItem(player.getInventory().getItem(READY_SLOT))) {
-                player.getInventory().setItem(READY_SLOT, previous);
+            // L'objet « prêt » est retiré où qu'il soit, puis l'objet d'origine revient : à sa place s'il est
+            // libre, sinon dans l'inventaire, et au sol si celui-ci est plein. Il ne se perd jamais.
+            for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
+                if (readyItems.isReadyItem(player.getInventory().getItem(slot))) {
+                    player.getInventory().setItem(slot, null);
+                }
+            }
+            if (previous != null) {
+                if (player.getInventory().getItem(READY_SLOT) == null) {
+                    player.getInventory().setItem(READY_SLOT, previous);
+                } else {
+                    player.getInventory().addItem(previous).values()
+                            .forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
+                }
             }
         }
         replaced.remove(id);
