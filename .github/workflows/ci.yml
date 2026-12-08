@@ -2,8 +2,16 @@ name: CI
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
+
+# Une seule CI à la fois par branche : un nouveau push annule la précédente.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PAPER_BUILD: '205'
 
 jobs:
   build:
@@ -49,8 +57,8 @@ jobs:
             run/cache
             run/libraries
             run/versions
-          key: paper-26.3-${{ github.run_id }}
-          restore-keys: paper-26.3-
+          # Build épinglé : changer PAPER_BUILD (et paper.version dans pom.xml) invalide le cache.
+          key: paper-26.3-build-${{ env.PAPER_BUILD }}
       - name: Lancer Paper avec le plugin
         run: scripts/smoke-test.sh dist/Intrus.jar 26.3
       - uses: actions/upload-artifact@v4
