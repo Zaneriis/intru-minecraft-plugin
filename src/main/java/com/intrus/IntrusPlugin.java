@@ -18,7 +18,11 @@ import com.intrus.vote.VoteListener;
 import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
+import com.intrus.arena.ArenaDefinitions;
 import com.intrus.minigame.DummyMiniGame;
+import com.intrus.minigame.bonbloc.BonBlocGame;
+import com.intrus.minigame.bonbloc.BonBlocGuard;
+import com.intrus.minigame.bonbloc.BukkitBonBlocField;
 import com.intrus.setup.BukkitSetupView;
 import com.intrus.setup.SetupListener;
 import com.intrus.setup.SetupManager;
@@ -60,6 +64,15 @@ public class IntrusPlugin extends JavaPlugin {
         BukkitDisplay display = new BukkitDisplay(this);
         gameManager.setDisplay(display);
         Arenas arenas = new Arenas(new File(getDataFolder(), "arenes"));
+        BonBlocGuard bonBlocGuard = new BonBlocGuard();
+        BukkitBonBlocField bonBlocField = new BukkitBonBlocField(arenas, new Random(), bonBlocGuard);
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.BON_BLOC,
+                "Le bon bloc",
+                "Un bloc va être annoncé. Mets-toi dessus avant que tous les autres disparaissent. Le délai raccourcit à chaque round.",
+                false,
+                () -> new BonBlocGame(bonBlocField, display, new Random())));
+        getServer().getPluginManager().registerEvents(bonBlocGuard, this);
         gameManager.setSetup(new ArenaChecker(registry, arenas));
         gameManager.setTeleporter(new ArenaTeleporter(arenas));
         HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());

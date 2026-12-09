@@ -84,20 +84,20 @@ public final class Arenas {
         List<String> parts = new ArrayList<>();
         for (PointType t : ArenaDefinitions.types(gameId)) {
             int n = count(gameId, t.id());
-            parts.add(t.label() + " " + (n >= t.needed() ? "✓" : n + "/" + t.needed()));
+            parts.add(t.label() + (t.optional() ? " (facultatif)" : "") + " " + (n >= t.needed() ? "✓" : n + "/" + t.needed()));
         }
         return String.join(" · ", parts);
     }
 
     /** L'épreuve est complète quand chaque type est posé au maximum. */
     public boolean isComplete(String gameId) {
-        return ArenaDefinitions.types(gameId).stream().allMatch(t -> count(gameId, t.id()) >= t.needed());
+        return ArenaDefinitions.types(gameId).stream().allMatch(t -> t.optional() || count(gameId, t.id()) >= t.needed());
     }
 
     public Line line(String gameId) {
         List<PointType> types = ArenaDefinitions.types(gameId);
         String missing = types.stream()
-                .filter(t -> count(gameId, t.id()) < t.needed())
+                .filter(t -> !t.optional() && count(gameId, t.id()) < t.needed())
                 .map(PointType::id)
                 .findFirst()
                 .orElse(types.get(0).id());

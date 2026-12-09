@@ -398,7 +398,7 @@ public final class GameSession {
         MiniGameRegistry.Entry entry = currentEntry();
         env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « " + entry.displayName() + " ».");
 
-        List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(), entry.id(), random);
+        List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(entry.id()), entry.id(), random);
         playWheel(frames, 0);
     }
 
