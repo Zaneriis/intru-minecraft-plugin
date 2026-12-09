@@ -1,5 +1,6 @@
 package com.intrus.game;
 
+import com.intrus.display.MessageKind;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,6 +17,21 @@ public interface GameEnvironment {
     void send(UUID player, String message);
 
     void broadcast(String message);
+
+    /** Comme {@link #send(UUID, String)}, avec le type de message de la charte (couleur, symbole, préfixe). */
+    default void send(UUID player, MessageKind kind, String message) {
+        send(player, message);
+    }
+
+    /** Comme {@link #broadcast(String)}, avec le type de message de la charte. */
+    default void broadcast(MessageKind kind, String message) {
+        broadcast(message);
+    }
+
+    /** Le nom d'une épreuve prêt à être inséré dans un message (mis en valeur à l'écran, tel quel ailleurs). */
+    default String gameName(String displayName) {
+        return displayName;
+    }
 
     /** Met le joueur en mode spectateur (ou lui rend son mode de jeu d'avant). Sans effet s'il est hors ligne. */
     void setSpectatorMode(UUID player, boolean spectating);

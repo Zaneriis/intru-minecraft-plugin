@@ -49,6 +49,21 @@ public interface GameDisplay {
     /** Retire les croix et les checks au-dessus des têtes. */
     void clearMarks();
 
+    /** Titre dans la couleur du type de message ; sous-titre gris. */
+    default void title(Collection<UUID> to, MessageKind kind, String title, String subtitle) {
+        title(to, title, subtitle);
+    }
+
+    /** Barre d'action dans la couleur du type de message. */
+    default void actionBar(Collection<UUID> to, MessageKind kind, String message) {
+        actionBar(to, message);
+    }
+
+    /** Compte à rebours dont la boss bar a la couleur du type de message. */
+    default void countdown(Collection<UUID> to, MessageKind kind, String label, long ticks) {
+        countdown(to, label, ticks);
+    }
+
     /** Fait briller en rouge (effet lumineux avec une équipe rouge) ou arrête : la révélation de l'intrus. */
     void highlight(Collection<UUID> players, boolean on);
 

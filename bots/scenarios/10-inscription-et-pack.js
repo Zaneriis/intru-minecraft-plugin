@@ -38,7 +38,7 @@ module.exports = {
       await dave.waitFor('chat', (e) => e.text.includes('Une partie est en cours'), { label: 'message au joueur en retard' });
       await ctx.cmd('skip', 400); // le rôle est révélé à l'intrus
       await sleep(500);
-      assert.equal(dave.texts('chat').filter((t) => t === "Tu es l'intrus !").length, 0, 'le spectateur ne doit pas recevoir le rôle');
+      assert.equal(dave.texts('chat').filter((t) => t.includes("Tu es l'intrus !")).length, 0, 'le spectateur ne doit pas recevoir le rôle');
       assert.ok(!dave.find('title', (e) => e.text.includes("Tu es l'intrus")), 'ni le titre');
       assert.ok(!dave.find('sound', (e) => e.desc.includes('dulia:intrus.role')), 'ni le son');
       // Fin de partie : il retrouve son mode de jeu et sera joueur à la partie suivante.
