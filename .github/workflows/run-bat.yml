@@ -1,0 +1,33 @@
+name: run.bat (Windows)
+
+# Vérifie que le serveur de test local démarre sur Windows : Java 25, Maven Wrapper, Paper, plugin.
+on:
+  pull_request:
+    paths: ['run.bat', 'mvnw.cmd', '.mvn/**', 'pom.xml', '.github/workflows/run-bat.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-bat:
+    name: run.bat démarre le serveur
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lancer run.bat et taper « stop » dès que la console est prête
+        shell: cmd
+        run: echo stop| run.bat --no-pull
+      - name: Vérifier que le plugin s'est activé
+        shell: pwsh
+        run: |
+          $log = Get-Content run-local/serveur/logs/latest.log -Raw
+          Write-Output $log
+          if ($log -notmatch 'Enabling Intrus') { throw 'Le plugin Intrus ne s''est pas activé' }
+          if ($log -notmatch "L'intrus est prêt\.") { throw 'onEnable n''est pas allé au bout' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-bat-log
+          path: run-local/serveur/logs/latest.log

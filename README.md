@@ -17,6 +17,23 @@ mvn verify                                  # compile, lance les tests, produit 
 scripts/smoke-test.sh target/Intrus.jar     # démarre un vrai Paper 26.3 avec le plugin puis l'arrête
 ```
 
+## Serveur de test local (Windows)
+
+Double-clic sur `run.bat` (à la racine du dépôt). Le script :
+
+1. met à jour le code (`git pull --ff-only` sur la branche courante) ;
+2. trouve Java 25, ou télécharge Temurin 25 dans `run-local\outils` s'il n'est pas installé ;
+3. compile le plugin avec le Maven Wrapper (`mvnw.cmd`, pas besoin d'installer Maven) ;
+4. télécharge Paper (même version et build que `paper-api` dans `pom.xml`) ;
+5. lance le serveur dans `run-local\serveur` avec le plugin. Connexion : **localhost**.
+
+Dans la console : `op <pseudo>` pour se donner les droits, `stop` pour arrêter. Le monde, la config du plugin et
+`server.properties` (mode hors ligne par défaut) sont conservés d'un lancement à l'autre.
+
+Options : `run.bat --no-pull`, `run.bat --tests` (lance aussi les tests), `run.bat --reset-config`
+(régénère `plugins\Intrus\config.yml`). Copié seul dans un dossier vide, `run.bat` clone le dépôt à côté de lui
+puis lance la version du dépôt. Il faut Git for Windows.
+
 ## Workflow
 
 - Une étape = une petite pull request, qui indique les fiches du document qu'elle couvre et donne une
