@@ -42,6 +42,12 @@ public final class BukkitDisplay implements GameDisplay {
     /** Emplacement de la barre rapide où l'objet « prêt » est posé. */
     static final int READY_SLOT = 4;
 
+    /**
+     * Hauteur de la croix ou du check au-dessus du point d'attache sur la tête : assez haut pour passer au-dessus du
+     * pseudo (qui reste affiché), sans trop s'éloigner du joueur.
+     */
+    static final float MARK_HEIGHT = 1.05f;
+
     private final ReadyItems readyItems;
     /** Ce que le joueur avait dans l'emplacement avant qu'on y pose l'objet « prêt ». */
     private final Map<UUID, ItemStack> replaced = new HashMap<>();
@@ -92,7 +98,7 @@ public final class BukkitDisplay implements GameDisplay {
                 .append(Component.text(" "))
                 .append(image(right));
         Component arrow = Component.text(Glyphs.WHEEL_ARROW).font(HUD);
-        Title t = Title.title(cases, arrow, Title.Times.times(Duration.ZERO, ticks(last ? 40 : 6), Duration.ZERO));
+        Title t = Title.title(cases, arrow, Title.Times.times(Duration.ZERO, ticks(last ? 60 : 6), Duration.ZERO));
         each(to, p -> p.showTitle(t));
     }
 
@@ -296,7 +302,7 @@ public final class BukkitDisplay implements GameDisplay {
             td.setBackgroundColor(Color.fromARGB(0));
             td.setPersistent(false);
             td.setTransformation(new Transformation(
-                    new Vector3f(0f, 0.45f, 0f), new AxisAngle4f(), new Vector3f(2f, 2f, 2f), new AxisAngle4f()));
+                    new Vector3f(0f, MARK_HEIGHT, 0f), new AxisAngle4f(), new Vector3f(2f, 2f, 2f), new AxisAngle4f()));
         });
         player.addPassenger(display);
         player.hideEntity(plugin, display);

@@ -29,6 +29,9 @@ public final class HitVote implements VotePhase {
     /** Délai entre l'arrivée dans la salle du conseil et l'annonce du vote. */
     public static final long INTRO_TICKS = 60;
 
+    /** Quand tous les votants ont voté, le vote se termine après ce court délai (le dernier vote reste visible). */
+    public static final long ALL_VOTED_TICKS = 20;
+
     /** La barre d'action disparaît seule au bout de quelques secondes : on la renvoie chaque seconde. */
     public static final long REFRESH_TICKS = 20;
 
@@ -39,6 +42,8 @@ public final class HitVote implements VotePhase {
     private Ticker ticker;
     private BiConsumer<Map<UUID, UUID>, Collection<UUID>> done;
     private Set<UUID> voters = Set.of();
+    private Set<UUID> intrus = Set.of();
+    private boolean closing;
     private final Map<UUID, UUID> votes = new LinkedHashMap<>();
     private boolean active;
     private boolean open;
@@ -64,6 +69,8 @@ public final class HitVote implements VotePhase {
         this.ticker = ticker;
         this.done = done;
         this.voters = new LinkedHashSet<>(voters);
+        this.intrus = Set.copyOf(intrus);
+        this.closing = false;
         this.votes.clear();
         this.active = true;
         pending = ticker.schedule(INTRO_TICKS, () -> open(mine));
@@ -114,8 +121,30 @@ public final class HitVote implements VotePhase {
             display.sound(List.of(attacker), Sounds.VOTE_CAST);
             display.actionBar(List.of(attacker), MessageKind.VOTE, "Joueur accusé : " + env.name(victim));
             display.marks(voters, votes.keySet());
+            closeEarlyIfEveryoneVoted();
         }
         return true;
+    }
+
+    /**
+     * Tous les votants connectés ont voté : inutile d'attendre la fin du chrono. L'intrus n'est pas attendu (son
+     * vote est sans effet) ; un joueur qui a changé son vote reste pris en compte jusqu'à la fermeture.
+     */
+    private void closeEarlyIfEveryoneVoted() {
+        if (closing) {
+            return;
+        }
+        List<UUID> online = env.onlinePlayers();
+        List<UUID> expected = voters.stream().filter(online::contains).filter(v -> !intrus.contains(v)).toList();
+        if (expected.isEmpty() || !expected.stream().allMatch(votes::containsKey)) {
+            return;
+        }
+        closing = true;
+        int mine = token;
+        if (pending != null) {
+            pending.cancel();
+        }
+        pending = ticker.schedule(ALL_VOTED_TICKS, () -> close(mine));
     }
 
     private void close(int mine) {
