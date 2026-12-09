@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -45,6 +46,12 @@ public final class SetupListener implements Listener {
             return;
         }
         Player player = event.getPlayer();
+        if (!manager.inSetup(player.getUniqueId())) {
+            // Un objet du kit resté après un plantage : on le retire plutôt que de le laisser traîner.
+            player.getInventory().setItemInMainHand(null);
+            player.sendMessage(Component.text("Objet de setup orphelin retiré (tu n'es pas en mode setup).", NamedTextColor.YELLOW));
+            return;
+        }
         boolean right = event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK;
         Arenas.Result result = switch (tool) {
             case POINT -> right
@@ -62,6 +69,14 @@ public final class SetupListener implements Listener {
     private static Spot here(Player player) {
         Location l = player.getLocation();
         return new Spot(l.getWorld().getName(), l.getX(), l.getY(), l.getZ(), l.getYaw(), l.getPitch());
+    }
+
+    /** Rien ne se ramasse pendant le setup : l'inventaire sauvegardé serait écrasé à la sortie. */
+    @EventHandler(ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player player && manager.inSetup(player.getUniqueId())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler(ignoreCancelled = true)

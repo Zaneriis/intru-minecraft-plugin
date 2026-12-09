@@ -60,6 +60,9 @@ public final class BukkitSetupView implements SetupManager.View {
         if (player == null) {
             return;
         }
+        if (inventoryFile(admin).isFile()) {
+            restoreInventory(player); // une sauvegarde jamais rendue (crash) : on la restitue avant de repartir de zéro
+        }
         saveInventory(player);
         PlayerInventory inventory = player.getInventory();
         inventory.clear();
@@ -97,13 +100,6 @@ public final class BukkitSetupView implements SetupManager.View {
         }
     }
 
-    /** Arrêt du plugin : tous les admins retrouvent leur inventaire. */
-    public void closeAll() {
-        for (UUID admin : new ArrayList<>(sessions.keySet())) {
-            close(admin);
-        }
-    }
-
     /** Filet de sécurité à la connexion : un inventaire sauvegardé et jamais rendu (crash) est restitué. */
     public void restoreIfPending(Player player) {
         if (inventoryFile(player.getUniqueId()).isFile() && !sessions.containsKey(player.getUniqueId())) {
@@ -119,9 +115,6 @@ public final class BukkitSetupView implements SetupManager.View {
 
     private void saveInventory(Player player) {
         File file = inventoryFile(player.getUniqueId());
-        if (file.isFile()) {
-            return; // déjà sauvegardé (setup interrompu) : on ne l'écrase pas par le kit
-        }
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("contents", Arrays.asList(player.getInventory().getContents()));
         try {
