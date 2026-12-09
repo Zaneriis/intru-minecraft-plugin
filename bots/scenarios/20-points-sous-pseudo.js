@@ -12,6 +12,16 @@ function belowName(client, since) {
   return last ? last.name : null;
 }
 
+/** Attend (le fondu au noir précède la téléportation) que l'emplacement soit à la valeur voulue, sinon échoue avec les paquets vus. */
+async function expectBelowName(client, since, wanted, label) {
+  const ok = () => (belowName(client, since) === 'intrus_points') === wanted;
+  try {
+    await client.waitUntil(ok, { timeout: 6000, label });
+  } catch (e) {
+    assert.fail(`${label} — paquets de scoreboard vus : ${client.texts('score_raw', since).join(' | ') || 'aucun'}`);
+  }
+}
+
 module.exports = {
   name: 'Points sous les pseudos : visibles au conseil et au vote, cachés dans l\'arène, retirés à la fin',
   timeout: 120000,
@@ -21,21 +31,21 @@ module.exports = {
     await ctx.cmd('config rounds 1');
     await ctx.cmd('start', 300);
     await ctx.waitStatus(/étape COUNCIL/, 30000);
-    assert.equal(belowName(watcher, from), 'intrus_points', 'points visibles dans la salle du conseil');
+    await expectBelowName(watcher, from, true, 'points visibles dans la salle du conseil');
 
     await ctx.cmd('skip', 300); // rôle puis roue
     await ctx.waitStatus(/étape WHEEL/, 5000);
     await ctx.cmd('skip', 300); // arrivée sur l'épreuve
     await ctx.waitPhase('BRIEFING', 10000);
-    assert.notEqual(belowName(watcher, from), 'intrus_points', 'points cachés dans l\'arène');
+    await expectBelowName(watcher, from, false, 'points cachés dans l\'arène');
 
     await ctx.cmd('skip', 300); // l'épreuve démarre
     await ctx.waitPhase('VOTE', 20000);
-    assert.equal(belowName(watcher, from), 'intrus_points', 'points de nouveau visibles pour le vote');
+    await expectBelowName(watcher, from, true, 'points de nouveau visibles pour le vote');
 
     await ctx.cmd('skip', 300); // fin du vote, fin de la partie
     await ctx.waitNoGame(30000);
-    assert.notEqual(belowName(watcher, from), 'intrus_points', 'points retirés à la fin de la partie');
+    await expectBelowName(watcher, from, false, 'points retirés à la fin de la partie');
     await ctx.cmd('config rounds 1');
   },
 };

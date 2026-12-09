@@ -133,6 +133,9 @@ class Client {
         default:
           if (meta.name.includes('sound')) {
             this.push('sound', { desc: JSON.stringify(data, jsonSafe) });
+          } else if (/score|objective/.test(meta.name)) {
+            // Noms de paquets de scoreboard variables selon la version : on les garde tous pour le diagnostic.
+            this.push('score_raw', { text: `${meta.name} ${JSON.stringify(data, jsonSafe)}` });
           }
       }
     });
