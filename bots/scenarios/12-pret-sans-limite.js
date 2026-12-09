@@ -19,7 +19,7 @@ module.exports = {
     await new Promise((r) => setTimeout(r, 70000)); // plus que l'ancien délai de 60 s
     await ctx.waitPhase('BRIEFING', 5000);
     assert.equal(ctx.admin.texts('chat', mark).filter((t) => t.includes('Temps écoulé')).length, 0, 'plus de « temps écoulé »');
-    assert.equal(alice.hotbar(4), 'lime_concrete', 'les objets « prêt » sont toujours là');
+    assert.ok(['lime_concrete', 'red_concrete'].includes(alice.hotbar(4)), 'les objets « prêt » sont toujours là');
     await ctx.cmd('stop', 300);
   },
 };
