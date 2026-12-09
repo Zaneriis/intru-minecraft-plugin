@@ -25,6 +25,7 @@ public final class PlayerListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         environment.setResourcePackLoaded(event.getPlayer().getUniqueId(), false);
+        manager.onQuit(event.getPlayer().getUniqueId());
     }
 
     @EventHandler

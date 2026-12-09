@@ -1,0 +1,177 @@
+package com.intrus.game;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.intrus.config.GameSettings;
+import com.intrus.config.GameSettings.IntrusMode;
+import com.intrus.game.GameSession.Phase;
+import com.intrus.minigame.DummyMiniGame;
+import com.intrus.minigame.MiniGame;
+import com.intrus.minigame.MiniGameContext;
+import com.intrus.minigame.MiniGameRegistry;
+import com.intrus.minigame.MiniGameRegistry.Entry;
+import com.intrus.vote.VotePhase;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** Déconnexions et reconnexions pendant une partie. */
+class GameSessionDisconnectTest {
+
+    private FakeEnvironment env;
+    private ManualTicker ticker;
+    private MiniGameRegistry registry;
+    private final List<MiniGameContext> contexts = new ArrayList<>();
+    private UUID alice;
+    private UUID bob;
+    private UUID carol;
+
+    @BeforeEach
+    void setUp() {
+        env = new FakeEnvironment();
+        ticker = new ManualTicker();
+        registry = new MiniGameRegistry();
+        DummyMiniGame.registerIn(registry);
+        registry.register(new Entry("capture", "Capture", "r", true, () -> new MiniGame() {
+            @Override
+            public void start(MiniGameContext context) {
+                contexts.add(context);
+            }
+        }));
+        alice = env.join("Alice");
+        bob = env.join("Bob");
+        carol = env.join("Carol");
+    }
+
+    private GameSession session(VotePhase vote) {
+        GameSettings settings =
+                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, 30, false);
+        return new GameSession(settings, env, ticker, registry, vote, new Random(7), List.of(alice, bob, carol),
+                List.of("capture"), 2, new AtomicInteger()::incrementAndGet);
+    }
+
+    /** Démarre la partie et passe conseil, roue et règles : l'épreuve « capture » tourne. */
+    private GameSession running(VotePhase vote) {
+        GameSession s = session(vote);
+        s.start();
+        s.skip();
+        s.skip();
+        s.skip();
+        assertEquals(Phase.RUNNING, s.phase());
+        return s;
+    }
+
+    private void quit(GameSession s, UUID id) {
+        env.quit(id);
+        s.onPlayerQuit(id);
+    }
+
+    @Test
+    void aPlayerWhoLeavesDuringTheGameIsRankedLast() {
+        GameSession s = running(VotePhase.NONE);
+        quit(s, bob);
+        // L'épreuve classe Bob premier, mais il est parti : il est dernier.
+        contexts.get(0).finish(List.of(List.of(bob), List.of(alice), List.of(carol)));
+        assertEquals(130, s.scores().get(alice));
+        assertEquals(120, s.scores().get(carol));
+        assertEquals(110, s.scores().get(bob));
+        assertTrue(env.said("Bob s'est déconnecté"));
+    }
+
+    @Test
+    void aPlayerAbsentSinceBeforeTheGameStartsIsAlsoLast() {
+        GameSession s = session(VotePhase.NONE);
+        s.start();
+        s.skip();
+        quit(s, bob);
+        s.skip();
+        s.skip();
+        contexts.get(0).finish(List.of(List.of(alice), List.of(carol)));
+        assertEquals(130, s.scores().get(alice));
+        assertEquals(120, s.scores().get(carol));
+        assertEquals(110, s.scores().get(bob));
+    }
+
+    @Test
+    void aReturningPlayerWatchesUntilTheEndOfTheRoundAndKeepsHisLastRank() {
+        GameSession s = running(VotePhase.NONE);
+        quit(s, bob);
+        env.online.add(bob);
+        s.onPlayerJoin(bob);
+        assertTrue(env.spectatorMode.contains(bob));
+        assertTrue(env.privates.get(bob).stream().anyMatch(m -> m.contains("100 points")), env.privates.toString());
+        contexts.get(0).finish(List.of(List.of(bob), List.of(alice), List.of(carol)));
+        assertFalse(env.spectatorMode.contains(bob));
+        assertEquals(110, s.scores().get(bob));
+        assertEquals(130, s.scores().get(alice));
+    }
+
+    @Test
+    void anIntrusWhoLeavesBeforeTheGameIsReplacedByAnOnlinePlayer() {
+        GameSession s = session(VotePhase.NONE);
+        s.start();
+        s.setIntrus(Set.of(bob));
+        s.skip();
+        quit(s, bob);
+        assertEquals(1, s.intrus().size());
+        UUID replacement = s.intrus().iterator().next();
+        assertTrue(replacement.equals(alice) || replacement.equals(carol));
+        assertEquals(List.of("Tu es l'intrus !"), env.privates.get(replacement));
+    }
+
+    @Test
+    void anIntrusWhoLeavesDuringTheGameStaysAndTheVoteIsSkipped() {
+        VotePhase failing = (voters, intrus, environment, t, done) -> {
+            throw new AssertionError("pas de vote sans intrus connecté");
+        };
+        GameSession s = session(failing);
+        s.start();
+        s.setIntrus(Set.of(bob));
+        s.skip();
+        s.skip();
+        s.skip();
+        quit(s, bob);
+        contexts.get(0).finish(List.of(List.of(alice), List.of(carol)));
+        ticker.advance(100_000);
+        assertTrue(env.said("L'intrus est déconnecté : pas de vote"), env.broadcasts.toString());
+        assertTrue(env.said("L'intrus était : Bob"));
+    }
+
+    @Test
+    void theCountdownStartsWhenTheOnlyPlayerNotReadyLeaves() {
+        GameSession s = session(VotePhase.NONE);
+        s.start();
+        s.skip();
+        s.skip();
+        assertEquals(Phase.BRIEFING, s.phase());
+        assertTrue(s.toggleReady(alice));
+        assertTrue(s.toggleReady(carol));
+        ticker.advance(GameSession.COUNTDOWN_TICKS * 2);
+        assertEquals(Phase.BRIEFING, s.phase());
+        quit(s, bob);
+        ticker.advance(GameSession.COUNTDOWN_TICKS);
+        assertEquals(Phase.RUNNING, s.phase());
+    }
+
+    @Test
+    void aReturningPlayerWaitingInTheBriefingIsOfferedTheReadyItemAgain() {
+        GameSession s = session(VotePhase.NONE);
+        s.start();
+        s.skip();
+        s.skip();
+        assertTrue(s.toggleReady(bob));
+        quit(s, bob);
+        env.online.add(bob);
+        s.onPlayerJoin(bob);
+        // Il a quitté : plus prêt, il doit recliquer.
+        assertTrue(s.toggleReady(bob));
+        assertEquals(Phase.BRIEFING, s.phase());
+    }
+}

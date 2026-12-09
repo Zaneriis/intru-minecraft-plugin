@@ -1,5 +1,5 @@
 'use strict';
-const { sleep } = require('./client');
+const { Client, sleep } = require('./client');
 
 /** Ce que reçoit chaque scénario : les bots connectés et quelques raccourcis pour piloter la partie. */
 class Context {
@@ -119,6 +119,18 @@ class Context {
     this.admin.say(`/tp Admin ${x} ${y} ${z}`);
     await sleep(120);
     return this.cmd(args, 120);
+  }
+
+  /** Déconnecte le bot {@code name} et rend après coup un nouveau client reconnecté (il remplace l'ancien dans le contexte). */
+  async reconnect(name, { stayAway = 0 } = {}) {
+    this.checkAlive();
+    const old = this.byName(name);
+    await old.quit();
+    await sleep(stayAway);
+    const fresh = await Client.connect(name, this.opts);
+    if (this.players[name]) this.players[name] = fresh;
+    this.everyone[this.everyone.indexOf(old)] = fresh;
+    return fresh;
   }
 
   /** Les bots qui jouent (pas spectateurs). */
