@@ -101,12 +101,19 @@ public final class BonBlocGame implements MiniGame {
             finish(List.of(new ArrayList<>(alive)), "", "");
             return;
         }
-        map = chosen;
+        // Sous le fondu les joueurs sont encore sur l'ancienne map : plus de sondage, et `map` ne change qu'à l'arrivée.
+        if (poll != null) {
+            poll.cancel();
+            poll = null;
+        }
         List<UUID> players = new ArrayList<>(alive);
         display.sound(audience(), Sounds.FADE_WHOOSH);
         display.black(audience(), true);
         later(BonBlocRules.FADE_TICKS, () -> {
+            map = chosen;
             field.enter(chosen, players);
+            // Les éliminés regardent la nouvelle map, pas l'ancienne qui n'est plus qu'un sol vidé.
+            spectators.forEach(id -> field.spectate(id, chosen));
             display.black(audience(), false);
             beginRound();
         });

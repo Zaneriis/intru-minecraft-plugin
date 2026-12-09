@@ -149,13 +149,14 @@ public final class BukkitBonBlocField implements BonBlocField {
     public void enter(String mapId, List<UUID> players) {
         MapDef def = map(mapId).orElseThrow(() -> new IllegalStateException("map introuvable : " + mapId));
         Snapshot snap = snapshot(def);
+        List<Spot> spawns = safeSpawns(snap.world, def.spawns());
         int next = 0;
         for (UUID id : players) {
             Player player = Bukkit.getPlayer(id);
             if (player == null) {
                 continue;
             }
-            Spot spot = safeSpawn(snap.world, def.spawns(), next);
+            Spot spot = spawns.get(next % spawns.size());
             next++;
             player.teleport(location(snap.world, spot));
             player.setInvulnerable(true);
@@ -164,17 +165,20 @@ public final class BukkitBonBlocField implements BonBlocField {
         }
     }
 
-    /** Le spawn {@code from} ou le premier suivant qui a un bloc solide sous les pieds et deux blocs d'air au-dessus. */
-    private static Spot safeSpawn(World world, List<Spot> spawns, int from) {
-        for (int i = 0; i < spawns.size(); i++) {
-            Spot spot = spawns.get((from + i) % spawns.size());
+    /**
+     * Les spawns utilisables (bloc solide sous les pieds, deux blocs d'air au-dessus), pour répartir les joueurs
+     * chacun sur le sien ; à défaut, tous les spawns de la map.
+     */
+    private static List<Spot> safeSpawns(World world, List<Spot> spawns) {
+        List<Spot> safe = new ArrayList<>();
+        for (Spot spot : spawns) {
             Block feet = world.getBlockAt((int) Math.floor(spot.x()), (int) Math.floor(spot.y()), (int) Math.floor(spot.z()));
             if (feet.getRelative(0, -1, 0).getType().isSolid() && feet.getType().isAir()
                     && feet.getRelative(0, 1, 0).getType().isAir()) {
-                return spot;
+                safe.add(spot);
             }
         }
-        return spawns.get(from % spawns.size());
+        return safe.isEmpty() ? spawns : safe;
     }
 
     private static Location location(World world, Spot spot) {

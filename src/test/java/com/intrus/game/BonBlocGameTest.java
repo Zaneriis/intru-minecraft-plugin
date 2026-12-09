@@ -32,6 +32,9 @@ class BonBlocGameTest {
         final Set<UUID> toFall = new HashSet<>();
         final Set<UUID> spectating = new HashSet<>();
         boolean noMap;
+        String current;
+        final List<String> mismatches = new ArrayList<>();
+        final List<String> spectateMaps = new ArrayList<>();
 
         @Override
         public String pickMap(String previous, int players) {
@@ -42,6 +45,7 @@ class BonBlocGameTest {
         @Override
         public void enter(String map, List<UUID> players) {
             entered.add(new ArrayList<>(players));
+            current = map;
         }
 
         @Override
@@ -61,6 +65,9 @@ class BonBlocGameTest {
 
         @Override
         public Set<UUID> fallen(String map, Collection<UUID> alive) {
+            if (current != null && !current.equals(map)) {
+                mismatches.add("sondage sur " + map + " alors que les joueurs sont sur " + current);
+            }
             Set<UUID> out = new HashSet<>(toFall);
             out.retainAll(alive);
             toFall.removeAll(out);
@@ -70,6 +77,7 @@ class BonBlocGameTest {
         @Override
         public void spectate(UUID player, String map) {
             spectating.add(player);
+            spectateMaps.add(map);
         }
 
         @Override
@@ -203,6 +211,31 @@ class BonBlocGameTest {
         assertEquals(2, field.entered.size());
         assertEquals(List.of("null", "m1"), field.picks);
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 2/20")));
+    }
+
+    @Test
+    void thePlayersAreNeverCheckedAgainstTheNextMapWhileTheyAreStillOnTheOldOne() {
+        startAll(Set.of(bob));
+        ticker.advance(BonBlocRules.FADE_TICKS);
+        advanceToVanish(1);
+        for (long i = 0; i < BonBlocRules.AFTER_VANISH_TICKS + BonBlocRules.FADE_TICKS + 5; i++) {
+            ticker.advance(1);
+        }
+        assertEquals(2, field.entered.size());
+        assertEquals(List.of(), field.mismatches);
+    }
+
+    @Test
+    void thoseWhoFellWatchTheNewMapOnceTheNextRoundStarts() {
+        startAll(Set.of(bob));
+        ticker.advance(BonBlocRules.FADE_TICKS);
+        field.toFall.add(bob);
+        ticker.advance(BonBlocRules.POLL_TICKS);
+        for (int i = 0; i < 100_000 && field.entered.size() < 2; i++) {
+            ticker.advance(1);
+        }
+        assertEquals(2, field.entered.size());
+        assertEquals(List.of("m1", "m2"), field.spectateMaps);
     }
 
     @Test
