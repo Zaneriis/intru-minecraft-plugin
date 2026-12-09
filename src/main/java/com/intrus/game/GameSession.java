@@ -209,6 +209,7 @@ public final class GameSession {
         display.clearMarks();
         clearHighlight();
         display.black(audience(), false);
+        display.clearScores();
         restoreWatchers();
         env.broadcast(MessageKind.ALERT, "La partie est arrêtée.");
         phase = Phase.ENDED;
@@ -632,6 +633,7 @@ public final class GameSession {
                 settings.goodVote(), settings.badVotePenalty(), settings.abstainPenalty(), settings.intrusLossCap());
         List<VoteResolver.Transfer<UUID>> transfers = VoteResolver.resolve(intrus, votes, voters, rules);
         scores.apply(transfers);
+        syncScores(); // pas de fondu ici : sans ça les points sous les pseudos resteraient ceux d'avant le vote
         for (VoteResolver.Transfer<UUID> t : transfers) {
             switch (t.reason()) {
                 case GOOD_VOTE -> env.broadcast(
@@ -668,6 +670,7 @@ public final class GameSession {
         clearHighlight();
         display.clearReady();
         display.clearCountdown();
+        display.clearScores();
         phase = Phase.ENDED;
         broadcastStandings("Classement final :");
         List<UUID> ranked = standings();
@@ -737,6 +740,7 @@ public final class GameSession {
     private void transition(Runnable atBlack, Runnable after) {
         if (instant) {
             atBlack.run();
+            syncScores();
             after.run();
             return;
         }
@@ -744,9 +748,16 @@ public final class GameSession {
         display.black(audience(), true);
         later(FADE_TICKS, () -> {
             atBlack.run();
+            syncScores();
             display.black(audience(), false);
             later(FADE_TICKS, after);
         });
+    }
+
+    /** Points sous les pseudos : à jour et visibles dans la salle du conseil (conseil et vote), cachés dans l'arène. */
+    private void syncScores() {
+        display.scores(scores.snapshot());
+        display.showScores(phase == Phase.COUNCIL || phase == Phase.WHEEL || phase == Phase.VOTE);
     }
 
     /** Tous les joueurs connectés, spectateurs compris : le décor commun est pour tout le monde. */
