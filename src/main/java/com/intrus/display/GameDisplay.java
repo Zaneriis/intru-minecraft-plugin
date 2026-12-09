@@ -52,6 +52,15 @@ public interface GameDisplay {
     /** Fait briller en rouge (effet lumineux avec une équipe rouge) ou arrête : la révélation de l'intrus. */
     void highlight(Collection<UUID> players, boolean on);
 
+    /** Met à jour les points de chaque joueur, affichés sous son pseudo quand {@link #showScores} est actif. */
+    default void scores(java.util.Map<UUID, Integer> points) {}
+
+    /** Montre ({@code on}) ou cache les points sous les pseudos : visibles dans la salle du conseil seulement. */
+    default void showScores(boolean on) {}
+
+    /** Retire les points sous les pseudos (fin ou arrêt de la partie). */
+    default void clearScores() {}
+
     /** Affichage qui ne fait rien : tests et épreuves lancées sans écran. */
     GameDisplay NONE = new GameDisplay() {
         @Override

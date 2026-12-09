@@ -22,6 +22,9 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.bukkit.util.Transformation;
@@ -50,6 +53,7 @@ public final class BukkitDisplay implements GameDisplay {
     public BukkitDisplay(Plugin plugin) {
         this.plugin = plugin;
         this.readyItems = new ReadyItems(plugin);
+        clearScores(); // reste d'une partie interrompue par un crash
     }
 
     public ReadyItems readyItems() {
@@ -186,6 +190,47 @@ public final class BukkitDisplay implements GameDisplay {
     public void actionBar(Collection<UUID> to, String message) {
         Component text = Component.text(message);
         each(to, p -> p.sendActionBar(text));
+    }
+
+    // ---------------------------------------------- points sous les pseudos
+
+    private static final String POINTS_OBJECTIVE = "intrus_points";
+
+    /** L'objectif des points (créé au besoin) sur le tableau principal, où l'équipe rouge est déjà. */
+    private Objective pointsObjective() {
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        Objective objective = board.getObjective(POINTS_OBJECTIVE);
+        if (objective == null) {
+            objective = board.registerNewObjective(POINTS_OBJECTIVE, Criteria.DUMMY, Component.text("points"));
+        }
+        return objective;
+    }
+
+    @Override
+    public void scores(Map<UUID, Integer> points) {
+        Objective objective = pointsObjective();
+        points.forEach((id, value) -> {
+            String name = Bukkit.getOfflinePlayer(id).getName();
+            if (name != null) {
+                objective.getScore(name).setScore(value);
+            }
+        });
+    }
+
+    @Override
+    public void showScores(boolean on) {
+        pointsObjective().setDisplaySlot(on ? DisplaySlot.BELOW_NAME : null);
+    }
+
+    @Override
+    public void clearScores() {
+        if (Bukkit.getScoreboardManager() == null) {
+            return;
+        }
+        Objective objective = Bukkit.getScoreboardManager().getMainScoreboard().getObjective(POINTS_OBJECTIVE);
+        if (objective != null) {
+            objective.unregister();
+        }
     }
 
     // ---------------------------------------------- révélation de l'intrus

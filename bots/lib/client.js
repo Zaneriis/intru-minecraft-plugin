@@ -118,6 +118,12 @@ class Client {
         case 'teams':
           this.push('team', { text: JSON.stringify(data, jsonSafe) });
           break;
+        case 'scoreboard_display_objective':
+          this.push('score_display', { position: String(data.position), name: String(data.name ?? '') });
+          break;
+        case 'scoreboard_score':
+          this.push('score_value', { text: JSON.stringify(data, jsonSafe) });
+          break;
         case 'system_chat':
           this.push('chat', { text: plain(data.content) });
           break;

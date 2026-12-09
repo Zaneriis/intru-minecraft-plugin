@@ -84,6 +84,30 @@ class GameSessionDisplayTest {
     }
 
     @Test
+    void pointsUnderTheNamesAreShownInTheCouncilOnlyAndClearedAtTheEnd() {
+        GameSession s = session(2);
+        s.start();
+        ticker.advance(100_000);
+        assertTrue(s.isOver());
+        // Visibles à l'arrivée au conseil, cachés à chacune des deux arrivées dans l'arène, rendus au vote.
+        assertTrue(display.scoreVisibility.get(0));
+        assertEquals(2, display.scoreVisibility.stream().filter(v -> !v).count());
+        assertTrue(display.scoreVisibility.contains(true));
+        // Les valeurs affichées sont celles du tableau de score, pour tous les joueurs.
+        assertEquals(Set.of(alice, bob, carol), display.scoreUpdates.get(display.scoreUpdates.size() - 1).keySet());
+        assertEquals(1, display.scoresCleared);
+    }
+
+    @Test
+    void stoppingTheGameClearsThePointsUnderTheNames() {
+        GameSession s = session(2);
+        s.start();
+        ticker.advance(100);
+        s.stop();
+        assertEquals(1, display.scoresCleared);
+    }
+
+    @Test
     void teleportsGoToTheCouncilThenTheArenaThenBackToTheCouncil() {
         GameSession s = session(1);
         s.start();
