@@ -187,6 +187,56 @@ class GameManagerTest {
         assertTrue(manager.session().isEmpty());
     }
 
+    @Test
+    void testerRefusesAnUnknownGameAndAnIncompleteArena() {
+        assertFalse(manager.tester("nimporte-quoi", null).ok());
+        MiniGameRegistry real = new MiniGameRegistry();
+        real.register(new MiniGameRegistry.Entry("infection", "Infection", "règles", false, DummyMiniGame::new));
+        GameManager withReal = new GameManager(config, env, ticker, real, new Random(1), roster);
+        withReal.setSetup(new SetupChecker() {
+            @Override
+            public List<String> councilBlockers(int players) {
+                return List.of();
+            }
+
+            @Override
+            public boolean isPlayable(String gameId) {
+                return false;
+            }
+        });
+        GameManager.Result result = withReal.tester("infection", null);
+        assertFalse(result.ok());
+        assertTrue(result.message().contains("/intrus verifier"), result.message());
+        assertTrue(withReal.session().isEmpty());
+    }
+
+    @Test
+    void testerPlaysTheGameAloneWithTheChosenIntrus() {
+        env.join("Bob");
+        env.join("Carol");
+        UUID bob = env.join("Dave");
+        GameManager.Result result = manager.tester("test-a", bob);
+        assertTrue(result.ok(), result.message());
+        assertTrue(result.message().contains("Intrus imposé : Dave"), result.message());
+        assertEquals(Set.of(bob), manager.session().orElseThrow().intrus());
+    }
+
+    @Test
+    void testerWithoutIntrusLeavesTheDrawAlone() {
+        GameManager.Result result = manager.tester("test-a", null);
+        assertTrue(result.ok(), result.message());
+        assertFalse(result.message().contains("Intrus imposé"));
+    }
+
+    @Test
+    void testerCannotImposeSomeoneWhoDoesNotPlay() {
+        UUID spectator = env.join("Zed");
+        manager.setSpectator(spectator, "Zed", true);
+        GameManager.Result result = manager.tester("test-a", spectator);
+        assertTrue(result.ok(), result.message());
+        assertTrue(result.message().contains("Intrus non imposé"), result.message());
+    }
+
     private void threePlayers() {
         env.join("Bob");
         env.join("Carol");

@@ -8,7 +8,7 @@ authors: [ "Zaneriis" ]
 commands:
   intrus:
     description: Commandes du mode « L'intrus »
-    usage: /intrus <start|stop|skip|status|liste|verifier|point|spectateur|joueur|force|setintrus|config>
+    usage: /intrus <start|stop|skip|status|liste|verifier|point|setup|tester|spectateur|joueur|force|setintrus|config>
 
 permissions:
   intrus.admin:

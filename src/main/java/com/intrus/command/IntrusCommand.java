@@ -5,6 +5,7 @@ import com.intrus.arena.Arenas;
 import com.intrus.arena.Spot;
 import com.intrus.config.ConfigService;
 import com.intrus.game.GameManager;
+import com.intrus.setup.SetupManager;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,22 +35,29 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
 
     private static final String ADMIN = "intrus.admin";
     private static final List<String> SUBCOMMANDS =
-            List.of("start", "stop", "skip", "status", "liste", "verifier", "point", "spectateur", "joueur", "force",
+            List.of("start", "stop", "skip", "status", "liste", "verifier", "point", "setup", "tester", "spectateur", "joueur", "force",
                     "setintrus", "config");
 
     private final ConfigService config;
     private final GameManager game;
     private final Arenas arenas;
+    private final SetupManager setupManager;
 
     public IntrusCommand(ConfigService config, GameManager game) {
-        this(config, game, null);
+        this(config, game, null, null);
     }
 
     /** {@code arenas} est {@code null} quand le kit de setup n'est pas branché (tests). */
     public IntrusCommand(ConfigService config, GameManager game, Arenas arenas) {
+        this(config, game, arenas, null);
+    }
+
+    /** {@code setupManager} est {@code null} quand le mode setup n'est pas branché (tests). */
+    public IntrusCommand(ConfigService config, GameManager game, Arenas arenas, SetupManager setupManager) {
         this.config = config;
         this.game = game;
         this.arenas = arenas;
+        this.setupManager = setupManager;
     }
 
     @Override
@@ -70,6 +78,8 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             case "liste" -> list(sender);
             case "verifier" -> verify(sender);
             case "point" -> point(sender, args);
+            case "setup" -> setup(sender, args);
+            case "tester" -> tester(sender, args);
             case "spectateur" -> setSpectator(sender, args, true);
             case "joueur" -> setSpectator(sender, args, false);
             case "force" -> {
@@ -169,6 +179,44 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
                 NamedTextColor.GRAY);
     }
 
+    /** {@code /intrus setup <épreuve|commun>} entre en mode setup, {@code /intrus setup quitter} en sort. */
+    private void setup(CommandSender sender, String[] args) {
+        if (setupManager == null) {
+            reply(sender, "Le mode setup n'est pas actif.", NamedTextColor.RED);
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            reply(sender, "Il faut être en jeu : le kit se range dans ta barre rapide.", NamedTextColor.RED);
+            return;
+        }
+        if (args.length < 2) {
+            reply(sender, "Utilisation : /intrus setup <épreuve|commun> · /intrus setup quitter", NamedTextColor.GRAY);
+            return;
+        }
+        Arenas.Result result = args[1].equalsIgnoreCase("quitter")
+                ? setupManager.leave(player.getUniqueId())
+                : setupManager.enter(player.getUniqueId(), args[1]);
+        reply(sender, result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED);
+    }
+
+    /** {@code /intrus tester <épreuve> [intrus <joueur>]} : joue cette épreuve seule, intrus imposé au besoin. */
+    private void tester(CommandSender sender, String[] args) {
+        if (args.length < 2 || (args.length > 2 && !(args.length == 4 && args[2].equalsIgnoreCase("intrus")))) {
+            reply(sender, "Utilisation : /intrus tester <épreuve> [intrus <joueur>]", NamedTextColor.GRAY);
+            return;
+        }
+        UUID intrus = null;
+        if (args.length == 4) {
+            Player target = Bukkit.getPlayerExact(args[3]);
+            if (target == null) {
+                reply(sender, "Joueur introuvable ou hors ligne : " + args[3], NamedTextColor.RED);
+                return;
+            }
+            intrus = target.getUniqueId();
+        }
+        result(sender, game.tester(args[1], intrus));
+    }
+
     private Component names(List<UUID> ids, boolean packColors) {
         Component out = Component.empty();
         for (int i = 0; i < ids.size(); i++) {
@@ -253,6 +301,22 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             } else if (args.length == 4 && !args[1].equalsIgnoreCase("liste")) {
                 ArenaDefinitions.types(args[2]).stream().map(ArenaDefinitions.PointType::id)
                         .filter(s -> s.startsWith(typed)).forEach(out::add);
+            }
+        } else if (args[0].equalsIgnoreCase("setup") && args.length == 2) {
+            out.add("quitter");
+            out.add(ArenaDefinitions.COMMUN);
+            out.addAll(game.registry().ids());
+            out.removeIf(s -> !s.startsWith(typed));
+        } else if (args[0].equalsIgnoreCase("tester")) {
+            if (args.length == 2) {
+                game.registry().ids().stream().filter(id -> id.startsWith(typed)).forEach(out::add);
+            } else if (args.length == 3 && "intrus".startsWith(typed)) {
+                out.add("intrus");
+            } else if (args.length == 4 && args[2].equalsIgnoreCase("intrus")) {
+                Bukkit.getOnlinePlayers().stream()
+                        .map(Player::getName)
+                        .filter(n -> n.toLowerCase(Locale.ROOT).startsWith(typed))
+                        .forEach(out::add);
             }
         } else if (args[0].equalsIgnoreCase("start") && args.length == 2) {
             if ("force".startsWith(typed)) {
