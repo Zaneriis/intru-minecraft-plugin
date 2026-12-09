@@ -108,6 +108,8 @@ class GameSessionDisconnectTest {
         assertTrue(env.spectatorMode.contains(bob));
         assertTrue(env.privates.get(bob).stream().anyMatch(m -> m.contains("100 points")), env.privates.toString());
         contexts.get(0).finish(List.of(List.of(bob), List.of(alice), List.of(carol)));
+        assertTrue(env.spectatorMode.contains(bob), "spectateur jusqu'à l'arrivée au conseil");
+        ticker.advance(GameSession.FADE_TICKS);
         assertFalse(env.spectatorMode.contains(bob));
         assertEquals(110, s.scores().get(bob));
         assertEquals(130, s.scores().get(alice));
@@ -141,7 +143,36 @@ class GameSessionDisconnectTest {
                 java.util.Comparator.comparing(env::name)).toList());
         contexts.get(0).finish(List.of(List.of(bob), List.of(alice), List.of(carol)));
         assertEquals(110, s.scores().get(bob));
+        ticker.advance(GameSession.FADE_TICKS);
         assertFalse(env.spectatorMode.contains(bob));
+    }
+
+    @Test
+    void aPlayerWhoLeftBeforeTheDrawAndComesBackPlaysTheNextGameNormally() {
+        // Départ pendant le vote de la manche 1 : la manche 2 est tirée sans lui, il revient pendant ses règles.
+        GameSettings two =
+                new GameSettings(2, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, 30, false);
+        VotePhase endless = (voters, intrus, environment, t, done) -> {};
+        GameSession s = new GameSession(two, env, ticker, registry, endless, new Random(7),
+                List.of(alice, bob, carol), List.of("capture", "capture"), 2, new AtomicInteger()::incrementAndGet);
+        s.start();
+        s.skip();
+        s.skip();
+        s.skip();
+        contexts.get(0).finish(List.of(List.of(alice), List.of(bob), List.of(carol)));
+        ticker.advance(GameSession.FADE_TICKS * 2 + 1);
+        assertEquals(Phase.VOTE, s.phase());
+        quit(s, bob);
+        s.skip(); // fin du vote : manche 2
+        assertEquals(2, s.round());
+        s.skip();
+        s.skip();
+        assertEquals(Phase.BRIEFING, s.phase());
+        env.online.add(bob);
+        s.onPlayerJoin(bob);
+        assertFalse(env.spectatorMode.contains(bob));
+        assertTrue(s.toggleReady(bob));
+        assertFalse(s.intrus().contains(bob));
     }
 
     @Test
@@ -158,7 +189,7 @@ class GameSessionDisconnectTest {
         quit(s, bob);
         contexts.get(0).finish(List.of(List.of(alice), List.of(carol)));
         ticker.advance(100_000);
-        assertTrue(env.said("L'intrus est déconnecté : pas de vote"), env.broadcasts.toString());
+        assertTrue(env.said("L'intrus ne joue pas cette manche : pas de vote"), env.broadcasts.toString());
         assertTrue(env.said("L'intrus était : Bob"));
     }
 

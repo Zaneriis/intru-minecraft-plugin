@@ -296,6 +296,18 @@ public final class GameSession {
             teleporter.toCouncil(List.of(id), List.of());
             return;
         }
+        if (!droppedThisRound.contains(id) && phase != Phase.RUNNING) {
+            // Parti avant l'attribution des intrus de cette manche : il rejoue normalement l'épreuve qui vient.
+            if (phase == Phase.BRIEFING) {
+                teleporter.toArena(currentEntry().id(), List.of(id), List.of());
+                if (readyOpen) {
+                    display.ready(playingOnline(), ready);
+                }
+            } else {
+                teleporter.toCouncil(List.of(id), List.of());
+            }
+            return;
+        }
         watchingRound.add(id);
         env.setSpectatorMode(id, true);
         if (phase == Phase.BRIEFING || phase == Phase.RUNNING) {
@@ -499,8 +511,6 @@ public final class GameSession {
         }
         runToken++;
         stopCurrentGame();
-        // Ceux qui sont revenus en cours de manche rejouent à partir de la manche suivante.
-        restoreWatchers();
 
         // Seuls les participants comptent, une seule fois ; ceux qui manquent au classement sont derniers.
         // Les joueurs partis pendant la manche, ou absents depuis son début, sont encore plus bas : dernier groupe.
@@ -542,7 +552,11 @@ public final class GameSession {
         // Étape 6 : fondu au noir et retour dans la salle du conseil, puis le vote.
         phase = Phase.VOTE;
         int councilToken = voteToken;
-        transition(() -> teleporter.toCouncil(onlinePlayers(), spectatorsOnline()), () -> {
+        transition(() -> {
+            teleporter.toCouncil(onlinePlayers(), spectatorsOnline());
+            // Ceux qui sont revenus en cours de manche retrouvent leur mode de jeu une fois dans la salle.
+            restoreWatchers();
+        }, () -> {
             if (phase == Phase.VOTE && councilToken == voteToken) {
                 startVote();
             }
@@ -552,8 +566,8 @@ public final class GameSession {
     private void startVote() {
         phase = Phase.VOTE;
         int token = ++voteToken;
-        if (intrus.stream().allMatch(absent::contains)) {
-            env.broadcast("L'intrus est déconnecté : pas de vote cette manche.");
+        if (intrus.stream().noneMatch(id -> participants.contains(id) && !absent.contains(id))) {
+            env.broadcast("L'intrus ne joue pas cette manche : pas de vote.");
             resolveVote(token, Map.of(), Set.of());
             return;
         }

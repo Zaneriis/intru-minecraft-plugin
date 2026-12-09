@@ -23,7 +23,7 @@ module.exports = {
     await ctx.waitPhase('BRIEFING', 10000);
     await ctx.cmd('skip', 400); // l'épreuve démarre
     await ctx.admin.waitFor('chat', (e) => e.text.includes("L'intrus de cette manche : (déconnecté)"), { since: mark, label: 'intrus annoncé déconnecté' });
-    await ctx.admin.waitFor('chat', (e) => e.text.includes("L'intrus est déconnecté : pas de vote"), { since: mark, timeout: 20000, label: 'vote sauté' });
+    await ctx.admin.waitFor('chat', (e) => e.text.includes("L'intrus ne joue pas cette manche : pas de vote"), { since: mark, timeout: 20000, label: 'vote sauté' });
     await ctx.admin.waitFor('chat', (e) => e.text.includes("L'intrus était : Bob"), { since: mark, label: 'révélation' });
     for (const c of others) {
       assert.ok(!c.texts('chat', marks.get(c)).includes("Tu es l'intrus !"), `${c.name} n'est pas devenu intrus`);
