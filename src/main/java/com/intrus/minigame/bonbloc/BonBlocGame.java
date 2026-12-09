@@ -210,7 +210,7 @@ public final class BonBlocGame implements MiniGame {
         }
         List<UUID> winners = groups.isEmpty() ? List.of() : groups.get(0);
         String names = winners.stream().map(env()::name).collect(Collectors.joining(", "));
-        finish(groups, "Survivant : ", names);
+        finish(groups, "Survivant :", names);
     }
 
     /** Rend le classement après une pause sur le titre de fin. */
@@ -219,7 +219,7 @@ public final class BonBlocGame implements MiniGame {
         cancelAll();
         display.clearCountdown();
         if (!names.isEmpty()) {
-            display.title(audience(), title.trim(), names);
+            display.title(audience(), title, names);
         }
         // La partie nous arrêtera (stop) en recevant le classement : on le rend après la pause du titre.
         ctx.ticker().schedule(names.isEmpty() ? 0 : BonBlocRules.END_TITLE_TICKS, () -> ctx.finish(groups));

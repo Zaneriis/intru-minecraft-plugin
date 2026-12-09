@@ -202,7 +202,7 @@ class BonBlocGameTest {
         // Round 2 : Alice et Bob tombent ensemble, donc ex æquo pour la première place.
         advanceToVanish(2);
         field.toFall.addAll(List.of(alice, bob));
-        ticker.advance(BonBlocRules.AFTER_VANISH_TICKS);
+        ticker.advance(BonBlocRules.POLL_TICKS);
         assertEquals(0, finishes, "le titre de fin reste un instant à l'écran");
         ticker.advance(BonBlocRules.END_TITLE_TICKS);
         assertEquals(1, finishes);
@@ -224,7 +224,7 @@ class BonBlocGameTest {
         assertEquals(1, finishes);
         assertEquals(List.of(alice), result.get(0));
         assertEquals(Set.of(bob, carol), new HashSet<>(result.get(1)));
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Survivant") && t.subtitle().equals("Alice")));
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Survivant :") && t.subtitle().equals("Alice")));
     }
 
     @Test
