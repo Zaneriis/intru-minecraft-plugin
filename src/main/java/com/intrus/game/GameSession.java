@@ -48,7 +48,6 @@ public final class GameSession {
     static final long FADE_TICKS = 10;
 
     /** Attente maximale du « prêt » de tout le monde (un joueur absent ne doit pas bloquer la partie). */
-    static final long READY_TIMEOUT_TICKS = 60 * 20;
 
     /**
      * Après la roue, les joueurs attendent 3 s dans la salle du conseil, sans compte à rebours, puis sont téléportés
@@ -292,7 +291,12 @@ public final class GameSession {
         droppedThisRound.add(id);
         if (phase == Phase.BRIEFING && readyOpen) {
             display.ready(playingOnline(), ready);
-            checkAllReady();
+            if (playingOnline().size() < minPlayers) {
+                // Plus assez de joueurs et aucun délai pour en sortir : la partie s'arrête (comme au départ de l'épreuve).
+                startRunning();
+            } else {
+                checkAllReady();
+            }
         }
     }
 
@@ -483,9 +487,11 @@ public final class GameSession {
         display.sound(List.of(id), nowReady ? Sounds.READY_ON : Sounds.READY_OFF);
         if (starting && !nowReady) {
             starting = false;
+            cancelPending(); // les prochaines étapes du 3, 2, 1
             display.clearCountdown();
+            display.clearTitle(audience()); // le chiffre à l'écran disparaît tout de suite
+            display.stopSound(audience(), Sounds.COUNTDOWN);
             env.broadcast(MessageKind.ALERT, env.name(id) + " n'est plus prêt : le départ est annulé.");
-            later(READY_TIMEOUT_TICKS, this::readyTimedOut);
         } else {
             checkAllReady();
         }
@@ -498,14 +504,7 @@ public final class GameSession {
         starting = false;
         env.broadcast("Clique sur l'objet de ta barre pour passer « Prêt ». L'épreuve démarre quand tout le monde l'est.");
         display.ready(playingOnline(), ready);
-        later(READY_TIMEOUT_TICKS, this::readyTimedOut);
-    }
-
-    private void readyTimedOut() {
-        env.broadcast(MessageKind.ALERT, "Temps écoulé : l'épreuve démarre quand même.");
-        ready.addAll(playingOnline());
-        display.ready(playingOnline(), ready);
-        beginCountdown();
+        // Pas de délai maximum : l'épreuve attend que tous les joueurs soient prêts (ou que trop peu restent).
     }
 
     /** Étape 4 : tout le monde est prêt, décompte 3, 2, 1 puis l'épreuve. */

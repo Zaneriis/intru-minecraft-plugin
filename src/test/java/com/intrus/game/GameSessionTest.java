@@ -132,10 +132,9 @@ class GameSessionTest {
         assertEquals(Phase.WHEEL, s.phase());
         ticker.advance(1);
         assertEquals(Phase.BRIEFING, s.phase());
-        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.READY_TIMEOUT_TICKS + GameSession.COUNTDOWN_TICKS - 1);
+        // Pas de délai maximum : sans « prêt » de tout le monde l'épreuve n'est jamais lancée d'elle-même.
+        ticker.advance(60 * 60 * 20);
         assertEquals(Phase.BRIEFING, s.phase());
-        ticker.advance(1);
-        assertEquals(Phase.RUNNING, s.phase());
     }
 
     @Test

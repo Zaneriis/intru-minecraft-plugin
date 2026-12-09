@@ -76,6 +76,12 @@ public interface GameDisplay {
     /** Retire les points sous les pseudos (fin ou arrêt de la partie). */
     default void clearScores() {}
 
+    /** Efface tout de suite le titre affiché (par exemple le chiffre du 3, 2, 1 quand le départ est annulé). */
+    default void clearTitle(Collection<UUID> to) {}
+
+    /** Coupe un son du pack encore en cours chez les destinataires. */
+    default void stopSound(Collection<UUID> to, String key) {}
+
     /** Affichage qui ne fait rien : tests et épreuves lancées sans écran. */
     GameDisplay NONE = new GameDisplay() {
         @Override

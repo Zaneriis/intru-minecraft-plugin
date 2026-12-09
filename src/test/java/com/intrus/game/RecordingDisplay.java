@@ -32,6 +32,18 @@ final class RecordingDisplay implements GameDisplay {
     final List<Highlight> highlights = new ArrayList<>();
     final List<Set<UUID>> readies = new ArrayList<>();
     int readyCleared;
+    int titlesCleared;
+    final List<String> stoppedSounds = new ArrayList<>();
+
+    @Override
+    public void clearTitle(Collection<UUID> to) {
+        titlesCleared++;
+    }
+
+    @Override
+    public void stopSound(Collection<UUID> to, String key) {
+        stoppedSounds.add(key);
+    }
     final List<java.util.Map<UUID, Integer>> scoreUpdates = new ArrayList<>();
     final List<Boolean> scoreVisibility = new ArrayList<>();
     int scoresCleared;

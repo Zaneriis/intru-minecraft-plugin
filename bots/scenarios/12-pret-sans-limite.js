@@ -1,9 +1,9 @@
 'use strict';
-// PR 4 bis : si quelqu'un ne se met jamais « prêt », l'épreuve démarre quand même au bout de 60 s.
+// « Prêt » sans délai maximum : si quelqu'un n'est pas prêt, l'épreuve attend, même au-delà de l'ancien délai de 60 s.
 const assert = require('node:assert/strict');
 
 module.exports = {
-  name: 'Sans « prêt » de tout le monde, l\'épreuve démarre au bout de 60 s',
+  name: 'Sans « prêt » de tout le monde, l\'épreuve attend indéfiniment (plus de délai de 60 s)',
   timeout: 150000,
   async run(ctx) {
     await ctx.cmd('start', 300);
@@ -16,9 +16,10 @@ module.exports = {
     alice.bot.activateItem(); // un seul joueur est prêt
     await alice.waitUntil(() => alice.hotbar(4) === 'lime_concrete', { label: 'Alice prête' });
     const mark = ctx.admin.mark();
-    await ctx.admin.waitFor('chat', (e) => e.text.includes('Temps écoulé'), { since: mark, timeout: 75000, label: 'délai de 60 s écoulé' });
-    await ctx.waitPhase('RUNNING', 10000);
-    assert.equal(ctx.admin.hotbar(4), null, 'objets retirés au départ');
+    await new Promise((r) => setTimeout(r, 70000)); // plus que l'ancien délai de 60 s
+    await ctx.waitPhase('BRIEFING', 5000);
+    assert.equal(ctx.admin.texts('chat', mark).filter((t) => t.includes('Temps écoulé')).length, 0, 'plus de « temps écoulé »');
+    assert.equal(alice.hotbar(4), 'lime_concrete', 'les objets « prêt » sont toujours là');
     await ctx.cmd('stop', 300);
   },
 };
