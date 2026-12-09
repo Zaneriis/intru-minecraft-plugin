@@ -32,7 +32,7 @@ module.exports = {
       });
     }
     await ctx.gatherEveryone();
-    await a.waitUntil(() => a.marksVisible() >= 3, { label: 'croix au-dessus des 3 autres joueurs' });
+    await a.waitUntil(() => a.nameMarks() >= 3, { label: 'croix au-dessus des 3 autres joueurs' });
 
     // Frappe {target} depuis {attacker} jusqu'à ce que la barre d'action confirme « Joueur accusé : target ».
     const hit = async (attacker, target) => {
@@ -92,7 +92,7 @@ module.exports = {
     // Après le vote : plus de croix ni de boss bar ; la partie se termine et la lueur s'éteint.
     await ctx.waitNoGame(30000);
     await a.waitUntil(() => !a.seesGlowing(intrusName), { label: 'lueur retirée', timeout: 10000 });
-    await a.waitUntil(() => a.marksVisible() === 0, { label: 'croix retirées' });
+    await a.waitUntil(() => a.nameMarks() === 0, { label: 'croix retirées' });
     for (const x of ctx.everyone) {
       const added = x.all('bossbar_add', from.get(x)).length;
       const removed = x.all('bossbar_remove', from.get(x)).length;

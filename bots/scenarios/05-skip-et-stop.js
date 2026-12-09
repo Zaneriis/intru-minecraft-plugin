@@ -3,7 +3,6 @@
 const assert = require('node:assert/strict');
 
 const FADE = '';
-const textDisplays = (c) => Object.values(c.bot.entities).filter((e) => e.name === 'text_display').length;
 
 module.exports = {
   name: '/intrus skip et /intrus stop nettoient l\'écran, la barre et les indicateurs',
@@ -19,7 +18,7 @@ module.exports = {
     for (const c of ctx.everyone) {
       await c.waitUntil(() => c.hotbar(4) === 'red_concrete', { label: `objet « pas prêt » de ${c.name}` });
     }
-    await alice.waitUntil(() => textDisplays(alice) >= 3, { label: 'indicateurs visibles' });
+    await alice.waitUntil(() => alice.nameMarks() >= 3, { label: 'indicateurs visibles' });
 
     // /intrus stop en plein « prêt » : tout est retiré.
     await ctx.cmd('stop', 500);
@@ -29,7 +28,7 @@ module.exports = {
       const removed = c.all('bossbar_remove', from.get(c)).length;
       assert.equal(removed, added, `${c.name} : boss bar restée affichée (${added} ajoutées, ${removed} retirées)`);
     }
-    await alice.waitUntil(() => textDisplays(alice) === 0, { label: 'indicateurs retirés' });
+    await alice.waitUntil(() => alice.nameMarks() === 0, { label: 'indicateurs retirés' });
 
     // Un skip pendant le « prêt » lance l'épreuve tout de suite.
     await ctx.cmd('start', 300);
