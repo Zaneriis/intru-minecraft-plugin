@@ -43,7 +43,7 @@ public final class MiniGameRegistry {
     /**
      * Tire {@code rounds} épreuves sans jamais deux fois la même dans une partie. S'il y en a moins que de
      * manches, la partie compte autant de manches que d'épreuves. Les épreuves de test ne sont tirées que
-     * s'il n'existe aucune vraie épreuve.
+     * s'il n'existe aucune vraie épreuve ; elles se répètent alors pour atteindre le nombre de manches.
      */
     public List<String> draw(Random random, int rounds) {
         return draw(random, rounds, id -> true);
@@ -57,8 +57,30 @@ public final class MiniGameRegistry {
             entries.values().stream().filter(e -> !e.debugOnly() && playable.test(e.id())).forEach(e -> pool.add(e.id()));
         } else {
             entries.values().forEach(e -> pool.add(e.id()));
+            return cycle(random, pool, rounds);
         }
         Collections.shuffle(pool, random);
         return new ArrayList<>(pool.subList(0, Math.min(rounds, pool.size())));
+    }
+
+    /**
+     * Sans aucune vraie épreuve, les épreuves factices se répètent pour atteindre le nombre de manches voulu
+     * (jamais deux fois la même d'affilée quand il y en a plusieurs) : on peut tester une partie de dix manches.
+     */
+    private static List<String> cycle(Random random, List<String> pool, int rounds) {
+        List<String> plan = new ArrayList<>();
+        while (plan.size() < rounds && !pool.isEmpty()) {
+            List<String> lap = new ArrayList<>(pool);
+            Collections.shuffle(lap, random);
+            if (!plan.isEmpty() && lap.size() > 1 && lap.get(0).equals(plan.get(plan.size() - 1))) {
+                Collections.swap(lap, 0, 1);
+            }
+            for (String id : lap) {
+                if (plan.size() < rounds) {
+                    plan.add(id);
+                }
+            }
+        }
+        return plan;
     }
 }

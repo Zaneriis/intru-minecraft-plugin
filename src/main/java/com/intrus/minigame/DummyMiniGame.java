@@ -5,10 +5,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
- * Épreuve factice pour dérouler une partie complète sans vraie épreuve : dure 2 s puis classe les joueurs au
- * hasard. Sert aux commandes de debug et aux tests.
+ * Épreuve factice pour dérouler une partie complète sans vraie épreuve : annonce à tout le monde qui est
+ * l'intrus, dure 2 s puis tire le classement au sort parmi les joueurs (la partie l'affiche aussitôt). Sert aux
+ * premiers tests sur serveur, aux commandes de debug et aux scénarios de bots.
  */
 public final class DummyMiniGame implements MiniGame {
 
@@ -16,7 +18,9 @@ public final class DummyMiniGame implements MiniGame {
 
     @Override
     public void start(MiniGameContext context) {
-        context.environment().broadcast("[Épreuve factice] Elle se termine toute seule dans 2 s.");
+        String intrus = context.intrus().stream().map(context.environment()::name).collect(Collectors.joining(", "));
+        context.environment().broadcast("[Épreuve factice] L'intrus de cette manche : " + intrus
+                + ". Classement tiré au sort dans 2 s.");
         timer = context.ticker().schedule(40, () -> {
             List<UUID> order = new ArrayList<>(context.participants());
             Collections.shuffle(order);
@@ -38,7 +42,7 @@ public final class DummyMiniGame implements MiniGame {
             registry.register(new MiniGameRegistry.Entry(
                     "test-" + letter,
                     "Épreuve factice " + letter.toUpperCase(),
-                    "Rien à faire : l'épreuve factice se termine toute seule.",
+                    "Rien à faire : l'intrus est annoncé à tous et le classement est tiré au sort.",
                     true,
                     DummyMiniGame::new));
         }

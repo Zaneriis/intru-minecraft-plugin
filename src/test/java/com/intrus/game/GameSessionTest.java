@@ -2,6 +2,7 @@ package com.intrus.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.intrus.config.GameSettings;
@@ -168,8 +169,34 @@ class GameSessionTest {
     }
 
     @Test
-    void fewerGamesThanRoundsMeansFewerRounds() {
-        assertEquals(3, registry.draw(new Random(3), 10).size());
+    void mockGamesRepeatToFillTheRoundsWhenNoRealGameExists() {
+        for (long seed = 0; seed < 20; seed++) {
+            List<String> plan = registry.draw(new Random(seed), 10);
+            assertEquals(10, plan.size());
+            for (int i = 1; i < plan.size(); i++) {
+                assertNotEquals(plan.get(i - 1), plan.get(i), "jamais deux fois la même d'affilée : " + plan);
+            }
+        }
+    }
+
+    @Test
+    void realGamesStillNeverRepeatAndShrinkTheParty() {
+        MiniGameRegistry real = new MiniGameRegistry();
+        real.register(new Entry("a", "A", "r", false, DummyMiniGame::new));
+        real.register(new Entry("b", "B", "r", false, DummyMiniGame::new));
+        assertEquals(2, real.draw(new Random(3), 10).size());
+    }
+
+    @Test
+    void theMockGameAnnouncesTheIntrusToEveryone() {
+        GameSession s = session(settings(1, false), List.of("test-a"), VotePhase.NONE, 2);
+        s.start();
+        s.setIntrus(Set.of(bob));
+        s.skip();
+        s.skip();
+        s.skip();
+        assertTrue(env.broadcasts.stream().anyMatch(m -> m.contains("[Épreuve factice] L'intrus de cette manche : Bob")),
+                env.broadcasts.toString());
     }
 
     @Test
