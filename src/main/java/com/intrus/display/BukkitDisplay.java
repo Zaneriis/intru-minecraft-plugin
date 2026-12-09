@@ -219,7 +219,12 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void showScores(boolean on) {
-        pointsObjective().setDisplaySlot(on ? DisplaySlot.BELOW_NAME : null);
+        if (on) {
+            pointsObjective().setDisplaySlot(DisplaySlot.BELOW_NAME);
+        } else {
+            // Retirer l'objectif est le plus sûr pour vider l'emplacement ; scores() le recrée au besoin.
+            clearScores();
+        }
     }
 
     @Override
