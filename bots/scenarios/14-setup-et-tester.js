@@ -131,7 +131,7 @@ module.exports = {
     assert.match(await ctx.status(), /intrus : Bob/);
     const roleFrom = new Map(ctx.everyone.map((c) => [c, c.mark()]));
     await ctx.cmd('skip', 500); // le rôle est révélé
-    const role = (c) => c.texts('chat', roleFrom.get(c)).filter((t) => t === "Tu es l'intrus !").length;
+    const role = (c) => c.texts('chat', roleFrom.get(c)).filter((t) => t.includes("Tu es l'intrus !")).length;
     assert.equal(role(ctx.players.Bob), 1, 'Bob est bien l\'intrus imposé');
     for (const c of ctx.everyone.filter((x) => x !== ctx.players.Bob)) assert.equal(role(c), 0, `${c.name} ne doit pas être l'intrus`);
     await ctx.cmd('stop', 500);

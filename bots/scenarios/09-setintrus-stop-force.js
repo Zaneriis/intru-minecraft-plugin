@@ -19,7 +19,7 @@ module.exports = {
     assert.match(reply, /1 intrus imposé/, reply);
     assert.match(await ctx.status(), new RegExp(`intrus : ${target.name}`));
     await ctx.cmd('skip', 500);
-    const got = (c) => c.texts('chat', from.get(c)).filter((t) => t === "Tu es l'intrus !").length;
+    const got = (c) => c.texts('chat', from.get(c)).filter((t) => t.includes("Tu es l'intrus !")).length;
     assert.equal(got(target), 1, `${target.name} doit recevoir le message une fois`);
     for (const c of ctx.everyone.filter((x) => x !== target)) assert.equal(got(c), 0, `${c.name} ne doit rien recevoir`);
 

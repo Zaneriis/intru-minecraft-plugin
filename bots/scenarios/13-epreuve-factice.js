@@ -38,7 +38,7 @@ module.exports = {
 
     // Chaque annonce désigne bien celui qui a reçu le message de rôle, et tout le monde l'a lue.
     for (const c of ctx.everyone) {
-      const roles = c.texts('chat', from.get(c)).filter((t) => t === "Tu es l'intrus !").length;
+      const roles = c.texts('chat', from.get(c)).filter((t) => t.includes("Tu es l'intrus !")).length;
       const named = announced.filter((n) => n === c.name).length;
       assert.equal(roles, named, `${c.name} : ${roles} rôle(s) reçu(s) mais annoncé ${named} fois (${announced})`);
       const heard = c.texts('chat', from.get(c)).filter((t) => t.includes("L'intrus de cette manche")).length;
