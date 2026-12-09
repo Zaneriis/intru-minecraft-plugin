@@ -116,6 +116,44 @@ class HitVoteTest {
     }
 
     @Test
+    void theVoteEndsEarlyOnceEveryoneButTheIntrusHasVoted() {
+        open();
+        vote.hit(bob, alice);
+        ticker.advance(100);
+        assertTrue(results.isEmpty(), "Carol n'a pas encore voté");
+        vote.hit(carol, alice);
+        // Un court délai pour voir le dernier vote, puis le dépouillement : bien avant les 30 s.
+        ticker.advance(HitVote.ALL_VOTED_TICKS - 1);
+        assertTrue(results.isEmpty());
+        ticker.advance(1);
+        assertEquals(1, results.size());
+        assertEquals(Map.of(bob, alice, carol, alice), results.get(0));
+        assertEquals(0, ticker.pending());
+    }
+
+    @Test
+    void aVoteCanStillBeChangedDuringTheShortDelayAfterTheLastVote() {
+        open();
+        vote.hit(bob, alice);
+        vote.hit(carol, alice);
+        ticker.advance(HitVote.ALL_VOTED_TICKS / 2);
+        vote.hit(carol, bob);
+        ticker.advance(HitVote.ALL_VOTED_TICKS);
+        assertEquals(1, results.size());
+        assertEquals(bob, results.get(0).get(carol));
+    }
+
+    @Test
+    void theIntrusDoesNotNeedToVoteAndAVoterWhoLeftIsNotWaitedFor() {
+        open();
+        env.quit(carol);
+        vote.hit(bob, alice);
+        ticker.advance(HitVote.ALL_VOTED_TICKS);
+        assertEquals(1, results.size());
+        assertEquals(Map.of(bob, alice), results.get(0));
+    }
+
+    @Test
     void hitsOutsideTheVoteOrFromSpectatorsAreIgnored() {
         start();
         assertFalse(vote.hit(bob, alice)); // l'annonce n'a pas encore eu lieu
