@@ -93,9 +93,12 @@ public final class GameSession {
     private boolean finishing;
     /** Joueurs de la partie actuellement déconnectés (noté ici, car le serveur les liste encore pendant l'événement). */
     private final Set<UUID> absent = new LinkedHashSet<>();
-    /** Joueurs partis pendant l'épreuve en cours : classés derniers même s'ils reviennent. */
+    /**
+     * Joueurs partis depuis l'attribution des intrus de la manche : leur participation à l'épreuve qui suit est
+     * annulée (classés derniers) même s'ils reviennent. Vidé à chaque nouvelle manche.
+     */
     private final Set<UUID> droppedThisRound = new LinkedHashSet<>();
-    /** Joueurs revenus pendant l'épreuve : spectateurs jusqu'à la fin de la manche. */
+    /** Joueurs revenus après avoir quitté la manche : spectateurs jusqu'à la fin de l'épreuve. */
     private final Set<UUID> watchingRound = new LinkedHashSet<>();
 
     /** Partie sans écran ni téléportation (tests, épreuve lancée seule en debug). */
@@ -195,6 +198,7 @@ public final class GameSession {
         display.clearMarks();
         clearHighlight();
         display.black(audience(), false);
+        restoreWatchers();
         env.broadcast("La partie est arrêtée.");
         phase = Phase.ENDED;
         onEnd.run();
@@ -260,8 +264,9 @@ public final class GameSession {
     // -------------------------------------------------- déconnexions
 
     /**
-     * Un joueur de la partie se déconnecte. Il est classé dernier de l'épreuve en cours, ne peut pas être (ou rester)
-     * l'intrus tant que l'épreuve n'a pas commencé, et n'empêche pas les autres de se mettre « prêt ».
+     * Un joueur de la partie se déconnecte. Une fois les intrus attribués (début de manche), partir annule sa
+     * participation à l'épreuve qui suit, même s'il revient : il est classé dernier. S'il est intrus, il le reste
+     * (pas de remplaçant) et le vote est sauté. Il n'empêche pas les autres de se mettre « prêt ».
      */
     public void onPlayerQuit(UUID id) {
         if (phase == Phase.ENDED || !players.contains(id) || !absent.add(id)) {
@@ -270,21 +275,16 @@ public final class GameSession {
         env.broadcast(env.name(id) + " s'est déconnecté.");
         ready.remove(id);
         watchingRound.remove(id);
-        if (phase == Phase.RUNNING && participants.contains(id)) {
-            droppedThisRound.add(id);
-        }
-        if (phase == Phase.COUNCIL || phase == Phase.WHEEL || phase == Phase.BRIEFING) {
-            replaceAbsentIntrus();
-        }
+        droppedThisRound.add(id);
         if (phase == Phase.BRIEFING && readyOpen) {
-            display.ready(onlinePlayers(), ready);
+            display.ready(playingOnline(), ready);
             checkAllReady();
         }
     }
 
     /**
-     * Un joueur de la partie se reconnecte : il retrouve son score. Pendant une épreuve il regarde en spectateur
-     * jusqu'à la fin de la manche ; pendant l'attente du « prêt » il récupère son objet.
+     * Un joueur de la partie se reconnecte : il retrouve son score et regarde en spectateur jusqu'à la fin de
+     * l'épreuve de la manche (sa participation est annulée). Pendant le vote il retrouve la salle du conseil.
      */
     public void onPlayerJoin(UUID id) {
         if (phase == Phase.ENDED || !players.contains(id) || !absent.remove(id)) {
@@ -292,54 +292,25 @@ public final class GameSession {
         }
         env.send(id, "Tu es de retour dans la partie (manche " + round + "/" + plan.size() + "), tu as "
                 + scores.get(id) + " points.");
-        switch (phase) {
-            case RUNNING -> {
-                watchingRound.add(id);
-                env.setSpectatorMode(id, true);
-                teleporter.toArena(currentEntry().id(), List.of(), List.of(id));
-                env.send(id, "L'épreuve est en cours : tu regardes jusqu'à la fin de la manche.");
-            }
-            case BRIEFING -> {
-                teleporter.toArena(currentEntry().id(), List.of(id), List.of());
-                if (readyOpen) {
-                    display.ready(onlinePlayers(), ready);
-                }
-            }
-            case COUNCIL, WHEEL, VOTE -> teleporter.toCouncil(List.of(id), List.of());
-            case ENDED -> {}
-        }
-    }
-
-    /** Tous les joueurs connectés sont prêts : le décompte démarre (rien tant qu'il n'y a personne). */
-    private void checkAllReady() {
-        List<UUID> online = onlinePlayers();
-        if (!starting && !online.isEmpty() && online.stream().allMatch(ready::contains)) {
-            beginCountdown();
-        }
-    }
-
-    /**
-     * Un intrus déconnecté avant le début de l'épreuve est remplacé par un joueur connecté tiré au sort ; le
-     * remplaçant l'apprend s'il connaît déjà les rôles. Ensuite l'intrus absent le reste (pas de vote sans lui).
-     */
-    private void replaceAbsentIntrus() {
-        Set<UUID> gone = intrus.stream().filter(absent::contains).collect(Collectors.toCollection(LinkedHashSet::new));
-        if (gone.isEmpty()) {
+        if (phase == Phase.VOTE) {
+            teleporter.toCouncil(List.of(id), List.of());
             return;
         }
-        Set<UUID> kept = new LinkedHashSet<>(intrus);
-        kept.removeAll(gone);
-        List<UUID> online = onlinePlayers();
-        List<UUID> candidates = online.stream().filter(p -> !kept.contains(p)).toList();
-        int wanted = Math.min(gone.size(), candidates.size());
-        if (online.size() > 1) {
-            wanted = Math.max(0, Math.min(wanted, online.size() - 1 - kept.size()));
+        watchingRound.add(id);
+        env.setSpectatorMode(id, true);
+        if (phase == Phase.BRIEFING || phase == Phase.RUNNING) {
+            teleporter.toArena(currentEntry().id(), List.of(), List.of(id));
+        } else {
+            teleporter.toCouncil(List.of(), List.of(id));
         }
-        Set<UUID> added = IntrusDraw.draw(random, candidates, wanted);
-        kept.addAll(added);
-        intrus = kept;
-        if (roleRevealed) {
-            added.forEach(id -> env.send(id, "Tu es l'intrus !"));
+        env.send(id, "Tu as quitté la manche : tu regardes jusqu'à la fin de l'épreuve.");
+    }
+
+    /** Tous les joueurs qui jouent la manche sont prêts : le décompte démarre (rien tant qu'il n'y en a aucun). */
+    private void checkAllReady() {
+        List<UUID> online = playingOnline();
+        if (!starting && !online.isEmpty() && online.stream().allMatch(ready::contains)) {
+            beginCountdown();
         }
     }
 
@@ -349,6 +320,7 @@ public final class GameSession {
         round++;
         phase = Phase.COUNCIL;
         roleRevealed = false;
+        droppedThisRound.clear();
         drawIntrus();
         if (round == 1) {
             // Étape 2 : fondu au noir, salle du conseil, présentation, puis l'intrus apprend son rôle.
@@ -435,7 +407,7 @@ public final class GameSession {
     private void startBriefing() {
         phase = Phase.BRIEFING;
         // Étape 4 : fondu au noir, arrivée sur l'épreuve, règles.
-        transition(() -> teleporter.toArena(currentEntry().id(), onlinePlayers(), spectatorsOnline()), () -> {
+        transition(() -> teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline()), () -> {
             env.broadcast("Règles : " + currentEntry().rules());
             display.sound(audience(), Sounds.RULES);
             openReady();
@@ -444,14 +416,14 @@ public final class GameSession {
 
     /** Un joueur clique son objet « prêt » (ou le reclique pour annuler). Faux si ce n'est pas le moment. */
     public boolean toggleReady(UUID id) {
-        if (phase != Phase.BRIEFING || !readyOpen || !players.contains(id) || !onlinePlayers().contains(id)) {
+        if (phase != Phase.BRIEFING || !readyOpen || !playingOnline().contains(id)) {
             return false;
         }
         boolean nowReady = ready.add(id);
         if (!nowReady) {
             ready.remove(id);
         }
-        display.ready(onlinePlayers(), ready);
+        display.ready(playingOnline(), ready);
         display.sound(List.of(id), nowReady ? Sounds.READY_ON : Sounds.READY_OFF);
         if (starting && !nowReady) {
             starting = false;
@@ -469,14 +441,14 @@ public final class GameSession {
         readyOpen = true;
         starting = false;
         env.broadcast("Clique sur l'objet de ta barre pour passer « Prêt ». L'épreuve démarre quand tout le monde l'est.");
-        display.ready(onlinePlayers(), ready);
+        display.ready(playingOnline(), ready);
         later(READY_TIMEOUT_TICKS, this::readyTimedOut);
     }
 
     private void readyTimedOut() {
         env.broadcast("Temps écoulé : l'épreuve démarre quand même.");
-        ready.addAll(onlinePlayers());
-        display.ready(onlinePlayers(), ready);
+        ready.addAll(playingOnline());
+        display.ready(playingOnline(), ready);
         beginCountdown();
     }
 
@@ -503,10 +475,7 @@ public final class GameSession {
         starting = false;
         display.clearReady();
         display.clearCountdown();
-        replaceAbsentIntrus();
-        droppedThisRound.clear();
-        watchingRound.clear();
-        participants = onlinePlayers();
+        participants = playingOnline();
         if (participants.size() < minPlayers) {
             env.broadcast("Il ne reste pas assez de joueurs connectés : la partie s'arrête.");
             end();
@@ -530,9 +499,8 @@ public final class GameSession {
         }
         runToken++;
         stopCurrentGame();
-        // Ceux qui sont revenus en cours d'épreuve rejouent à partir de la manche suivante.
-        watchingRound.forEach(id -> env.setSpectatorMode(id, false));
-        watchingRound.clear();
+        // Ceux qui sont revenus en cours de manche rejouent à partir de la manche suivante.
+        restoreWatchers();
 
         // Seuls les participants comptent, une seule fois ; ceux qui manquent au classement sont derniers.
         // Les joueurs partis pendant la manche, ou absents depuis son début, sont encore plus bas : dernier groupe.
@@ -560,7 +528,6 @@ public final class GameSession {
         if (!absentees.isEmpty()) {
             clean.add(List.copyOf(absentees));
         }
-        droppedThisRound.clear();
 
         Map<UUID, Integer> ranks = Placement.ranks(clean);
         Map<UUID, Integer> points = Placement.pointsFor(clean, settings.placementStep());
@@ -632,8 +599,14 @@ public final class GameSession {
         }
     }
 
+    private void restoreWatchers() {
+        watchingRound.forEach(id -> env.setSpectatorMode(id, false));
+        watchingRound.clear();
+    }
+
     private void end() {
         cancelPending();
+        restoreWatchers();
         finishing = false;
         readyOpen = false;
         clearHighlight();
@@ -657,6 +630,11 @@ public final class GameSession {
     private MiniGameRegistry.Entry currentEntry() {
         String id = plan.get(round - 1);
         return registry.get(id).orElseThrow(() -> new IllegalStateException("épreuve inconnue : " + id));
+    }
+
+    /** Les joueurs connectés qui jouent l'épreuve de la manche (ni partis depuis l'attribution des intrus, ni revenus). */
+    private List<UUID> playingOnline() {
+        return onlinePlayers().stream().filter(id -> !droppedThisRound.contains(id)).toList();
     }
 
     private List<UUID> onlinePlayers() {
@@ -718,6 +696,13 @@ public final class GameSession {
     /** Tous les joueurs connectés, spectateurs compris : le décor commun est pour tout le monde. */
     private Collection<UUID> audience() {
         return env.onlinePlayers().stream().filter(id -> !absent.contains(id)).toList();
+    }
+
+    /** Spectateurs de la partie et joueurs revenus qui regardent l'épreuve. */
+    private List<UUID> watchersOnline() {
+        List<UUID> all = new ArrayList<>(spectatorsOnline());
+        watchingRound.stream().filter(id -> !absent.contains(id)).forEach(all::add);
+        return all;
     }
 
     private List<UUID> spectatorsOnline() {

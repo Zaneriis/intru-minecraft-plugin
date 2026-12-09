@@ -114,16 +114,34 @@ class GameSessionDisconnectTest {
     }
 
     @Test
-    void anIntrusWhoLeavesBeforeTheGameIsReplacedByAnOnlinePlayer() {
+    void anIntrusWhoLeavesAfterTheDrawIsNotReplaced() {
         GameSession s = session(VotePhase.NONE);
         s.start();
         s.setIntrus(Set.of(bob));
         s.skip();
         quit(s, bob);
-        assertEquals(1, s.intrus().size());
-        UUID replacement = s.intrus().iterator().next();
-        assertTrue(replacement.equals(alice) || replacement.equals(carol));
-        assertEquals(List.of("Tu es l'intrus !"), env.privates.get(replacement));
+        assertEquals(Set.of(bob), s.intrus());
+        assertFalse(env.privates.containsKey(alice));
+        assertFalse(env.privates.containsKey(carol));
+    }
+
+    @Test
+    void aPlayerWhoLeavesAndComesBackBeforeTheGameStaysOutOfThatGame() {
+        GameSession s = session(VotePhase.NONE);
+        s.start();
+        s.skip();
+        quit(s, bob);
+        env.online.add(bob);
+        s.onPlayerJoin(bob);
+        assertTrue(env.spectatorMode.contains(bob));
+        s.skip();
+        s.skip();
+        assertEquals(Phase.RUNNING, s.phase());
+        assertEquals(List.of(alice, carol), contexts.get(0).participants().stream().sorted(
+                java.util.Comparator.comparing(env::name)).toList());
+        contexts.get(0).finish(List.of(List.of(bob), List.of(alice), List.of(carol)));
+        assertEquals(110, s.scores().get(bob));
+        assertFalse(env.spectatorMode.contains(bob));
     }
 
     @Test
@@ -161,7 +179,7 @@ class GameSessionDisconnectTest {
     }
 
     @Test
-    void aReturningPlayerWaitingInTheBriefingIsOfferedTheReadyItemAgain() {
+    void aPlayerWhoCameBackDuringTheBriefingCannotGetReadyAgain() {
         GameSession s = session(VotePhase.NONE);
         s.start();
         s.skip();
@@ -170,8 +188,9 @@ class GameSessionDisconnectTest {
         quit(s, bob);
         env.online.add(bob);
         s.onPlayerJoin(bob);
-        // Il a quitté : plus prêt, il doit recliquer.
-        assertTrue(s.toggleReady(bob));
+        // Il a quitté : sa participation à l'épreuve est annulée, il regarde et ne peut plus se mettre prêt.
+        assertFalse(s.toggleReady(bob));
+        assertTrue(env.spectatorMode.contains(bob));
         assertEquals(Phase.BRIEFING, s.phase());
     }
 }

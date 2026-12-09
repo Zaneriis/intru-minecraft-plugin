@@ -1,10 +1,11 @@
 'use strict';
-// PR 6 : un intrus qui se déconnecte avant le début de l'épreuve est remplacé par un joueur connecté.
+// PR 6 : un intrus qui se déconnecte après l'attribution reste intrus (pas de remplaçant) : l'épreuve l'annonce
+// déconnecté et le vote est sauté, sans pénalité.
 const assert = require('node:assert/strict');
 const { Client } = require('../lib/client');
 
 module.exports = {
-  name: 'Un intrus qui part avant l\'épreuve est remplacé par un joueur connecté',
+  name: 'Un intrus qui part après l\'attribution n\'est pas remplacé : pas de vote',
   timeout: 90000,
   async run(ctx) {
     await ctx.cmd('start', 300);
@@ -20,16 +21,15 @@ module.exports = {
     await ctx.admin.waitFor('chat', (e) => e.text.includes("Bob s'est déconnecté"), { since: mark, label: 'départ de Bob' });
     await ctx.cmd('skip', 400); // arrivée sur l'épreuve
     await ctx.waitPhase('BRIEFING', 10000);
-    await ctx.cmd('skip', 400); // l'épreuve démarre : l'intrus est annoncé
-    const announced = await ctx.admin.waitFor('chat', (e) => e.text.includes("L'intrus de cette manche"), { since: mark, label: "annonce de l'intrus" });
-    assert.ok(!announced.text.includes('Bob'), `Bob est parti, un autre est intrus : ${announced.text}`);
-    const named = /: (.+?)\./.exec(announced.text)[1];
-    const chosen = others.find((c) => c.name === named);
-    assert.ok(chosen, `le nouvel intrus est un bot connecté : ${named}`);
-    assert.ok(chosen.texts('chat', marks.get(chosen)).includes("Tu es l'intrus !"), 'le remplaçant est prévenu en privé');
-    await ctx.waitPhase('VOTE', 15000);
-    await ctx.cmd('skip', 400);
-    await ctx.waitNoGame(15000);
+    await ctx.cmd('skip', 400); // l'épreuve démarre
+    await ctx.admin.waitFor('chat', (e) => e.text.includes("L'intrus de cette manche : (déconnecté)"), { since: mark, label: 'intrus annoncé déconnecté' });
+    await ctx.admin.waitFor('chat', (e) => e.text.includes("L'intrus est déconnecté : pas de vote"), { since: mark, timeout: 20000, label: 'vote sauté' });
+    await ctx.admin.waitFor('chat', (e) => e.text.includes("L'intrus était : Bob"), { since: mark, label: 'révélation' });
+    for (const c of others) {
+      assert.ok(!c.texts('chat', marks.get(c)).includes("Tu es l'intrus !"), `${c.name} n'est pas devenu intrus`);
+      assert.ok(!c.texts('chat', marks.get(c)).some((t) => t.includes('perd') && t.includes('abstention')), 'aucune pénalité');
+    }
+    await ctx.waitNoGame(20000);
 
     const back = await Client.connect('Bob', ctx.opts);
     ctx.players.Bob = back;
