@@ -1,5 +1,6 @@
 package com.intrus.game;
 
+import com.intrus.display.MessageKind;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -45,6 +46,30 @@ final class FakeEnvironment implements GameEnvironment {
     @Override
     public void broadcast(String message) {
         broadcasts.add(message);
+    }
+
+    /** Type de message choisi pour chaque diffusion, dans l'ordre ({@code "TYPE|texte"}). */
+    final List<String> kinded = new ArrayList<>();
+
+    @Override
+    public void broadcast(MessageKind kind, String message) {
+        kinded.add(kind + "|" + message);
+        broadcast(message);
+    }
+
+    @Override
+    public void send(UUID player, MessageKind kind, String message) {
+        kinded.add(kind + "|" + message);
+        send(player, message);
+    }
+
+    /** Le type du premier message qui commence par {@code fragment}, ou {@code null}. */
+    MessageKind kindOf(String fragment) {
+        return kinded.stream()
+                .filter(m -> m.substring(m.indexOf('|') + 1).startsWith(fragment))
+                .findFirst()
+                .map(m -> MessageKind.valueOf(m.substring(0, m.indexOf('|'))))
+                .orElse(null);
     }
 
     final Set<UUID> spectatorMode = new LinkedHashSet<>();

@@ -27,7 +27,7 @@ public interface VotePhase {
 
     /** Pas de vote : personne ne vote, personne n'est pénalisé. Sert aux tests de la boucle de jeu. */
     VotePhase NONE = (voters, intrus, environment, ticker, done) -> {
-        environment.broadcast("[Vote] Pas encore disponible : aucun point n'est transféré.");
+        environment.broadcast(com.intrus.display.MessageKind.VOTE, "[Vote] Pas encore disponible : aucun point n'est transféré.");
         done.accept(Map.of(), Set.of());
     };
 }

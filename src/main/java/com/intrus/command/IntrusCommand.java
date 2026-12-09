@@ -1,5 +1,7 @@
 package com.intrus.command;
 
+import com.intrus.display.MessageKind;
+import com.intrus.display.Style;
 import com.intrus.arena.ArenaDefinitions;
 import com.intrus.arena.Arenas;
 import com.intrus.arena.Spot;
@@ -275,7 +277,10 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
     }
 
     private static void reply(CommandSender sender, String message, TextColor color) {
-        sender.sendMessage(Component.text(message, color));
+        MessageKind kind = color == NamedTextColor.RED
+                ? MessageKind.ERROR
+                : color == NamedTextColor.GREEN ? MessageKind.SUCCESS : MessageKind.INFO;
+        sender.sendMessage(Style.chat(kind, message));
     }
 
     @Override

@@ -71,8 +71,15 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void title(Collection<UUID> to, String title, String subtitle) {
+        title(to, MessageKind.INFO, title, subtitle);
+    }
+
+    @Override
+    public void title(Collection<UUID> to, MessageKind kind, String title, String subtitle) {
         Title t = Title.title(
-                Component.text(title), Component.text(subtitle), Title.Times.times(ticks(5), ticks(50), ticks(10)));
+                Style.title(kind, title),
+                Style.subtitle(kind, title, subtitle),
+                Title.Times.times(ticks(5), ticks(50), ticks(10)));
         each(to, p -> p.showTitle(t));
     }
 
@@ -112,8 +119,14 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void countdown(Collection<UUID> to, String label, long ticks) {
+        countdown(to, MessageKind.COUNTDOWN, label, ticks);
+    }
+
+    @Override
+    public void countdown(Collection<UUID> to, MessageKind kind, String label, long ticks) {
         clearCountdown();
-        bar = BossBar.bossBar(Component.text(label), 1f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
+        bar = BossBar.bossBar(
+                Style.render(Style.titleColor(kind), label), 1f, Style.bossColor(kind), BossBar.Overlay.PROGRESS);
         each(to, p -> {
             p.showBossBar(bar);
             barViewers.add(p.getUniqueId());
@@ -125,7 +138,8 @@ public final class BukkitDisplay implements GameDisplay {
             elapsed[0] += 2;
             long left = Math.max(0, total - elapsed[0]);
             current.progress(left / (float) total);
-            current.name(Component.text(label + " : " + (left + 19) / 20 + " s"));
+            current.name(Style.render(Style.titleColor(kind), label)
+                    .append(Component.text(" : " + (left + 19) / 20 + " s", NamedTextColor.WHITE)));
             if (left == 0 && barTask != null) {
                 barTask.cancel();
             }
@@ -184,7 +198,12 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void actionBar(Collection<UUID> to, String message) {
-        Component text = Component.text(message);
+        actionBar(to, MessageKind.INFO, message);
+    }
+
+    @Override
+    public void actionBar(Collection<UUID> to, MessageKind kind, String message) {
+        Component text = Style.render(Style.titleColor(kind), message);
         each(to, p -> p.sendActionBar(text));
     }
 

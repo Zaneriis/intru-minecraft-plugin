@@ -1,6 +1,7 @@
 package com.intrus.vote;
 
 import com.intrus.display.GameDisplay;
+import com.intrus.display.MessageKind;
 import com.intrus.display.Sounds;
 import com.intrus.game.GameEnvironment;
 import com.intrus.game.Ticker;
@@ -74,9 +75,9 @@ public final class HitVote implements VotePhase {
         }
         open = true;
         long ticks = voteSeconds.getAsInt() * 20L;
-        env.broadcast("Qui est l'intrus ? Frappe le joueur que tu accuses (" + voteSeconds.getAsInt() + " s).");
+        env.broadcast(MessageKind.VOTE, "Qui est l'intrus ? Frappe le joueur que tu accuses (" + voteSeconds.getAsInt() + " s).");
         display.sound(env.onlinePlayers(), Sounds.VOTE_CALL);
-        display.countdown(env.onlinePlayers(), "Vote", ticks);
+        display.countdown(env.onlinePlayers(), MessageKind.VOTE, "Vote", ticks);
         display.marks(voters, Set.of());
         refresh(mine);
         pending = ticker.schedule(ticks, () -> close(mine));
@@ -90,7 +91,7 @@ public final class HitVote implements VotePhase {
         for (UUID voter : voters) {
             UUID target = votes.get(voter);
             String text = target == null ? "Frappe le joueur que tu accuses" : "Joueur accusé : " + env.name(target);
-            display.actionBar(List.of(voter), text);
+            display.actionBar(List.of(voter), MessageKind.VOTE, text);
         }
         refreshTask = ticker.schedule(REFRESH_TICKS, () -> refresh(mine));
     }
@@ -111,7 +112,7 @@ public final class HitVote implements VotePhase {
         if (voters.contains(victim) && !attacker.equals(victim)) {
             votes.put(attacker, victim);
             display.sound(List.of(attacker), Sounds.VOTE_CAST);
-            display.actionBar(List.of(attacker), "Joueur accusé : " + env.name(victim));
+            display.actionBar(List.of(attacker), MessageKind.VOTE, "Joueur accusé : " + env.name(victim));
             display.marks(voters, votes.keySet());
         }
         return true;
@@ -154,7 +155,7 @@ public final class HitVote implements VotePhase {
             refreshTask = null;
         }
         if (wasOpen) {
-            display.actionBar(voters, "");
+            display.actionBar(voters, MessageKind.VOTE, "");
             display.clearMarks();
             display.clearCountdown();
         }

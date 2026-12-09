@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.intrus.display.MessageKind;
+import com.intrus.display.Style;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -112,20 +114,35 @@ public final class BukkitEnvironment implements GameEnvironment {
     @Override
     public String name(UUID player) {
         OfflinePlayer p = Bukkit.getOfflinePlayer(player);
-        return p.getName() != null ? p.getName() : player.toString();
+        return Style.name(p.getName() != null ? p.getName() : player.toString());
+    }
+
+    @Override
+    public String gameName(String displayName) {
+        return Style.game(displayName);
     }
 
     @Override
     public void send(UUID player, String message) {
+        send(player, MessageKind.INFO, message);
+    }
+
+    @Override
+    public void send(UUID player, MessageKind kind, String message) {
         Player p = Bukkit.getPlayer(player);
         if (p != null) {
-            p.sendMessage(Component.text(message));
+            p.sendMessage(Style.chat(kind, message));
         }
     }
 
     @Override
     public void broadcast(String message) {
-        Component text = Component.text(message);
+        broadcast(MessageKind.INFO, message);
+    }
+
+    @Override
+    public void broadcast(MessageKind kind, String message) {
+        Component text = Style.chat(kind, message);
         Bukkit.getOnlinePlayers().forEach(p -> p.sendMessage(text));
         Bukkit.getConsoleSender().sendMessage(text);
     }

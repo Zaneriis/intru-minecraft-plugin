@@ -2,6 +2,7 @@ package com.intrus.game;
 
 import com.intrus.config.GameSettings;
 import com.intrus.display.GameDisplay;
+import com.intrus.display.MessageKind;
 import com.intrus.display.Sounds;
 import com.intrus.display.WheelAnimation;
 import com.intrus.draw.IntrusDraw;
@@ -199,7 +200,7 @@ public final class GameSession {
         clearHighlight();
         display.black(audience(), false);
         restoreWatchers();
-        env.broadcast("La partie est arrêtée.");
+        env.broadcast(MessageKind.ALERT, "La partie est arrêtée.");
         phase = Phase.ENDED;
         onEnd.run();
     }
@@ -254,7 +255,7 @@ public final class GameSession {
             intrus = valid;
             if (roleRevealed) {
                 // Le rôle a déjà été annoncé : seuls les nouveaux intrus l'apprennent (sans titre, la roue est à l'écran).
-                valid.stream().filter(id -> !before.contains(id)).forEach(id -> env.send(id, "Tu es l'intrus !"));
+                valid.stream().filter(id -> !before.contains(id)).forEach(id -> env.send(id, MessageKind.ROLE, "Tu es l'intrus !"));
             }
         } else {
             forcedIntrus = valid;
@@ -272,7 +273,7 @@ public final class GameSession {
         if (phase == Phase.ENDED || !players.contains(id) || !absent.add(id)) {
             return;
         }
-        env.broadcast(env.name(id) + " s'est déconnecté.");
+        env.broadcast(MessageKind.ALERT, env.name(id) + " s'est déconnecté.");
         ready.remove(id);
         watchingRound.remove(id);
         droppedThisRound.add(id);
@@ -290,7 +291,7 @@ public final class GameSession {
         if (phase == Phase.ENDED || !players.contains(id) || !absent.remove(id)) {
             return;
         }
-        env.send(id, "Tu es de retour dans la partie (manche " + round + "/" + plan.size() + "), tu as "
+        env.send(id, MessageKind.SUCCESS, "Tu es de retour dans la partie (manche " + round + "/" + plan.size() + "), tu as "
                 + scores.get(id) + " points.");
         if (phase == Phase.VOTE) {
             teleporter.toCouncil(List.of(id), List.of());
@@ -315,7 +316,7 @@ public final class GameSession {
         } else {
             teleporter.toCouncil(List.of(), List.of(id));
         }
-        env.send(id, "Tu as quitté la manche : tu regardes jusqu'à la fin de l'épreuve.");
+        env.send(id, MessageKind.ALERT, "Tu as quitté la manche : tu regardes jusqu'à la fin de l'épreuve.");
     }
 
     /** Tous les joueurs qui jouent la manche sont prêts : le décompte démarre (rien tant qu'il n'y en a aucun). */
@@ -372,14 +373,14 @@ public final class GameSession {
 
     /** Seuls les intrus le savent : un message privé, sans rien montrer aux autres. */
     private void announceIntrus() {
-        intrus.forEach(id -> env.send(id, "Tu es l'intrus !"));
+        intrus.forEach(id -> env.send(id, MessageKind.ROLE, "Tu es l'intrus !"));
     }
 
     /** Titre et son réservés aux intrus ; les autres joueurs ne voient et n'entendent rien. */
     private void revealToIntrus() {
         roleRevealed = true;
         announceIntrus();
-        display.title(intrus, "Tu es l'intrus", "Sois discret");
+        display.title(intrus, MessageKind.ROLE, "Tu es l'intrus", "Sois discret");
         display.sound(intrus, Sounds.ROLE);
     }
 
@@ -396,7 +397,7 @@ public final class GameSession {
     private void startWheel() {
         phase = Phase.WHEEL;
         MiniGameRegistry.Entry entry = currentEntry();
-        env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « " + entry.displayName() + " ».");
+        env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « " + env.gameName(entry.displayName()) + " ».");
 
         List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(), entry.id(), random);
         playWheel(frames, 0);
@@ -420,7 +421,7 @@ public final class GameSession {
         phase = Phase.BRIEFING;
         // Étape 4 : fondu au noir, arrivée sur l'épreuve, règles.
         transition(() -> teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline()), () -> {
-            env.broadcast("Règles : " + currentEntry().rules());
+            env.broadcast(MessageKind.RULES, "Règles : " + currentEntry().rules());
             display.sound(audience(), Sounds.RULES);
             openReady();
         });
@@ -440,7 +441,7 @@ public final class GameSession {
         if (starting && !nowReady) {
             starting = false;
             display.clearCountdown();
-            env.broadcast(env.name(id) + " n'est plus prêt : le départ est annulé.");
+            env.broadcast(MessageKind.ALERT, env.name(id) + " n'est plus prêt : le départ est annulé.");
             later(READY_TIMEOUT_TICKS, this::readyTimedOut);
         } else {
             checkAllReady();
@@ -458,7 +459,7 @@ public final class GameSession {
     }
 
     private void readyTimedOut() {
-        env.broadcast("Temps écoulé : l'épreuve démarre quand même.");
+        env.broadcast(MessageKind.ALERT, "Temps écoulé : l'épreuve démarre quand même.");
         ready.addAll(playingOnline());
         display.ready(playingOnline(), ready);
         beginCountdown();
@@ -467,7 +468,7 @@ public final class GameSession {
     /** Étape 4 : tout le monde est prêt, décompte 3, 2, 1 puis l'épreuve. */
     private void beginCountdown() {
         starting = true;
-        display.countdown(audience(), "L'épreuve démarre", COUNTDOWN_TICKS);
+        display.countdown(audience(), MessageKind.COUNTDOWN, "L'épreuve démarre", COUNTDOWN_TICKS);
         display.sound(audience(), Sounds.COUNTDOWN);
         countdownStep(3);
     }
@@ -477,7 +478,7 @@ public final class GameSession {
             startRunning();
             return;
         }
-        display.title(audience(), String.valueOf(n), "");
+        display.title(audience(), MessageKind.COUNTDOWN, String.valueOf(n), "");
         later(COUNTDOWN_TICKS / 3, () -> countdownStep(n - 1));
     }
 
@@ -489,7 +490,7 @@ public final class GameSession {
         display.clearCountdown();
         participants = playingOnline();
         if (participants.size() < minPlayers) {
-            env.broadcast("Il ne reste pas assez de joueurs connectés : la partie s'arrête.");
+            env.broadcast(MessageKind.ALERT, "Il ne reste pas assez de joueurs connectés : la partie s'arrête.");
             end();
             return;
         }
@@ -499,7 +500,7 @@ public final class GameSession {
         try {
             currentGame.start(new Context(token));
         } catch (RuntimeException e) {
-            env.broadcast("Erreur dans l'épreuve « " + currentEntry().displayName() + " » : " + e);
+            env.broadcast(MessageKind.ERROR, "Erreur dans l'épreuve « " + env.gameName(currentEntry().displayName()) + " » : " + e);
             stopCurrentGame();
             finishRunning(token, List.of(participants));
         }
@@ -543,10 +544,11 @@ public final class GameSession {
         Map<UUID, Integer> points = Placement.pointsFor(clean, settings.placementStep());
         scores.addAll(points);
 
-        env.broadcast("Classement de l'épreuve « " + currentEntry().displayName() + " » :");
+        env.broadcast(MessageKind.RESULT, "Classement de l'épreuve « " + env.gameName(currentEntry().displayName()) + " » :");
         ranks.entrySet().stream()
                 .sorted(Map.Entry.comparingByValue())
                 .forEach(e -> env.broadcast(
+                        MessageKind.rank(e.getValue()),
                         e.getValue() + ". " + env.name(e.getKey()) + " : +" + points.get(e.getKey()) + " points"
                                 + (absentees.contains(e.getKey()) ? " (absent)" : "")));
         // Étape 6 : fondu au noir et retour dans la salle du conseil, puis le vote.
@@ -567,7 +569,7 @@ public final class GameSession {
         phase = Phase.VOTE;
         int token = ++voteToken;
         if (intrus.stream().noneMatch(id -> participants.contains(id) && !absent.contains(id))) {
-            env.broadcast("L'intrus ne joue pas cette manche : pas de vote.");
+            env.broadcast(MessageKind.VOTE, "L'intrus ne joue pas cette manche : pas de vote.");
             resolveVote(token, Map.of(), Set.of());
             return;
         }
@@ -580,8 +582,8 @@ public final class GameSession {
             return;
         }
         voteToken++;
-        env.broadcast("L'intrus était : " + names(intrus));
-        display.title(audience(), "", "L'intrus était : " + names(intrus));
+        env.broadcast(MessageKind.ROLE, "L'intrus était : " + names(intrus));
+        display.title(audience(), MessageKind.ROLE, "", "L'intrus était : " + names(intrus));
         display.sound(audience(), Sounds.REVEAL);
         highlighted = intrus.stream().filter(id -> !absent.contains(id)).collect(Collectors.toUnmodifiableSet());
         display.highlight(highlighted, true);
@@ -593,9 +595,9 @@ public final class GameSession {
         for (VoteResolver.Transfer<UUID> t : transfers) {
             switch (t.reason()) {
                 case GOOD_VOTE -> env.broadcast(
-                        env.name(t.from()) + " donne " + t.amount() + " points à " + env.name(t.to()));
-                case BAD_VOTE -> env.broadcast(env.name(t.from()) + " perd " + t.amount() + " points (mauvais vote)");
-                case ABSTENTION -> env.broadcast(env.name(t.from()) + " perd " + t.amount() + " points (pas de vote)");
+                        MessageKind.POINTS, env.name(t.from()) + " donne " + t.amount() + " points à " + env.name(t.to()));
+                case BAD_VOTE -> env.broadcast(MessageKind.LOSS, env.name(t.from()) + " perd " + t.amount() + " points (mauvais vote)");
+                case ABSTENTION -> env.broadcast(MessageKind.LOSS, env.name(t.from()) + " perd " + t.amount() + " points (pas de vote)");
             }
         }
         broadcastStandings("Classement général :");
@@ -632,8 +634,8 @@ public final class GameSession {
         if (!ranked.isEmpty()) {
             int top = scores.get(ranked.get(0));
             String winners = names(ranked.stream().filter(id -> scores.get(id) == top).toList());
-            env.broadcast("Vainqueur : " + winners);
-            display.title(audience(), "Vainqueur", winners);
+            env.broadcast(MessageKind.RESULT, "Vainqueur : " + winners);
+            display.title(audience(), MessageKind.RESULT, "Vainqueur", winners);
             display.sound(audience(), Sounds.VICTORY);
         }
         onEnd.run();
@@ -664,7 +666,7 @@ public final class GameSession {
     }
 
     private void broadcastStandings(String title) {
-        env.broadcast(title);
+        env.broadcast(MessageKind.RESULT, title);
         int place = 0;
         Integer previous = null;
         int shown = 0;
@@ -675,7 +677,7 @@ public final class GameSession {
                 place = shown;
             }
             previous = score;
-            env.broadcast(place + ". " + env.name(id) + " : " + score + " points");
+            env.broadcast(MessageKind.rank(place), place + ". " + env.name(id) + " : " + score + " points");
         }
     }
 
