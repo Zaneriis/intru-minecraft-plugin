@@ -116,18 +116,19 @@ class HitVoteTest {
     }
 
     @Test
-    void theVoteEndsEarlyOnceEveryoneButTheIntrusHasVoted() {
+    void theVoteEndsEarlyOnceEveryoneIncludingTheIntrusHasVoted() {
         open();
         vote.hit(bob, alice);
-        ticker.advance(100);
-        assertTrue(results.isEmpty(), "Carol n'a pas encore voté");
         vote.hit(carol, alice);
+        ticker.advance(HitVote.ALL_VOTED_TICKS + 100);
+        assertTrue(results.isEmpty(), "l'intrus n'a pas encore voté : le chrono continue");
+        vote.hit(alice, bob);
         // Un court délai pour voir le dernier vote, puis le dépouillement : bien avant les 30 s.
         ticker.advance(HitVote.ALL_VOTED_TICKS - 1);
         assertTrue(results.isEmpty());
         ticker.advance(1);
         assertEquals(1, results.size());
-        assertEquals(Map.of(bob, alice, carol, alice), results.get(0));
+        assertEquals(Map.of(bob, alice, carol, alice, alice, bob), results.get(0));
         assertEquals(0, ticker.pending());
     }
 
@@ -136,6 +137,7 @@ class HitVoteTest {
         open();
         vote.hit(bob, alice);
         vote.hit(carol, alice);
+        vote.hit(alice, bob);
         ticker.advance(HitVote.ALL_VOTED_TICKS / 2);
         vote.hit(carol, bob);
         ticker.advance(HitVote.ALL_VOTED_TICKS);
@@ -144,13 +146,16 @@ class HitVoteTest {
     }
 
     @Test
-    void theIntrusDoesNotNeedToVoteAndAVoterWhoLeftIsNotWaitedFor() {
+    void aVoterWhoLeftIsNotWaitedForButTheIntrusIs() {
         open();
         env.quit(carol);
         vote.hit(bob, alice);
         ticker.advance(HitVote.ALL_VOTED_TICKS);
+        assertTrue(results.isEmpty(), "l'intrus n'a pas voté");
+        vote.hit(alice, bob);
+        ticker.advance(HitVote.ALL_VOTED_TICKS);
         assertEquals(1, results.size());
-        assertEquals(Map.of(bob, alice), results.get(0));
+        assertEquals(Map.of(bob, alice, alice, bob), results.get(0));
     }
 
     @Test

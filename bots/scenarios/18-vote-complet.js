@@ -1,11 +1,11 @@
 'use strict';
-// Retouches du vote (retours de Léo) : quand tous les joueurs, sauf l'intrus, ont voté, le vote se termine tout de
+// Retouches du vote (retours de Léo) : quand tous les joueurs, l'intrus compris, ont voté, le vote se termine tout de
 // suite (1 s plus tard) au lieu d'attendre les 15 s du chrono. (Le pseudo qui reste visible sous la croix ou le check est
 // un rendu : il se juge à l'œil.)
 const assert = require('node:assert/strict');
 
 module.exports = {
-  name: 'Vote : il se termine dès que tout le monde (sauf l\'intrus) a voté',
+  name: 'Vote : il se termine dès que tout le monde, l\'intrus compris, a voté',
   timeout: 90000,
   async run(ctx) {
     const from = new Map(ctx.everyone.map((c) => [c, c.mark()]));
@@ -37,12 +37,16 @@ module.exports = {
       }
     };
 
-    // Tous les innocents votent (l'intrus, lui, ne vote pas) : le dépouillement suit dans la seconde.
+    // Les innocents votent : tant que l'intrus n'a pas voté, le chrono continue (la fin anticipée ne doit pas le trahir).
     const [a, b, c] = voters;
     await hit(a, intrus);
     await hit(b, intrus);
-    const last = Date.now();
     await hit(c, intrus);
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.equal(a.find('subtitle', (e) => e.text.startsWith("L'intrus était"), from.get(a)), undefined, "le vote ne doit pas se terminer avant que l'intrus ait voté");
+    // L'intrus vote à son tour : le dépouillement suit dans la seconde.
+    const last = Date.now();
+    await hit(intrus, a);
     await a.waitFor('subtitle', (e) => e.text === `L'intrus était : ${intrusName}`, { since: from.get(a), timeout: 8000, label: 'révélation rapide' });
     const waited = Date.now() - last;
     assert.ok(waited < 6000, `le vote doit se terminer vite après le dernier vote (attendu ~1 s, mesuré ${waited} ms ; le chrono complet est de 15 s)`);

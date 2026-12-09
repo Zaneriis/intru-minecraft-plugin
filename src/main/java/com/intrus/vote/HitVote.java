@@ -127,15 +127,15 @@ public final class HitVote implements VotePhase {
     }
 
     /**
-     * Tous les votants connectés ont voté : inutile d'attendre la fin du chrono. L'intrus n'est pas attendu (son
-     * vote est sans effet) ; un joueur qui a changé son vote reste pris en compte jusqu'à la fermeture.
+     * Tous les votants connectés ont voté, l'intrus compris (son vote est sans effet, mais l'attendre évite de
+     * révéler son rôle par la fin anticipée du chrono) : inutile d'attendre la fin du chrono. Un joueur qui a changé son vote reste pris en compte jusqu'à la fermeture.
      */
     private void closeEarlyIfEveryoneVoted() {
         if (closing) {
             return;
         }
         List<UUID> online = env.onlinePlayers();
-        List<UUID> expected = voters.stream().filter(online::contains).filter(v -> !intrus.contains(v)).toList();
+        List<UUID> expected = voters.stream().filter(online::contains).toList();
         if (expected.isEmpty() || !expected.stream().allMatch(votes::containsKey)) {
             return;
         }
