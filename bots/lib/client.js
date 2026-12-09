@@ -121,13 +121,15 @@ class Client {
           // Appartenance aux équipes, pour savoir qui porte une croix ou un check devant son pseudo.
           const name = data.team;
           const mode = data.mode;
-          if (mode === 0) this.teamMembers.set(name, new Set(data.players ?? []));
-          else if (mode === 1) this.teamMembers.delete(name);
-          else if (mode === 3) {
+          // Le mode est un nombre ou un nom selon la version du protocole : création, retrait, ajout, départ de joueurs.
+          const players = data.players ?? [];
+          if (mode === 0 || mode === 'add') this.teamMembers.set(name, new Set(players));
+          else if (mode === 1 || mode === 'remove') this.teamMembers.delete(name);
+          else if (mode === 3 || mode === 'join') {
             const set = this.teamMembers.get(name) ?? new Set();
-            (data.players ?? []).forEach((p) => set.add(p));
+            players.forEach((p) => set.add(p));
             this.teamMembers.set(name, set);
-          } else if (mode === 4) (data.players ?? []).forEach((p) => this.teamMembers.get(name)?.delete(p));
+          } else if (mode === 4 || mode === 'leave') players.forEach((p) => this.teamMembers.get(name)?.delete(p));
           break;
         }
         case 'scoreboard_display_objective':
