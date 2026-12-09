@@ -1,6 +1,7 @@
 package com.intrus.minigame.bonbloc;
 
 import com.intrus.display.GameDisplay;
+import com.intrus.display.MessageKind;
 import com.intrus.display.Sounds;
 import com.intrus.game.GameEnvironment;
 import com.intrus.game.Ticker;
@@ -65,7 +66,7 @@ public final class BonBlocGame implements MiniGame {
         alive.addAll(context.participants());
         solo = context.participants().size() == 1;
         if (!context.intrus().isEmpty()) {
-            display.actionBar(context.intrus(), "Ton pouvoir : tu reçois l'annonce 0,5 s avant les autres");
+            display.actionBar(context.intrus(), MessageKind.ROLE, "Ton pouvoir : tu reçois l'annonce 0,5 s avant les autres");
         }
         nextRound();
     }
@@ -96,7 +97,7 @@ public final class BonBlocGame implements MiniGame {
         }
         String chosen = field.pickMap(map, ctx.participants().size());
         if (chosen == null) {
-            env().broadcast("Le bon bloc : aucune map utilisable (/intrus verifier), l'épreuve est annulée.");
+            env().broadcast(MessageKind.ERROR, "Le bon bloc : aucune map utilisable (/intrus verifier), l'épreuve est annulée.");
             finish(List.of(new ArrayList<>(alive)), "", "");
             return;
         }
@@ -113,8 +114,8 @@ public final class BonBlocGame implements MiniGame {
 
     /** Les joueurs sont sur la map : titre du round, 10 s pour l'observer, puis l'annonce. */
     private void beginRound() {
-        display.title(audience(), "Round " + round + "/" + BonBlocRules.MAX_ROUNDS, "Joueurs restants : " + alive.size());
-        display.countdown(audience(), "Observe la map", BonBlocRules.OBSERVE_TICKS);
+        display.title(audience(), MessageKind.INFO, "Round " + round + "/" + BonBlocRules.MAX_ROUNDS, "Joueurs restants : " + alive.size());
+        display.countdown(audience(), MessageKind.INFO, "Observe la map", BonBlocRules.OBSERVE_TICKS);
         startPolling();
         later(BonBlocRules.OBSERVE_TICKS, this::announce);
     }
@@ -123,7 +124,7 @@ public final class BonBlocGame implements MiniGame {
         display.clearCountdown();
         Target target = field.pickTarget(map);
         if (target == null) {
-            env().broadcast("Le bon bloc : le sol de la map est vide, l'épreuve est annulée.");
+            env().broadcast(MessageKind.ERROR, "Le bon bloc : le sol de la map est vide, l'épreuve est annulée.");
             finish(List.of(new ArrayList<>(alive)), "", "");
             return;
         }
@@ -143,14 +144,14 @@ public final class BonBlocGame implements MiniGame {
     }
 
     private void announceTo(Set<UUID> players, Target target) {
-        display.title(players, target.name(), "");
+        display.title(players, MessageKind.RULES, target.name(), "");
         display.sound(players, Sounds.BONBLOC_ANNOUNCE);
         field.fillHotbar(players, target);
     }
 
     /** Le chrono de disparition part de l'annonce aux autres joueurs. */
     private void startFuse(Target target, long delay) {
-        display.countdown(audience(), "Le sol va disparaître", delay);
+        display.countdown(audience(), MessageKind.COUNTDOWN, "Le sol va disparaître", delay);
         for (long offset : BonBlocRules.tickOffsets(delay)) {
             later(offset, () -> display.sound(alivePlayers(), Sounds.BONBLOC_TICK));
         }
@@ -168,7 +169,7 @@ public final class BonBlocGame implements MiniGame {
         if (checkFallen() || over) {
             return;
         }
-        display.actionBar(audience(), "Survivants : " + alive.size());
+        display.actionBar(audience(), MessageKind.INFO, "Survivants : " + alive.size());
         if (round >= BonBlocRules.MAX_ROUNDS) {
             endGame();
         } else {
@@ -201,9 +202,9 @@ public final class BonBlocGame implements MiniGame {
             }
             eliminated.computeIfAbsent(round, r -> new ArrayList<>()).add(id);
             spectators.add(id);
-            display.title(List.of(id), "Éliminé", "Round " + round);
+            display.title(List.of(id), MessageKind.LOSS, "Éliminé", "Round " + round);
             display.sound(List.of(id), Sounds.BONBLOC_FALL);
-            env().broadcast(env().name(id) + " est tombé (round " + round + ")");
+            env().broadcast(MessageKind.ALERT, env().name(id) + " est tombé (round " + round + ")");
             env().setSpectatorMode(id, true);
             field.spectate(id, map);
         }
