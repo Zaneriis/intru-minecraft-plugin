@@ -419,7 +419,8 @@ public final class GameSession {
     private void playWheel(List<WheelAnimation.Frame> frames, int index) {
         WheelAnimation.Frame frame = frames.get(index);
         boolean last = index == frames.size() - 1;
-        display.wheel(audience(), frame.left(), frame.center(), frame.right(), last);
+        display.wheel(audience(), frame.left(), frame.center(), frame.right(), last,
+                last ? env.gameName(currentEntry().displayName()) : null);
         display.sound(audience(), last ? Sounds.WHEEL_STOP : Sounds.WHEEL_TICK);
         if (last) {
             announceWheelResult();
