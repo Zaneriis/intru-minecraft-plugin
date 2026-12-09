@@ -16,16 +16,29 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Lancer run.bat et taper « stop » dès que la console est prête
-        shell: cmd
-        run: echo stop| run.bat --no-pull
+      - name: Lancer run.bat, attendre la fin du démarrage, arrêter le serveur
+        shell: pwsh
+        run: |
+          $p = Start-Process cmd -ArgumentList '/c', 'run.bat --no-pull' -PassThru -NoNewWindow `
+            -RedirectStandardOutput run-bat.out -RedirectStandardError run-bat.err
+          $log = 'run-local/serveur/logs/latest.log'
+          $ok = $false
+          for ($i = 0; $i -lt 900; $i++) {
+            if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'Done \(' -Quiet)) { $ok = $true; break }
+            if ($p.HasExited) { break }
+            Start-Sleep -Seconds 1
+          }
+          Start-Sleep -Seconds 3
+          Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Content run-bat.out, run-bat.err -ErrorAction SilentlyContinue
+          if (-not $ok) { throw 'Le serveur n''a pas fini de démarrer' }
       - name: Vérifier que le plugin s'est activé
         shell: pwsh
         run: |
-          $log = Get-Content run-local/serveur/logs/latest.log -Raw
+          $log = Get-Content run-local/serveur/logs/latest.log -Raw -Encoding utf8
           Write-Output $log
           if ($log -notmatch 'Enabling Intrus') { throw 'Le plugin Intrus ne s''est pas activé' }
-          if ($log -notmatch "L'intrus est prêt\.") { throw 'onEnable n''est pas allé au bout' }
+          if ($log -notmatch "L'intrus est pr.t\.") { throw 'onEnable n''est pas allé au bout' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

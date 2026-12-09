@@ -28,7 +28,7 @@ Double-clic sur `run.bat` (à la racine du dépôt). Le script :
 5. lance le serveur dans `run-local\serveur` avec le plugin. Connexion : **localhost**.
 
 Dans la console : `op <pseudo>` pour se donner les droits, `stop` pour arrêter. Le monde, la config du plugin et
-`server.properties` (mode hors ligne par défaut) sont conservés d'un lancement à l'autre.
+`server.properties` (mode hors ligne, écoute sur `127.0.0.1` seulement ; supprime `server-ip` pour jouer sur ton réseau) sont conservés d'un lancement à l'autre.
 
 Options : `run.bat --no-pull`, `run.bat --tests` (lance aussi les tests), `run.bat --reset-config`
 (régénère `plugins\Intrus\config.yml`). Copié seul dans un dossier vide, `run.bat` clone le dépôt à côté de lui

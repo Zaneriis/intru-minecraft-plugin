@@ -32,6 +32,12 @@ if ($env:INTRUS_ARGS) { $opts = @($env:INTRUS_ARGS -split '\s+' | Where-Object {
 $NoPull = $opts -contains '--no-pull'
 $Tests = $opts -contains '--tests'
 $ResetConfig = $opts -contains '--reset-config'
+foreach ($o in $opts) {
+    if ($o -notin '--no-pull', '--tests', '--reset-config') {
+        Write-Host "ERREUR : option inconnue '$o'. Options : --no-pull, --tests, --reset-config." -ForegroundColor Red
+        exit 1
+    }
+}
 
 function Step($msg) { Write-Host ''; Write-Host "==> $msg" -ForegroundColor Cyan }
 function Info($msg) { Write-Host "    $msg" }
@@ -103,7 +109,8 @@ if (-not $NoPull) {
 # ---- Java 25 ------------------------------------------------------------------------------------------------
 Step 'Recherche de Java 25'
 $javaHome = $null
-$localJdk = Get-ChildItem $tools -Directory -Filter 'jdk-25*' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+$localJdk = Get-ChildItem $tools -Directory -Filter 'jdk-25*' -ErrorAction SilentlyContinue |
+    Where-Object { Test-Path (Join-Path $_.FullName 'bin\java.exe') } | Sort-Object Name -Descending | Select-Object -First 1
 if ($localJdk) { $javaHome = $localJdk.FullName }
 if (-not $javaHome -and $env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
     $javaHome = Get-Java25Home (Join-Path $env:JAVA_HOME 'bin\java.exe')
@@ -118,12 +125,17 @@ if (-not $javaHome) {
     $zip = Join-Path $tools 'jdk.zip'
     Invoke-WebRequest -UseBasicParsing -UserAgent $UA -OutFile $zip `
         -Uri "https://api.adoptium.net/v3/binary/latest/25/ga/windows/$arch/jdk/hotspot/normal/eclipse?project=jdk"
+    # Extraction dans un dossier temporaire puis renommage : une extraction interrompue ne laisse pas de JDK à moitié copié.
+    $tmp = Join-Path $tools 'extraction'
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tools)
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp)
     Remove-Item $zip
-    $localJdk = Get-ChildItem $tools -Directory -Filter 'jdk-25*' | Sort-Object Name -Descending | Select-Object -First 1
-    if (-not $localJdk) { Fail "Le JDK téléchargé est introuvable dans $tools." }
-    $javaHome = $localJdk.FullName
+    $extracted = Get-ChildItem $tmp -Directory -Filter 'jdk-25*' | Select-Object -First 1
+    if (-not $extracted -or -not (Test-Path (Join-Path $extracted.FullName 'bin\java.exe'))) { Fail "Le JDK téléchargé est invalide (supprime run-local\outils et relance)." }
+    Move-Item $extracted.FullName (Join-Path $tools $extracted.Name)
+    Remove-Item -Recurse -Force $tmp
+    $javaHome = Join-Path $tools $extracted.Name
 }
 $env:JAVA_HOME = $javaHome
 $env:Path = "$javaHome\bin;$env:Path"
@@ -150,6 +162,13 @@ if (-not (Test-Path $paperJar)) {
     $url = $info.downloads.'server:default'.url
     if (-not $url) { Fail "Paper $mc build $build introuvable sur fill.papermc.io." }
     Invoke-WebRequest -UseBasicParsing -UserAgent $UA -Uri $url -OutFile "$paperJar.part"
+    $expected = $info.downloads.'server:default'.checksums.sha256
+    if ($expected) {
+        $actual = (Get-FileHash "$paperJar.part" -Algorithm SHA256).Hash
+        if ($actual -ne $expected) { Remove-Item "$paperJar.part"; Fail "Somme SHA-256 de Paper incorrecte (attendu $expected, obtenu $actual)." }
+    } else {
+        Warn 'Pas de somme SHA-256 fournie par fill.papermc.io : jar non vérifié.'
+    }
     Move-Item "$paperJar.part" $paperJar -Force
     Get-ChildItem $server -Filter 'paper-*.jar' | Where-Object { $_.FullName -ne $paperJar } | Remove-Item
 }
@@ -177,6 +196,9 @@ if (-not (Test-Path $props)) {
         'spawn-protection=0'
         'max-players=20'
         'server-port=25565'
+        '# Local uniquement (mode hors ligne : n''importe qui pourrait se connecter sous n''importe quel pseudo).'
+        '# Pour jouer à plusieurs sur ton réseau, supprime la ligne server-ip.'
+        'server-ip=127.0.0.1'
     )
 }
 
