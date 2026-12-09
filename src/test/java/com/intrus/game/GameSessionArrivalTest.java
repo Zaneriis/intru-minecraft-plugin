@@ -87,13 +87,17 @@ class GameSessionArrivalTest {
         assertEquals(Phase.WHEEL, s.phase());
         events.clear();
         display.countdowns.clear();
-        // La roue s'arrête (images puis dernière image) ; on avance jusqu'à juste avant la fin de l'attente de 3 s.
-        for (int i = 0; i < 200 && s.phase() == Phase.WHEEL && !events.contains("prepare"); i++) {
-            ticker.advance(1);
-        }
+        // La roue (50 ticks) s'arrête, puis 3 s d'attente au conseil : aucun compte à rebours, aucune téléportation.
+        ticker.advance(50 + GameSession.BRIEFING_WAIT_TICKS - 1);
         assertEquals(Phase.WHEEL, s.phase(), "toujours dans la salle du conseil pendant l'attente");
         assertTrue(display.countdowns.isEmpty(), "aucun compte à rebours pendant l'attente");
         assertFalse(events.contains("prepare"));
+        assertFalse(events.contains("arène"));
+        ticker.advance(1);
+        assertEquals(Phase.BRIEFING, s.phase());
+        // Fondu au noir puis arrivée : l'épreuve place ses joueurs, sans que l'épreuve ait démarré.
+        ticker.advance(GameSession.FADE_TICKS);
+        assertEquals(List.of("arène", "prepare"), events);
     }
 
     @Test
