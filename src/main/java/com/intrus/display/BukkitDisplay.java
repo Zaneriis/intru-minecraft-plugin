@@ -206,6 +206,10 @@ public final class BukkitDisplay implements GameDisplay {
         return objective;
     }
 
+    /**
+     * Écrit les points. Cacher retire l'objectif (et ses valeurs) : la partie rappelle donc toujours {@code scores}
+     * avant {@code showScores(true)}. Les joueurs absents du dernier instantané gardent leur ancienne valeur jusqu'à la fin.
+     */
     @Override
     public void scores(Map<UUID, Integer> points) {
         Objective objective = pointsObjective();

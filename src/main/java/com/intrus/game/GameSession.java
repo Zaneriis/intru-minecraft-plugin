@@ -591,6 +591,7 @@ public final class GameSession {
                 settings.goodVote(), settings.badVotePenalty(), settings.abstainPenalty(), settings.intrusLossCap());
         List<VoteResolver.Transfer<UUID>> transfers = VoteResolver.resolve(intrus, votes, voters, rules);
         scores.apply(transfers);
+        syncScores(); // pas de fondu ici : sans ça les points sous les pseudos resteraient ceux d'avant le vote
         for (VoteResolver.Transfer<UUID> t : transfers) {
             switch (t.reason()) {
                 case GOOD_VOTE -> env.broadcast(

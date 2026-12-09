@@ -96,6 +96,8 @@ class GameSessionDisplayTest {
         // Les valeurs affichées sont celles du tableau de score, pour tous les joueurs.
         assertEquals(Set.of(alice, bob, carol), display.scoreUpdates.get(display.scoreUpdates.size() - 1).keySet());
         assertEquals(1, display.scoresCleared);
+        // Les points du dernier vote sont aussi montrés : la dernière mise à jour est le score final.
+        assertEquals(s.scores().snapshot(), display.scoreUpdates.get(display.scoreUpdates.size() - 1));
     }
 
     @Test
