@@ -74,8 +74,8 @@ module.exports = {
     const stay = colour === 'blanche' ? 301 : 307;
     const gone = colour === 'blanche' ? 307 : 301;
     const mark = ctx.admin.mark();
-    const check = async (x, block) => (await ctx.raw(`/execute if block ${x} -61 300 minecraft:${block} run say CHECK_${x}_${block}`, 500)).some((t) => t.includes(`CHECK_${x}_${block}`));
-    const vanishCmd = `/execute if block ${gone} -61 300 minecraft:air unless block ${stay} -61 300 minecraft:air run say VANISHED`;
+    const check = async (x, block) => (await ctx.raw(`/execute if block ${x} -61 300 minecraft:${block} run tellraw Admin {\"text\":\"CHECK_${x}_${block}\"}`, 500)).some((t) => t.includes(`CHECK_${x}_${block}`));
+    const vanishCmd = `/execute if block ${gone} -61 300 minecraft:air unless block ${stay} -61 300 minecraft:air run tellraw Admin {\"text\":\"VANISHED\"}`;
     let vanished = false;
     for (let i = 0; i < 20 && !vanished; i++) vanished = (await ctx.raw(vanishCmd, 450)).some((t) => t.includes('VANISHED'));
     assert.ok(vanished, 'le sol non annoncé a disparu, celui qui est annoncé reste');
