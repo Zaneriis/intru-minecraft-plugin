@@ -2,6 +2,7 @@ package com.intrus.game;
 
 import com.intrus.config.ConfigService;
 import com.intrus.display.GameDisplay;
+import com.intrus.display.MessageKind;
 import com.intrus.roster.Roster;
 import com.intrus.minigame.MiniGameRegistry;
 import com.intrus.vote.VotePhase;
@@ -245,7 +246,7 @@ public final class GameManager {
         }
         watching.add(player);
         env.setSpectatorMode(player, true);
-        env.send(player, "Une partie est en cours : tu regardes en spectateur jusqu'à la fin.");
+        env.send(player, MessageKind.ALERT, "Une partie est en cours : tu regardes en spectateur jusqu'à la fin.");
     }
 
     /** Un joueur se déconnecte : la partie en cours le note (classé dernier, intrus remplacé, « prêt » revérifié). */

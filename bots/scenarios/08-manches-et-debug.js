@@ -34,7 +34,7 @@ module.exports = {
     assert.match(said, /Vainqueur : /);
 
     // Un seul intrus par manche, qui est le seul à recevoir le message.
-    const roleMessages = ctx.everyone.map((c) => c.texts('chat', from.get(c)).filter((t) => t === "Tu es l'intrus !").length);
+    const roleMessages = ctx.everyone.map((c) => c.texts('chat', from.get(c)).filter((t) => t.includes("Tu es l'intrus !")).length);
     assert.equal(roleMessages.reduce((a, b) => a + b, 0), 3, `3 messages de rôle au total, reçu ${roleMessages}`);
 
     await ctx.cmd('config rounds 1');

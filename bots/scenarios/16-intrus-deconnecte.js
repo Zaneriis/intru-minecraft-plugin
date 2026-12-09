@@ -13,7 +13,7 @@ module.exports = {
     await ctx.cmd('setintrus Bob', 400);
     await ctx.cmd('skip', 400); // rôle puis roue
     const bob = ctx.players.Bob;
-    await bob.waitFor('chat', (e) => e.text === "Tu es l'intrus !", { label: 'Bob apprend son rôle' });
+    await bob.waitFor('chat', (e) => e.text.includes("Tu es l'intrus !"), { label: 'Bob apprend son rôle' });
     const others = [ctx.admin, ctx.players.Alice, ctx.players.Carol];
     const marks = new Map(others.map((c) => [c, c.mark()]));
     const mark = ctx.admin.mark();

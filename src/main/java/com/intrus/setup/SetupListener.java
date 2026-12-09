@@ -1,5 +1,7 @@
 package com.intrus.setup;
 
+import com.intrus.display.MessageKind;
+import com.intrus.display.Style;
 import com.intrus.arena.Arenas;
 import com.intrus.arena.Spot;
 import com.intrus.setup.SetupKit.Tool;
@@ -49,7 +51,7 @@ public final class SetupListener implements Listener {
         if (!manager.inSetup(player.getUniqueId())) {
             // Un objet du kit resté après un plantage : on le retire plutôt que de le laisser traîner.
             player.getInventory().setItemInMainHand(null);
-            player.sendMessage(Component.text("Objet de setup orphelin retiré (tu n'es pas en mode setup).", NamedTextColor.YELLOW));
+            player.sendMessage(Style.chat(MessageKind.ALERT, "Objet de setup orphelin retiré (tu n'es pas en mode setup)."));
             return;
         }
         boolean right = event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK;
@@ -62,7 +64,7 @@ public final class SetupListener implements Listener {
             case QUIT -> right ? manager.leave(player.getUniqueId()) : null;
         };
         if (result != null) {
-            player.sendMessage(Component.text(result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED));
+            player.sendMessage(Style.chat(result.ok() ? MessageKind.SUCCESS : MessageKind.ERROR, result.message()));
         }
     }
 
