@@ -99,9 +99,8 @@ class BonBlocGameTest {
         carol = env.join("Carol");
     }
 
-    private BonBlocGame start(Set<UUID> intrus, List<UUID> participants) {
-        BonBlocGame game = new BonBlocGame(field, display, new Random(1));
-        game.start(new MiniGameContext() {
+    private MiniGameContext context(Set<UUID> intrus, List<UUID> participants) {
+        return new MiniGameContext() {
             @Override
             public List<UUID> participants() {
                 return participants;
@@ -127,7 +126,12 @@ class BonBlocGameTest {
                 finishes++;
                 result = rankingGroups;
             }
-        });
+        };
+    }
+
+    private BonBlocGame start(Set<UUID> intrus, List<UUID> participants) {
+        BonBlocGame game = new BonBlocGame(field, display, new Random(1));
+        game.start(context(intrus, participants));
         return game;
     }
 
@@ -138,6 +142,31 @@ class BonBlocGameTest {
     /** Joue le round jusqu'à la disparition du sol (le round courant a le délai {@code round}). */
     private void advanceToVanish(int round) {
         ticker.advance(BonBlocRules.OBSERVE_TICKS + BonBlocRules.INTRUS_LEAD_TICKS + BonBlocRules.delayTicks(round));
+    }
+
+    @Test
+    void arrivalPlacesThePlayersOnTheFirstMapAndStartThenObservesWithoutAnotherFade() {
+        MiniGameContext ctx = context(Set.of(bob), List.of(alice, bob, carol));
+        BonBlocGame game = new BonBlocGame(field, display, new Random(1));
+        game.prepare(ctx);
+        assertEquals(List.of(List.of(alice, bob, carol)), field.entered, "placés dès l'arrivée");
+        assertTrue(display.titles.isEmpty());
+        game.start(ctx);
+        // Pas de second fondu ni de seconde téléportation : le round 1 commence tout de suite.
+        assertEquals(1, field.entered.size());
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 1/20")));
+        assertTrue(display.countdowns.contains("Observe la map:" + BonBlocRules.OBSERVE_TICKS));
+        assertTrue(display.blacks.isEmpty());
+        ticker.advance(BonBlocRules.OBSERVE_TICKS);
+        assertEquals(List.of(Set.of(bob)), field.fills);
+    }
+
+    @Test
+    void stoppingAGamePreparedButNeverStartedStillCleansTheWorld() {
+        BonBlocGame game = new BonBlocGame(field, display, new Random(1));
+        game.prepare(context(Set.of(), List.of(alice, bob, carol)));
+        game.stop();
+        assertEquals(1, field.cleanups);
     }
 
     @Test

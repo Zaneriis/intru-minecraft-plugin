@@ -48,6 +48,17 @@ public final class BonBlocGame implements MiniGame {
         this.random = random;
     }
 
+    /** Arrivée : la première map est choisie et les joueurs y sont déjà, sous le fondu de la partie. */
+    @Override
+    public void prepare(MiniGameContext context) {
+        this.ctx = context;
+        String chosen = field.pickMap(null, context.participants().size());
+        if (chosen != null) {
+            map = chosen;
+            field.enter(chosen, new ArrayList<>(context.participants()));
+        }
+    }
+
     @Override
     public void start(MiniGameContext context) {
         this.ctx = context;
@@ -65,7 +76,9 @@ public final class BonBlocGame implements MiniGame {
         cancelAll();
         field.cleanup();
         // Ceux qui regardaient reprennent leur mode une fois la map remise à neuf sous leurs pieds.
-        spectators.forEach(id -> ctx.environment().setSpectatorMode(id, false));
+        if (ctx != null) {
+            spectators.forEach(id -> ctx.environment().setSpectatorMode(id, false));
+        }
         spectators.clear();
         display.clearCountdown();
     }
@@ -77,6 +90,10 @@ public final class BonBlocGame implements MiniGame {
             return;
         }
         round++;
+        if (round == 1 && map != null) {
+            beginRound(); // déjà sur la première map : l'arrivée l'a préparée
+            return;
+        }
         String chosen = field.pickMap(map, ctx.participants().size());
         if (chosen == null) {
             env().broadcast("Le bon bloc : aucune map utilisable (/intrus verifier), l'épreuve est annulée.");
@@ -90,11 +107,16 @@ public final class BonBlocGame implements MiniGame {
         later(BonBlocRules.FADE_TICKS, () -> {
             field.enter(chosen, players);
             display.black(audience(), false);
-            display.title(audience(), "Round " + round + "/" + BonBlocRules.MAX_ROUNDS, "Joueurs restants : " + alive.size());
-            display.countdown(audience(), "Observe la map", BonBlocRules.OBSERVE_TICKS);
-            startPolling();
-            later(BonBlocRules.OBSERVE_TICKS, this::announce);
+            beginRound();
         });
+    }
+
+    /** Les joueurs sont sur la map : titre du round, 10 s pour l'observer, puis l'annonce. */
+    private void beginRound() {
+        display.title(audience(), "Round " + round + "/" + BonBlocRules.MAX_ROUNDS, "Joueurs restants : " + alive.size());
+        display.countdown(audience(), "Observe la map", BonBlocRules.OBSERVE_TICKS);
+        startPolling();
+        later(BonBlocRules.OBSERVE_TICKS, this::announce);
     }
 
     private void announce() {
