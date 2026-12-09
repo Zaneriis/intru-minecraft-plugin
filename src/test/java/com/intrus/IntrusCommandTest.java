@@ -40,8 +40,12 @@ class IntrusCommandTest {
         host.setOp(true);
         host.performCommand("intrus force test-a");
         assertTrue(plugin.gameManager().session().isPresent());
-        // Présentation (600 ticks), roue, règles, épreuve factice : largement dépassé.
-        server.getScheduler().performTicks(1500);
+        // La phase « prêt » n'a pas de délai maximum : on passe les étapes avec /intrus skip jusqu'à la fin de la partie.
+        for (int i = 0; i < 60 && plugin.gameManager().session().isPresent(); i++) {
+            server.getScheduler().performTicks(40);
+            host.performCommand("intrus skip");
+        }
+        server.getScheduler().performTicks(400);
         assertTrue(plugin.gameManager().session().isEmpty());
     }
 
