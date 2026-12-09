@@ -164,5 +164,23 @@ class GameSessionArrivalTest {
         s.skip();
         ticker.advance(100_000);
         assertTrue(s.isOver());
+        // Une épreuve qui n'a pas pu être préparée n'est jamais démarrée.
+        assertFalse(events.contains("start"));
+    }
+
+    @Test
+    void skippingDuringTheArrivalFadeStillPreparesTheGameBeforeStartingIt() {
+        GameSession s = session();
+        s.start();
+        s.skip(); // conseil → roue
+        // On laisse la roue se jouer jusqu'à l'arrivée en phase « règles », avant la fin du fondu.
+        for (int i = 0; i < 100_000 && s.phase() != Phase.BRIEFING; i++) {
+            ticker.advance(1);
+        }
+        assertEquals(Phase.BRIEFING, s.phase());
+        assertFalse(events.contains("prepare"), "la préparation attend le noir complet : " + events);
+        s.skip(); // l'épreuve démarre sans attendre la fin du fondu
+        assertEquals(List.of("arène", "prepare", "start"), events.stream().filter(e -> !e.equals("conseil")).toList());
+        ticker.advance(100_000);
     }
 }

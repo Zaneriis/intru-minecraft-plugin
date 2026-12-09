@@ -82,6 +82,10 @@ public final class GameSession {
     private Set<UUID> forcedIntrus = new LinkedHashSet<>();
     private Ticker.Handle pending;
     private MiniGame currentGame;
+    /** L'épreuve de la manche a été préparée (arrivée faite) ; {@code prepareFailed} : sa préparation a échoué. */
+    private boolean prepared;
+
+    private boolean prepareFailed;
     private List<UUID> participants = List.of();
     private int runToken;
     private int voteToken;
@@ -426,6 +430,8 @@ public final class GameSession {
         phase = Phase.BRIEFING;
         // Étape 4 : fondu au noir, arrivée sur l'épreuve (l'épreuve place ses joueurs), règles.
         currentGame = currentEntry().factory().get();
+        prepared = false;
+        prepareFailed = false;
         transition(() -> {
             teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline());
             prepareGame();
@@ -441,8 +447,10 @@ public final class GameSession {
         participants = playingOnline();
         try {
             currentGame.prepare(new Context(runToken));
+            prepared = true;
         } catch (RuntimeException e) {
             env.broadcast("Erreur dans l'épreuve « " + currentEntry().displayName() + " » : " + e);
+            prepareFailed = true;
             stopCurrentGame();
         }
     }
@@ -517,8 +525,16 @@ public final class GameSession {
         }
         phase = Phase.RUNNING;
         int token = ++runToken;
-        if (currentGame == null) {
+        if (!prepared && !prepareFailed) {
+            // Passage forcé (skip) pendant le fondu d'arrivée : l'arrivée et la préparation n'ont pas eu lieu, on les fait ici.
             currentGame = currentEntry().factory().get();
+            teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline());
+            prepareGame();
+        }
+        if (prepareFailed) {
+            // L'épreuve n'a pas pu être préparée : on ne la démarre pas, la manche se termine sans elle.
+            finishRunning(token, List.of(participants));
+            return;
         }
         try {
             currentGame.start(new Context(token));
