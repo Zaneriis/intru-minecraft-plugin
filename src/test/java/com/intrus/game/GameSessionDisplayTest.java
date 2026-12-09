@@ -254,6 +254,37 @@ class GameSessionDisplayTest {
     }
 
     @Test
+    void theDrawnGameIsAnnouncedInTheChatOnlyOnceTheWheelHasStopped() {
+        GameSession s = session(1);
+        s.start();
+        boolean stopped = false;
+        for (int i = 0; i < 100_000 && !stopped; i++) {
+            ticker.advance(1);
+            stopped = display.wheels.stream().anyMatch(RecordingDisplay.Wheel::last);
+            if (!stopped) {
+                assertFalse(env.said("la roue s'arrête sur"), "annoncé avant l'arrêt de la roue");
+            }
+        }
+        assertTrue(stopped);
+        assertTrue(env.said("la roue s'arrête sur"));
+    }
+
+    @Test
+    void skippingTheWheelStillAnnouncesTheDrawnGameOnce() {
+        GameSession s = session(1);
+        s.start();
+        s.skip(); // conseil → roue (le titre de rôle d'abord)
+        while (s.phase() != GameSession.Phase.WHEEL) {
+            s.skip();
+        }
+        s.skip(); // roue → arrivée
+        assertTrue(env.said("la roue s'arrête sur"));
+        ticker.advance(100_000);
+        long count = env.broadcasts.stream().filter(m -> m.contains("la roue s'arrête sur")).count();
+        assertEquals(1, count);
+    }
+
+    @Test
     void theWheelIsShownToEveryoneAndStopsOnTheDrawnGame() {
         GameSession s = session(1);
         s.start();

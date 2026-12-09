@@ -86,6 +86,8 @@ public final class GameSession {
     /** L'épreuve de la manche a été préparée (arrivée faite) ; {@code prepareFailed} : sa préparation a échoué. */
     private boolean prepared;
 
+    private boolean wheelAnnounced;
+
     private boolean prepareFailed;
     private List<UUID> participants = List.of();
     private int runToken;
@@ -408,8 +410,7 @@ public final class GameSession {
     private void startWheel() {
         phase = Phase.WHEEL;
         MiniGameRegistry.Entry entry = currentEntry();
-        env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « " + env.gameName(entry.displayName()) + " ».");
-
+        wheelAnnounced = false;
         List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(), entry.id(), random);
         playWheel(frames, 0);
     }
@@ -421,6 +422,7 @@ public final class GameSession {
         display.wheel(audience(), frame.left(), frame.center(), frame.right(), last);
         display.sound(audience(), last ? Sounds.WHEEL_STOP : Sounds.WHEEL_TICK);
         if (last) {
+            announceWheelResult();
             later(BRIEFING_WAIT_TICKS, this::startBriefing);
         } else {
             long wait = frames.get(index + 1).delay() - frame.delay();
@@ -428,8 +430,19 @@ public final class GameSession {
         }
     }
 
+    /** Le message du tirage n'arrive qu'une fois la roue arrêtée (ou au skip), pour ne pas dévoiler l'épreuve avant. */
+    private void announceWheelResult() {
+        if (wheelAnnounced) {
+            return;
+        }
+        wheelAnnounced = true;
+        env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « "
+                + env.gameName(currentEntry().displayName()) + " ».");
+    }
+
     private void startBriefing() {
         phase = Phase.BRIEFING;
+        announceWheelResult();
         // Étape 4 : fondu au noir, arrivée sur l'épreuve (l'épreuve place ses joueurs), règles.
         currentGame = currentEntry().factory().get();
         prepared = false;
