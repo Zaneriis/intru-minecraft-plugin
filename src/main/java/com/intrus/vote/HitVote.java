@@ -122,7 +122,10 @@ public final class HitVote implements VotePhase {
             return;
         }
         Map<UUID, UUID> result = new LinkedHashMap<>(votes);
+        // Un votant déconnecté en cours de vote n'est pas pénalisé pour son abstention.
+        List<UUID> online = env.onlinePlayers();
         Collection<UUID> who = new LinkedHashSet<>(voters);
+        who.removeIf(id -> !online.contains(id) && !votes.containsKey(id));
         BiConsumer<Map<UUID, UUID>, Collection<UUID>> callback = done;
         tearDown();
         token++;

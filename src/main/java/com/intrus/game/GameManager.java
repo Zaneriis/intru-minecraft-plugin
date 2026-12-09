@@ -233,11 +233,20 @@ public final class GameManager {
             env.setSpectatorMode(player, false);
             return;
         }
-        if (!current.get().players().contains(player)) {
-            watching.add(player);
-            env.setSpectatorMode(player, true);
-            env.send(player, "Une partie est en cours : tu regardes en spectateur jusqu'à la fin.");
+        if (current.get().players().contains(player)) {
+            // Un tick plus tard : les autres écouteurs de connexion (nettoyage de l'objet « prêt ») passent d'abord.
+            GameSession s = current.get();
+            ticker.schedule(1, () -> s.onPlayerJoin(player));
+            return;
         }
+        watching.add(player);
+        env.setSpectatorMode(player, true);
+        env.send(player, "Une partie est en cours : tu regardes en spectateur jusqu'à la fin.");
+    }
+
+    /** Un joueur se déconnecte : la partie en cours le note (classé dernier, intrus remplacé, « prêt » revérifié). */
+    public void onQuit(UUID player) {
+        session().ifPresent(s -> s.onPlayerQuit(player));
     }
 
     /**

@@ -19,6 +19,9 @@ public final class DummyMiniGame implements MiniGame {
     @Override
     public void start(MiniGameContext context) {
         String intrus = context.intrus().stream().map(context.environment()::name).collect(Collectors.joining(", "));
+        if (intrus.isEmpty()) {
+            intrus = "(déconnecté)";
+        }
         context.environment().broadcast("[Épreuve factice] L'intrus de cette manche : " + intrus
                 + ". Classement tiré au sort dans 2 s.");
         timer = context.ticker().schedule(40, () -> {
