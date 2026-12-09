@@ -111,6 +111,10 @@ public final class BukkitEnvironment implements GameEnvironment {
         return Bukkit.getOnlinePlayers().stream().map(Player::getUniqueId).toList();
     }
 
+    /**
+     * Le pseudo, repéré pour la mise en valeur : à n'envoyer qu'à {@code send/broadcast} ou à {@code Style}. Pour un
+     * journal ou une comparaison, passer par {@code Style.strip}.
+     */
     @Override
     public String name(UUID player) {
         OfflinePlayer p = Bukkit.getOfflinePlayer(player);

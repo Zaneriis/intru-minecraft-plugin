@@ -65,18 +65,18 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission(ADMIN)) {
-            reply(sender, "Tu n'as pas la permission.", NamedTextColor.RED);
+            reply(sender, "Tu n'as pas la permission.", MessageKind.ERROR);
             return true;
         }
         if (args.length == 0) {
-            reply(sender, "Utilisation : /intrus <" + String.join("|", SUBCOMMANDS) + ">", NamedTextColor.GRAY);
+            reply(sender, "Utilisation : /intrus <" + String.join("|", SUBCOMMANDS) + ">", MessageKind.INFO);
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "start" -> result(sender, game.start(args.length > 1 && args[1].equalsIgnoreCase("force")));
             case "stop" -> result(sender, game.stop());
             case "skip" -> result(sender, game.skip());
-            case "status" -> reply(sender, game.status(), NamedTextColor.YELLOW);
+            case "status" -> reply(sender, game.status(), MessageKind.INFO);
             case "liste" -> list(sender);
             case "verifier" -> verify(sender);
             case "point" -> point(sender, args);
@@ -86,21 +86,21 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             case "joueur" -> setSpectator(sender, args, false);
             case "force" -> {
                 if (args.length < 2) {
-                    reply(sender, "Utilisation : /intrus force <épreuve>", NamedTextColor.GRAY);
+                    reply(sender, "Utilisation : /intrus force <épreuve>", MessageKind.INFO);
                 } else {
                     result(sender, game.force(args[1]));
                 }
             }
             case "setintrus" -> setIntrus(sender, args);
             case "config" -> config(sender, args);
-            default -> reply(sender, "Sous-commande inconnue : " + args[0], NamedTextColor.RED);
+            default -> reply(sender, "Sous-commande inconnue : " + args[0], MessageKind.ERROR);
         }
         return true;
     }
 
     private void setSpectator(CommandSender sender, String[] args, boolean spectator) {
         if (args.length < 2) {
-            reply(sender, "Utilisation : /intrus " + args[0].toLowerCase(Locale.ROOT) + " <joueur>", NamedTextColor.GRAY);
+            reply(sender, "Utilisation : /intrus " + args[0].toLowerCase(Locale.ROOT) + " <joueur>", MessageKind.INFO);
             return;
         }
         // Un joueur déconnecté mais déjà connu du serveur peut aussi changer de statut.
@@ -109,7 +109,7 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             target = Bukkit.getOfflinePlayerIfCached(args[1]);
         }
         if (target == null) {
-            reply(sender, "Joueur introuvable : " + args[1], NamedTextColor.RED);
+            reply(sender, "Joueur introuvable : " + args[1], MessageKind.ERROR);
             return;
         }
         String name = target.getName() != null ? target.getName() : args[1];
@@ -128,7 +128,7 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
     /** {@code /intrus verifier} : ce qui manque, épreuve par épreuve, avec des lignes cliquables. */
     private void verify(CommandSender sender) {
         if (arenas == null) {
-            reply(sender, "Le kit de setup n'est pas actif.", NamedTextColor.RED);
+            reply(sender, "Le kit de setup n'est pas actif.", MessageKind.ERROR);
             return;
         }
         List<String> ids = new ArrayList<>();
@@ -142,31 +142,31 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             if (!line.ok()) {
                 missing++;
             }
-            sender.sendMessage(Component.text((line.ok() ? "✔ " : "✘ ") + line.title() + " : " + line.detail(),
-                            line.ok() ? NamedTextColor.GREEN : NamedTextColor.RED)
+            sender.sendMessage(Style.chat(
+                            line.ok() ? MessageKind.SUCCESS : MessageKind.ERROR, line.title() + " : " + line.detail())
                     .clickEvent(ClickEvent.suggestCommand(line.command()))
                     .hoverEvent(HoverEvent.showText(Component.text("Clique pour préparer : " + line.command()))));
         }
         reply(sender,
                 missing == 0 ? "Tout est prêt." : missing + " élément(s) à compléter.",
-                missing == 0 ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+                missing == 0 ? MessageKind.SUCCESS : MessageKind.INFO);
     }
 
     /** {@code /intrus point poser|retirer <épreuve> <type>} et {@code /intrus point liste <épreuve>}. */
     private void point(CommandSender sender, String[] args) {
         if (arenas == null) {
-            reply(sender, "Le kit de setup n'est pas actif.", NamedTextColor.RED);
+            reply(sender, "Le kit de setup n'est pas actif.", MessageKind.ERROR);
             return;
         }
         String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
         if (action.equals("liste") && args.length >= 3) {
-            reply(sender, ArenaDefinitions.title(args[2]) + " : " + arenas.summary(args[2]), NamedTextColor.YELLOW);
-            reply(sender, "Types : " + Arenas.typeList(args[2]), NamedTextColor.GRAY);
+            reply(sender, ArenaDefinitions.title(args[2]) + " : " + arenas.summary(args[2]), MessageKind.INFO);
+            reply(sender, "Types : " + Arenas.typeList(args[2]), MessageKind.INFO);
             return;
         }
         if ((action.equals("poser") || action.equals("retirer")) && args.length >= 4) {
             if (!(sender instanceof Player player)) {
-                reply(sender, "Il faut être en jeu : le point se pose à ta position.", NamedTextColor.RED);
+                reply(sender, "Il faut être en jeu : le point se pose à ta position.", MessageKind.ERROR);
                 return;
             }
             org.bukkit.Location l = player.getLocation();
@@ -174,44 +174,44 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             Arenas.Result result = action.equals("poser")
                     ? arenas.place(args[2], args[3], here)
                     : arenas.removeNearest(args[2], args[3], here);
-            reply(sender, result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED);
+            reply(sender, result.message(), result.ok() ? MessageKind.SUCCESS : MessageKind.ERROR);
             return;
         }
         reply(sender, "Utilisation : /intrus point <poser|retirer> <épreuve> <type> · /intrus point liste <épreuve>",
-                NamedTextColor.GRAY);
+                MessageKind.INFO);
     }
 
     /** {@code /intrus setup <épreuve|commun>} entre en mode setup, {@code /intrus setup quitter} en sort. */
     private void setup(CommandSender sender, String[] args) {
         if (setupManager == null) {
-            reply(sender, "Le mode setup n'est pas actif.", NamedTextColor.RED);
+            reply(sender, "Le mode setup n'est pas actif.", MessageKind.ERROR);
             return;
         }
         if (!(sender instanceof Player player)) {
-            reply(sender, "Il faut être en jeu : le kit se range dans ta barre rapide.", NamedTextColor.RED);
+            reply(sender, "Il faut être en jeu : le kit se range dans ta barre rapide.", MessageKind.ERROR);
             return;
         }
         if (args.length < 2) {
-            reply(sender, "Utilisation : /intrus setup <épreuve|commun> · /intrus setup quitter", NamedTextColor.GRAY);
+            reply(sender, "Utilisation : /intrus setup <épreuve|commun> · /intrus setup quitter", MessageKind.INFO);
             return;
         }
         Arenas.Result result = args[1].equalsIgnoreCase("quitter")
                 ? setupManager.leave(player.getUniqueId())
                 : setupManager.enter(player.getUniqueId(), args[1]);
-        reply(sender, result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED);
+        reply(sender, result.message(), result.ok() ? MessageKind.SUCCESS : MessageKind.ERROR);
     }
 
     /** {@code /intrus tester <épreuve> [intrus <joueur>]} : joue cette épreuve seule, intrus imposé au besoin. */
     private void tester(CommandSender sender, String[] args) {
         if (args.length < 2 || (args.length > 2 && !(args.length == 4 && args[2].equalsIgnoreCase("intrus")))) {
-            reply(sender, "Utilisation : /intrus tester <épreuve> [intrus <joueur>]", NamedTextColor.GRAY);
+            reply(sender, "Utilisation : /intrus tester <épreuve> [intrus <joueur>]", MessageKind.INFO);
             return;
         }
         UUID intrus = null;
         if (args.length == 4) {
             Player target = Bukkit.getPlayerExact(args[3]);
             if (target == null) {
-                reply(sender, "Joueur introuvable ou hors ligne : " + args[3], NamedTextColor.RED);
+                reply(sender, "Joueur introuvable ou hors ligne : " + args[3], MessageKind.ERROR);
                 return;
             }
             intrus = target.getUniqueId();
@@ -242,14 +242,14 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
 
     private void setIntrus(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            reply(sender, "Utilisation : /intrus setintrus <joueur…>", NamedTextColor.GRAY);
+            reply(sender, "Utilisation : /intrus setintrus <joueur…>", MessageKind.INFO);
             return;
         }
         Set<UUID> chosen = new LinkedHashSet<>();
         for (int i = 1; i < args.length; i++) {
             Player player = Bukkit.getPlayerExact(args[i]);
             if (player == null) {
-                reply(sender, "Joueur introuvable : " + args[i], NamedTextColor.RED);
+                reply(sender, "Joueur introuvable : " + args[i], MessageKind.ERROR);
                 return;
             }
             chosen.add(player.getUniqueId());
@@ -260,26 +260,23 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
     private void config(CommandSender sender, String[] args) {
         switch (args.length) {
             case 1 -> config.keys().forEach(key ->
-                    reply(sender, key + " = " + config.get(key).orElse("?"), NamedTextColor.YELLOW));
+                    reply(sender, key + " = " + config.get(key).orElse("?"), MessageKind.INFO));
             case 2 -> reply(
                     sender,
                     config.get(args[1]).map(v -> args[1] + " = " + v).orElse("Clé inconnue : " + args[1]),
-                    config.get(args[1]).isPresent() ? NamedTextColor.YELLOW : NamedTextColor.RED);
+                    config.get(args[1]).isPresent() ? MessageKind.INFO : MessageKind.ERROR);
             default -> {
                 ConfigService.Result result = config.set(args[1], args[2]);
-                reply(sender, result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED);
+                reply(sender, result.message(), result.ok() ? MessageKind.SUCCESS : MessageKind.ERROR);
             }
         }
     }
 
     private static void result(CommandSender sender, GameManager.Result result) {
-        reply(sender, result.message(), result.ok() ? NamedTextColor.GREEN : NamedTextColor.RED);
+        reply(sender, result.message(), result.ok() ? MessageKind.SUCCESS : MessageKind.ERROR);
     }
 
-    private static void reply(CommandSender sender, String message, TextColor color) {
-        MessageKind kind = color == NamedTextColor.RED
-                ? MessageKind.ERROR
-                : color == NamedTextColor.GREEN ? MessageKind.SUCCESS : MessageKind.INFO;
+    private static void reply(CommandSender sender, String message, MessageKind kind) {
         sender.sendMessage(Style.chat(kind, message));
     }
 

@@ -6,7 +6,8 @@ import net.kyori.adventure.text.format.TextColor;
 /**
  * Les types de message de la charte graphique : chacun a une couleur, un symbole éventuel et dit s'il porte le
  * préfixe {@code [Intrus]} dans le chat. Tout ce que le jeu affiche (chat, barre d'action, titres, boss bars)
- * choisit un type ici, jamais une couleur en dur.
+ * choisit un type ici, jamais une couleur en dur. Exceptions assumées : les couleurs qui portent leur propre sens
+ * (pack chargé ou non dans {@code /intrus liste}, types de point du setup) restent propres à leur écran.
  */
 public enum MessageKind {
     /** Information neutre. */
