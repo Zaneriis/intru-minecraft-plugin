@@ -149,6 +149,28 @@ public final class GameManager {
         return new Result(true, "Épreuve « " + gameId + " » lancée seule.");
     }
 
+    /**
+     * {@code /intrus tester <épreuve> [intrus <joueur>]} : joue cette épreuve seule, comme {@link #force}, mais
+     * seulement si son arène est complète (sinon on testerait dans le vide), avec un intrus imposé au besoin.
+     */
+    public Result tester(String gameId, UUID intrus) {
+        if (registry.get(gameId).isEmpty()) {
+            return new Result(false, "Épreuve inconnue : " + gameId + " (disponibles : " + String.join(", ", registry.ids()) + ")");
+        }
+        if (!setup.isPlayable(gameId)) {
+            return new Result(false, "L'arène de « " + gameId + " » est incomplète : /intrus verifier, puis /intrus setup " + gameId + ".");
+        }
+        Result launched = force(gameId);
+        if (!launched.ok() || intrus == null) {
+            return launched;
+        }
+        Result imposed = setIntrus(Set.of(intrus));
+        if (!imposed.ok()) {
+            return new Result(true, launched.message() + " Intrus non imposé : " + imposed.message());
+        }
+        return new Result(true, launched.message() + " Intrus imposé : " + env.name(intrus) + ".");
+    }
+
     public Result stop() {
         Optional<GameSession> current = session();
         if (current.isEmpty()) {

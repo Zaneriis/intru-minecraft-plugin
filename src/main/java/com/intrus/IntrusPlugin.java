@@ -19,6 +19,9 @@ import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
 import com.intrus.minigame.DummyMiniGame;
+import com.intrus.setup.BukkitSetupView;
+import com.intrus.setup.SetupListener;
+import com.intrus.setup.SetupManager;
 import com.intrus.minigame.MiniGameRegistry;
 import java.util.Random;
 import org.bukkit.command.PluginCommand;
@@ -34,6 +37,7 @@ public class IntrusPlugin extends JavaPlugin {
 
     private ConfigService configService;
     private GameManager gameManager;
+    private SetupManager setupManager;
 
     @Override
     public void onEnable() {
@@ -64,9 +68,13 @@ public class IntrusPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ReadyListener(gameManager, display), this);
         getServer().getPluginManager().registerEvents(new VoteListener(vote), this);
 
+        BukkitSetupView setupView = new BukkitSetupView(this, new File(getDataFolder(), "inventaires-setup"));
+        setupManager = new SetupManager(arenas, id -> registry.get(id).isPresent(), setupView);
+        getServer().getPluginManager().registerEvents(new SetupListener(setupManager, setupView), this);
+
         PluginCommand command = getCommand("intrus");
         if (command != null) {
-            IntrusCommand handler = new IntrusCommand(configService, gameManager, arenas);
+            IntrusCommand handler = new IntrusCommand(configService, gameManager, arenas, setupManager);
             command.setExecutor(handler);
             command.setTabCompleter(handler);
         }
@@ -75,6 +83,9 @@ public class IntrusPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (setupManager != null) {
+            setupManager.closeAll();
+        }
         if (gameManager != null) {
             gameManager.stop();
         }
