@@ -16,10 +16,10 @@ module.exports = {
       await ctx.waitStatus(new RegExp(`Manche ${round}/3, étape COUNCIL`), 30000);
       await ctx.cmd('skip', 300); // rôle puis roue
       await ctx.waitStatus(/étape WHEEL/, 5000);
+      await ctx.cmd('skip', 300); // arrivée sur l'épreuve (le tirage est annoncé à l'arrêt de la roue, ou au skip)
+      await ctx.waitPhase('BRIEFING', 10000);
       const wheel = ctx.admin.texts('chat', from.get(ctx.admin)).filter((t) => t.includes('la roue s\'arrête sur')).pop();
       games.push(/« (.+?) »/.exec(wheel)[1]);
-      await ctx.cmd('skip', 300); // arrivée sur l'épreuve
-      await ctx.waitPhase('BRIEFING', 10000);
       await ctx.cmd('skip', 300); // l'épreuve démarre
       await ctx.waitPhase('VOTE', 20000);
       await ctx.cmd('skip', 300); // on passe le vote

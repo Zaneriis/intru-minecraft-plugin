@@ -118,6 +118,16 @@ class Client {
         case 'teams':
           this.push('team', { text: JSON.stringify(data, jsonSafe) });
           break;
+        case 'scoreboard_display_objective':
+          this.push('score_display', { position: String(data.position), name: String(data.name ?? '') });
+          break;
+        case 'scoreboard_objective':
+          // action 0 = créé, 1 = retiré (ce qui vide aussi l'emplacement où il était affiché), 2 = modifié.
+          this.push('score_objective', { name: String(data.name ?? ''), action: String(data.action) });
+          break;
+        case 'scoreboard_score':
+          this.push('score_value', { text: JSON.stringify(data, jsonSafe) });
+          break;
         case 'system_chat':
           this.push('chat', { text: plain(data.content) });
           break;
@@ -127,6 +137,9 @@ class Client {
         default:
           if (meta.name.includes('sound')) {
             this.push('sound', { desc: JSON.stringify(data, jsonSafe) });
+          } else if (/score|objective/.test(meta.name)) {
+            // Noms de paquets de scoreboard variables selon la version : on les garde tous pour le diagnostic.
+            this.push('score_raw', { text: `${meta.name} ${JSON.stringify(data, jsonSafe)}` });
           }
       }
     });

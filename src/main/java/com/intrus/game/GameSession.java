@@ -86,6 +86,8 @@ public final class GameSession {
     /** L'épreuve de la manche a été préparée (arrivée faite) ; {@code prepareFailed} : sa préparation a échoué. */
     private boolean prepared;
 
+    private boolean wheelAnnounced;
+
     private boolean prepareFailed;
     private List<UUID> participants = List.of();
     private int runToken;
@@ -209,6 +211,7 @@ public final class GameSession {
         display.clearMarks();
         clearHighlight();
         display.black(audience(), false);
+        display.clearScores();
         restoreWatchers();
         env.broadcast(MessageKind.ALERT, "La partie est arrêtée.");
         phase = Phase.ENDED;
@@ -407,8 +410,7 @@ public final class GameSession {
     private void startWheel() {
         phase = Phase.WHEEL;
         MiniGameRegistry.Entry entry = currentEntry();
-        env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « " + env.gameName(entry.displayName()) + " ».");
-
+        wheelAnnounced = false;
         List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(entry.id()), entry.id(), random);
         playWheel(frames, 0);
     }
@@ -420,6 +422,7 @@ public final class GameSession {
         display.wheel(audience(), frame.left(), frame.center(), frame.right(), last);
         display.sound(audience(), last ? Sounds.WHEEL_STOP : Sounds.WHEEL_TICK);
         if (last) {
+            announceWheelResult();
             later(BRIEFING_WAIT_TICKS, this::startBriefing);
         } else {
             long wait = frames.get(index + 1).delay() - frame.delay();
@@ -427,8 +430,19 @@ public final class GameSession {
         }
     }
 
+    /** Le message du tirage n'arrive qu'une fois la roue arrêtée (ou au skip), pour ne pas dévoiler l'épreuve avant. */
+    private void announceWheelResult() {
+        if (wheelAnnounced) {
+            return;
+        }
+        wheelAnnounced = true;
+        env.broadcast("Manche " + round + "/" + plan.size() + " : la roue s'arrête sur « "
+                + env.gameName(currentEntry().displayName()) + " ».");
+    }
+
     private void startBriefing() {
         phase = Phase.BRIEFING;
+        announceWheelResult();
         // Étape 4 : fondu au noir, arrivée sur l'épreuve (l'épreuve place ses joueurs), règles.
         currentGame = currentEntry().factory().get();
         prepared = false;
@@ -632,6 +646,7 @@ public final class GameSession {
                 settings.goodVote(), settings.badVotePenalty(), settings.abstainPenalty(), settings.intrusLossCap());
         List<VoteResolver.Transfer<UUID>> transfers = VoteResolver.resolve(intrus, votes, voters, rules);
         scores.apply(transfers);
+        syncScores(); // pas de fondu ici : sans ça les points sous les pseudos resteraient ceux d'avant le vote
         for (VoteResolver.Transfer<UUID> t : transfers) {
             switch (t.reason()) {
                 case GOOD_VOTE -> env.broadcast(
@@ -668,6 +683,7 @@ public final class GameSession {
         clearHighlight();
         display.clearReady();
         display.clearCountdown();
+        display.clearScores();
         phase = Phase.ENDED;
         broadcastStandings("Classement final :");
         List<UUID> ranked = standings();
@@ -737,6 +753,7 @@ public final class GameSession {
     private void transition(Runnable atBlack, Runnable after) {
         if (instant) {
             atBlack.run();
+            syncScores();
             after.run();
             return;
         }
@@ -744,9 +761,16 @@ public final class GameSession {
         display.black(audience(), true);
         later(FADE_TICKS, () -> {
             atBlack.run();
+            syncScores();
             display.black(audience(), false);
             later(FADE_TICKS, after);
         });
+    }
+
+    /** Points sous les pseudos : à jour et visibles dans la salle du conseil (conseil et vote), cachés dans l'arène. */
+    private void syncScores() {
+        display.scores(scores.snapshot());
+        display.showScores(phase == Phase.COUNCIL || phase == Phase.WHEEL || phase == Phase.VOTE);
     }
 
     /** Tous les joueurs connectés, spectateurs compris : le décor commun est pour tout le monde. */

@@ -84,6 +84,32 @@ class GameSessionDisplayTest {
     }
 
     @Test
+    void pointsUnderTheNamesAreShownInTheCouncilOnlyAndClearedAtTheEnd() {
+        GameSession s = session(2);
+        s.start();
+        ticker.advance(100_000);
+        assertTrue(s.isOver());
+        // Visibles à l'arrivée au conseil, cachés à chacune des deux arrivées dans l'arène, rendus au vote.
+        assertTrue(display.scoreVisibility.get(0));
+        assertEquals(2, display.scoreVisibility.stream().filter(v -> !v).count());
+        assertTrue(display.scoreVisibility.contains(true));
+        // Les valeurs affichées sont celles du tableau de score, pour tous les joueurs.
+        assertEquals(Set.of(alice, bob, carol), display.scoreUpdates.get(display.scoreUpdates.size() - 1).keySet());
+        assertEquals(1, display.scoresCleared);
+        // Les points du dernier vote sont aussi montrés : la dernière mise à jour est le score final.
+        assertEquals(s.scores().snapshot(), display.scoreUpdates.get(display.scoreUpdates.size() - 1));
+    }
+
+    @Test
+    void stoppingTheGameClearsThePointsUnderTheNames() {
+        GameSession s = session(2);
+        s.start();
+        ticker.advance(100);
+        s.stop();
+        assertEquals(1, display.scoresCleared);
+    }
+
+    @Test
     void teleportsGoToTheCouncilThenTheArenaThenBackToTheCouncil() {
         GameSession s = session(1);
         s.start();
@@ -225,6 +251,37 @@ class GameSessionDisplayTest {
         assertTrue(display.readyCleared > before);
         s.stop();
         assertTrue(display.readyCleared > before + 1);
+    }
+
+    @Test
+    void theDrawnGameIsAnnouncedInTheChatOnlyOnceTheWheelHasStopped() {
+        GameSession s = session(1);
+        s.start();
+        boolean stopped = false;
+        for (int i = 0; i < 100_000 && !stopped; i++) {
+            ticker.advance(1);
+            stopped = display.wheels.stream().anyMatch(RecordingDisplay.Wheel::last);
+            if (!stopped) {
+                assertFalse(env.said("la roue s'arrête sur"), "annoncé avant l'arrêt de la roue");
+            }
+        }
+        assertTrue(stopped);
+        assertTrue(env.said("la roue s'arrête sur"));
+    }
+
+    @Test
+    void skippingTheWheelStillAnnouncesTheDrawnGameOnce() {
+        GameSession s = session(1);
+        s.start();
+        s.skip(); // conseil → roue (le titre de rôle d'abord)
+        while (s.phase() != GameSession.Phase.WHEEL) {
+            s.skip();
+        }
+        s.skip(); // roue → arrivée
+        assertTrue(env.said("la roue s'arrête sur"));
+        ticker.advance(100_000);
+        long count = env.broadcasts.stream().filter(m -> m.contains("la roue s'arrête sur")).count();
+        assertEquals(1, count);
     }
 
     @Test
