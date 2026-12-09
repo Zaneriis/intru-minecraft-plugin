@@ -49,6 +49,12 @@ public final class GameSession {
     /** Attente maximale du « prêt » de tout le monde (un joueur absent ne doit pas bloquer la partie). */
     static final long READY_TIMEOUT_TICKS = 60 * 20;
 
+    /**
+     * Après la roue, les joueurs attendent 3 s dans la salle du conseil, sans compte à rebours, puis sont téléportés
+     * directement sur l'épreuve (où les règles, le « prêt » et le 3, 2, 1 se passent).
+     */
+    static final long BRIEFING_WAIT_TICKS = 60;
+
     /** Décompte 3, 2, 1 avant le début de l'épreuve. */
     static final long COUNTDOWN_TICKS = 60;
     static final long BETWEEN_ROUNDS_TICKS = 60;
@@ -76,6 +82,10 @@ public final class GameSession {
     private Set<UUID> forcedIntrus = new LinkedHashSet<>();
     private Ticker.Handle pending;
     private MiniGame currentGame;
+    /** L'épreuve de la manche a été préparée (arrivée faite) ; {@code prepareFailed} : sa préparation a échoué. */
+    private boolean prepared;
+
+    private boolean prepareFailed;
     private List<UUID> participants = List.of();
     private int runToken;
     private int voteToken;
@@ -409,7 +419,7 @@ public final class GameSession {
         display.wheel(audience(), frame.left(), frame.center(), frame.right(), last);
         display.sound(audience(), last ? Sounds.WHEEL_STOP : Sounds.WHEEL_TICK);
         if (last) {
-            later(WheelAnimation.HOLD_TICKS, this::startBriefing);
+            later(BRIEFING_WAIT_TICKS, this::startBriefing);
         } else {
             long wait = frames.get(index + 1).delay() - frame.delay();
             later(wait, () -> playWheel(frames, index + 1));
@@ -418,12 +428,31 @@ public final class GameSession {
 
     private void startBriefing() {
         phase = Phase.BRIEFING;
-        // Étape 4 : fondu au noir, arrivée sur l'épreuve, règles.
-        transition(() -> teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline()), () -> {
+        // Étape 4 : fondu au noir, arrivée sur l'épreuve (l'épreuve place ses joueurs), règles.
+        currentGame = currentEntry().factory().get();
+        prepared = false;
+        prepareFailed = false;
+        transition(() -> {
+            teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline());
+            prepareGame();
+        }, () -> {
             env.broadcast("Règles : " + currentEntry().rules());
             display.sound(audience(), Sounds.RULES);
             openReady();
         });
+    }
+
+    /** L'épreuve place ses joueurs sur son arène, sous le fondu. Une erreur n'arrête pas la partie. */
+    private void prepareGame() {
+        participants = playingOnline();
+        try {
+            currentGame.prepare(new Context(runToken));
+            prepared = true;
+        } catch (RuntimeException e) {
+            env.broadcast("Erreur dans l'épreuve « " + currentEntry().displayName() + " » : " + e);
+            prepareFailed = true;
+            stopCurrentGame();
+        }
     }
 
     /** Un joueur clique son objet « prêt » (ou le reclique pour annuler). Faux si ce n'est pas le moment. */
@@ -490,12 +519,23 @@ public final class GameSession {
         participants = playingOnline();
         if (participants.size() < minPlayers) {
             env.broadcast("Il ne reste pas assez de joueurs connectés : la partie s'arrête.");
+            stopCurrentGame();
             end();
             return;
         }
         phase = Phase.RUNNING;
         int token = ++runToken;
-        currentGame = currentEntry().factory().get();
+        if (!prepared && !prepareFailed) {
+            // Passage forcé (skip) pendant le fondu d'arrivée : l'arrivée et la préparation n'ont pas eu lieu, on les fait ici.
+            currentGame = currentEntry().factory().get();
+            teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline());
+            prepareGame();
+        }
+        if (prepareFailed) {
+            // L'épreuve n'a pas pu être préparée : on ne la démarre pas, la manche se termine sans elle.
+            finishRunning(token, List.of(participants));
+            return;
+        }
         try {
             currentGame.start(new Context(token));
         } catch (RuntimeException e) {

@@ -91,7 +91,7 @@ public final class BukkitDisplay implements GameDisplay {
                 .append(Component.text(" "))
                 .append(image(right));
         Component arrow = Component.text(Glyphs.WHEEL_ARROW).font(HUD);
-        Title t = Title.title(cases, arrow, Title.Times.times(Duration.ZERO, ticks(last ? 40 : 6), Duration.ZERO));
+        Title t = Title.title(cases, arrow, Title.Times.times(Duration.ZERO, ticks(last ? 60 : 6), Duration.ZERO));
         each(to, p -> p.showTitle(t));
     }
 
