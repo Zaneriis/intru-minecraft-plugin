@@ -72,6 +72,7 @@ class GameSessionDisplayTest {
     void everyTeleportationHappensWhileTheScreenIsBlack() {
         GameSession s = session(2);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         assertTrue(s.isOver());
         assertFalse(teleports.isEmpty());
@@ -87,6 +88,7 @@ class GameSessionDisplayTest {
     void pointsUnderTheNamesAreShownInTheCouncilOnlyAndClearedAtTheEnd() {
         GameSession s = session(2);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         assertTrue(s.isOver());
         // Visibles à l'arrivée au conseil, cachés à chacune des deux arrivées dans l'arène, rendus au vote.
@@ -113,6 +115,7 @@ class GameSessionDisplayTest {
     void teleportsGoToTheCouncilThenTheArenaThenBackToTheCouncil() {
         GameSession s = session(1);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         assertEquals(3, teleports.size());
         assertTrue(teleports.get(0).startsWith("conseil:4"), teleports.get(0)); // spectateur compris
@@ -166,6 +169,7 @@ class GameSessionDisplayTest {
     void theFinalRevealStaysOnScreenBeforeTheWinnerIsAnnounced() {
         GameSession s = session(1);
         s.start();
+        ticker.autoReady(() -> s, env);
         for (int i = 0; i < 100_000 && display.soundCount(Sounds.REVEAL) == 0; i++) {
             ticker.advance(1);
         }
@@ -333,6 +337,7 @@ class GameSessionDisplayTest {
     void theEndAnnouncesTheWinnerToEveryone() {
         GameSession s = session(1);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         RecordingDisplay.Title winner = display.titles.stream()
                 .filter(t -> t.title().equals("Vainqueur"))

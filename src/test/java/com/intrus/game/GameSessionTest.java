@@ -141,6 +141,7 @@ class GameSessionTest {
     void fullGameRunsEveryRoundAndEnds() {
         GameSession s = session(3);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         assertTrue(s.isOver());
         assertEquals(1, ended.get());
@@ -154,6 +155,7 @@ class GameSessionTest {
     void placementPointsAreAwardedAfterEachGame() {
         GameSession s = session(1);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         // 3 joueurs, un seul classement : 30 + 20 + 10 = 60 points distribués, sans vote.
         int total = s.scores().snapshot().values().stream().mapToInt(Integer::intValue).sum();
@@ -217,6 +219,7 @@ class GameSessionTest {
                 List.of(alice, bob, carol), plan, 2, () -> {});
         Set<UUID> seen = new java.util.HashSet<>();
         s.start();
+        ticker.autoReady(() -> s, env);
         for (int i = 0; i < 6; i++) {
             seen.addAll(s.intrus());
             advanceToRound(s, i + 2);
@@ -228,6 +231,7 @@ class GameSessionTest {
     void intrusStaysTheSameWhenRedrawIsOff() {
         GameSession s = session(settings(3, false), registry.draw(new Random(1), 3), VotePhase.NONE, 2);
         s.start();
+        ticker.autoReady(() -> s, env);
         Set<UUID> first = s.intrus();
         advanceToRound(s, 2);
         assertEquals(2, s.round());

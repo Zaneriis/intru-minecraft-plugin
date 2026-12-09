@@ -217,6 +217,7 @@ class HitVoteTest {
     void goodVotesRevealTheIntrusAndMovePointsInAFullGame() {
         GameSession s = session(vote);
         s.start();
+        ticker.autoReady(() -> s, env);
         for (int i = 0; i < 100_000 && !vote.isVoting(alice) && !s.isOver(); i++) {
             ticker.advance(1);
         }
@@ -249,6 +250,7 @@ class HitVoteTest {
     void skipDuringTheVoteCancelsItAndSkipsToTheNextStep() {
         GameSession s = session(vote);
         s.start();
+        ticker.autoReady(() -> s, env);
         for (int i = 0; i < 100_000 && !vote.isVoting(alice) && !s.isOver(); i++) {
             ticker.advance(1);
         }

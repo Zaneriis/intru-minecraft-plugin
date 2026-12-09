@@ -25,6 +25,27 @@ final class ManualTicker implements Ticker {
 
     private final List<Task> tasks = new ArrayList<>();
     private long now;
+    private Runnable perTick;
+    private final java.util.Set<java.util.UUID> readied = new java.util.HashSet<>();
+
+    /**
+     * Pour les tests de parties entières : à chaque tick, tous les joueurs se mettent « prêts » dès que c'est
+     * possible (la phase « prêt » n'a plus de délai maximum et n'avance pas toute seule).
+     */
+    void autoReady(java.util.function.Supplier<GameSession> session, FakeEnvironment env) {
+        perTick = () -> {
+            GameSession s = session.get();
+            if (s == null || s.phase() != GameSession.Phase.BRIEFING) {
+                readied.clear();
+                return;
+            }
+            for (java.util.UUID id : env.onlinePlayers()) {
+                if (!readied.contains(id) && s.toggleReady(id)) {
+                    readied.add(id);
+                }
+            }
+        };
+    }
 
     @Override
     public Handle schedule(long ticks, Runnable task) {
@@ -35,6 +56,17 @@ final class ManualTicker implements Ticker {
 
     /** Avance de {@code ticks} ticks en exécutant, dans l'ordre, les tâches qui arrivent à échéance. */
     void advance(long ticks) {
+        if (perTick != null) {
+            for (long i = 0; i < ticks; i++) {
+                perTick.run();
+                advanceRaw(1);
+            }
+            return;
+        }
+        advanceRaw(ticks);
+    }
+
+    private void advanceRaw(long ticks) {
         long target = now + ticks;
         while (true) {
             Task next = tasks.stream()
