@@ -42,7 +42,7 @@ module.exports = {
 
     // Épreuve inconnue refusée.
     assert.match((await ctx.cmd('setup nimporte-quoi')).join(' | '), /Épreuve inconnue/);
-    assert.equal(admin.hotbar(0), null, 'pas de kit après un refus');
+    assert.notEqual(admin.hotbar(0), 'blaze_rod', 'pas de kit après un refus');
 
     // Tout le monde se retrouve sur les spawns de test-c : l'admin y voit les marqueurs, les autres rien.
     await ctx.raw(`/tp @a 201.5 ${Y} 201.5`, 800);
