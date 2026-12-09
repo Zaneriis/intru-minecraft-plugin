@@ -127,7 +127,7 @@ class GameSessionTest {
         ticker.advance(1);
         assertEquals(Phase.WHEEL, s.phase());
         // La roue tourne, marque une pause sur l'image finale, puis on passe aux règles.
-        long wheel = 50 + WheelAnimation.HOLD_TICKS;
+        long wheel = 50 + GameSession.BRIEFING_WAIT_TICKS;
         ticker.advance(wheel - 1);
         assertEquals(Phase.WHEEL, s.phase());
         ticker.advance(1);
