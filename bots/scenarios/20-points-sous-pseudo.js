@@ -6,10 +6,17 @@ const assert = require('node:assert/strict');
 // Emplacement « sous le pseudo » : 2, selon la version du protocole, nombre ou nom.
 const isBelowName = (e) => e.position === '2' || /below/i.test(e.position);
 
-/** Dernier état de l'emplacement sous le pseudo vu par le client : nom de l'objectif, ou '' s'il est vide. */
+/**
+ * Ce que le client affiche sous les pseudos : le nom de l'objectif, ou '' s'il n'y en a pas. L'emplacement se vide
+ * soit par un paquet d'affichage sans nom, soit parce que l'objectif affiché est retiré.
+ */
 function belowName(client, since) {
-  const last = client.all('score_display', since).filter(isBelowName).pop();
-  return last ? last.name : null;
+  let shown = '';
+  for (const e of client.log.slice(since)) {
+    if (e.kind === 'score_display' && isBelowName(e)) shown = e.name;
+    else if (e.kind === 'score_objective' && e.action === '1' && e.name === shown) shown = '';
+  }
+  return shown;
 }
 
 /** Attend (le fondu au noir précède la téléportation) que l'emplacement soit à la valeur voulue, sinon échoue avec les paquets vus. */

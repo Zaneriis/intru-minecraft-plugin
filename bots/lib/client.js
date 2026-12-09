@@ -121,6 +121,10 @@ class Client {
         case 'scoreboard_display_objective':
           this.push('score_display', { position: String(data.position), name: String(data.name ?? '') });
           break;
+        case 'scoreboard_objective':
+          // action 0 = créé, 1 = retiré (ce qui vide aussi l'emplacement où il était affiché), 2 = modifié.
+          this.push('score_objective', { name: String(data.name ?? ''), action: String(data.action) });
+          break;
         case 'scoreboard_score':
           this.push('score_value', { text: JSON.stringify(data, jsonSafe) });
           break;
