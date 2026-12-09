@@ -18,8 +18,6 @@ public final class Glyphs {
     /** Symboles du préfixe de pseudo (texte courant, lisible dans la police par défaut). */
     public static final String MARK_YES = "✔";
     public static final String MARK_NO = "✘";
-    public static final String ICON_CROSS = "";
-    public static final String ICON_CHECK = "";
     public static final String WHEEL_FRAME = "";
     public static final String WHEEL_ARROW = "";
     public static final String LOGO = "";

@@ -32,7 +32,7 @@ module.exports = {
       });
     }
     await ctx.gatherEveryone();
-    await a.waitUntil(() => a.nameMarks() >= 3, { label: 'croix au-dessus des 3 autres joueurs' });
+    await a.waitUntil(() => a.nameMarks() >= 4, { label: 'marques devant les 4 pseudos' });
 
     // Frappe {target} depuis {attacker} jusqu'à ce que la barre d'action confirme « Joueur accusé : target ».
     const hit = async (attacker, target) => {

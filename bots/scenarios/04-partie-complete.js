@@ -49,7 +49,7 @@ module.exports = {
       await c.waitUntil(() => c.hotbar(4) === 'red_concrete', { label: `objet « pas prêt » de ${c.name}` });
     }
     const alice = ctx.players.Alice;
-    await alice.waitUntil(() => alice.nameMarks() >= 3, { label: 'indicateurs au-dessus des 3 autres joueurs' });
+    await alice.waitUntil(() => alice.nameMarks() >= 4, { label: 'marques devant les 4 pseudos' });
 
     // Chacun clique : l'objet passe au vert. Quand le dernier a cliqué, décompte 3, 2, 1.
     const clickMarks = new Map(ctx.everyone.map((c) => [c, c.mark()]));

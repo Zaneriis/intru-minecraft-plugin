@@ -18,7 +18,7 @@ module.exports = {
     for (const c of ctx.everyone) {
       await c.waitUntil(() => c.hotbar(4) === 'red_concrete', { label: `objet « pas prêt » de ${c.name}` });
     }
-    await alice.waitUntil(() => alice.nameMarks() >= 3, { label: 'indicateurs visibles' });
+    await alice.waitUntil(() => alice.nameMarks() >= 4, { label: 'indicateurs visibles' });
 
     // /intrus stop en plein « prêt » : tout est retiré.
     await ctx.cmd('stop', 500);

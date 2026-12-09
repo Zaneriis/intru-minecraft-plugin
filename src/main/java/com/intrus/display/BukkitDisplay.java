@@ -47,6 +47,8 @@ public final class BukkitDisplay implements GameDisplay {
     private static final String MARK_NO = "intrus_pret_non";
     /** Pseudos qui portent une croix ou un check, pour les retirer même hors ligne. */
     private final Set<String> markedNames = new LinkedHashSet<>();
+    /** Équipe qu'avait le joueur avant sa marque (grade, couleur…) : un joueur n'a qu'une équipe, on la lui rend. */
+    private final Map<String, String> originalTeams = new HashMap<>();
 
     public BukkitDisplay(Plugin plugin) {
         this.plugin = plugin;
@@ -182,9 +184,16 @@ public final class BukkitDisplay implements GameDisplay {
     public void marks(Collection<UUID> players, Set<UUID> done) {
         Team yes = markTeam(MARK_YES, Component.text(Glyphs.MARK_YES + " ", NamedTextColor.GREEN));
         Team no = markTeam(MARK_NO, Component.text(Glyphs.MARK_NO + " ", NamedTextColor.RED));
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         each(players, p -> {
-            markedNames.add(p.getName());
-            (done.contains(p.getUniqueId()) ? yes : no).addEntry(p.getName());
+            String name = p.getName();
+            if (markedNames.add(name)) {
+                Team previous = board.getEntryTeam(name);
+                if (previous != null && !isMarkTeam(previous) && !previous.getName().equals(RED_TEAM)) {
+                    originalTeams.put(name, previous.getName());
+                }
+            }
+            (done.contains(p.getUniqueId()) ? yes : no).addEntry(name);
         });
     }
 
@@ -197,7 +206,19 @@ public final class BukkitDisplay implements GameDisplay {
                 markedNames.forEach(team::removeEntry);
             }
         }
+        for (String name : markedNames) {
+            String original = originalTeams.get(name);
+            Team team = original == null ? null : board.getTeam(original);
+            if (team != null && board.getEntryTeam(name) == null) {
+                team.addEntry(name);
+            }
+        }
         markedNames.clear();
+        originalTeams.clear();
+    }
+
+    private static boolean isMarkTeam(Team team) {
+        return team.getName().equals(MARK_YES) || team.getName().equals(MARK_NO);
     }
 
     /**
