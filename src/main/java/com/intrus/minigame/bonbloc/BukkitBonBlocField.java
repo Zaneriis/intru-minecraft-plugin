@@ -122,7 +122,7 @@ public final class BukkitBonBlocField implements BonBlocField {
 
     private void startHiding() {
         if (hideTask == null) {
-            hideTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> new ArrayList<>(hotbars.keySet()).forEach(this::hideHeldItem), 1L, 4L);
+            hideTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> new ArrayList<>(hotbars.keySet()).forEach(this::hideHeldItem), 1L, 2L);
         }
     }
 
@@ -252,6 +252,7 @@ public final class BukkitBonBlocField implements BonBlocField {
     @Override
     public void fillHotbar(Collection<UUID> players, Target target) {
         Material material = Material.valueOf(target.key());
+        startHiding();
         for (UUID id : players) {
             Player player = Bukkit.getPlayer(id);
             if (player == null) {
@@ -261,7 +262,8 @@ public final class BukkitBonBlocField implements BonBlocField {
             for (int i = 0; i < HOTBAR; i++) {
                 player.getInventory().setItem(i, new ItemStack(material, 1));
             }
-            startHiding();
+            hideHeldItem(id); // aussitôt, puis au tick suivant : le serveur diffuse le vrai bloc en fin de tick
+            Bukkit.getScheduler().runTask(plugin, () -> hideHeldItem(id));
         }
     }
 
