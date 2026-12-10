@@ -44,6 +44,7 @@ class Client {
     this.bot = bot;
     this.log = [];
     this.mode = undefined;
+    this.teamMembers = new Map();
     this.attach();
   }
 
@@ -115,9 +116,22 @@ class Client {
         case 'action_bar':
           this.push('actionbar', { text: plain(data.text) });
           break;
-        case 'teams':
+        case 'teams': {
           this.push('team', { text: JSON.stringify(data, jsonSafe) });
+          // Appartenance aux équipes, pour savoir qui porte une croix ou un check devant son pseudo.
+          const name = data.team;
+          const mode = data.mode;
+          // Le mode est un nombre ou un nom selon la version du protocole : création, retrait, ajout, départ de joueurs.
+          const players = data.players ?? [];
+          if (mode === 0 || mode === 'add') this.teamMembers.set(name, new Set(players));
+          else if (mode === 1 || mode === 'remove') this.teamMembers.delete(name);
+          else if (mode === 3 || mode === 'join') {
+            const set = this.teamMembers.get(name) ?? new Set();
+            players.forEach((p) => set.add(p));
+            this.teamMembers.set(name, set);
+          } else if (mode === 4 || mode === 'leave') players.forEach((p) => this.teamMembers.get(name)?.delete(p));
           break;
+        }
         case 'scoreboard_display_objective':
           this.push('score_display', { position: String(data.position), name: String(data.name ?? '') });
           break;
@@ -212,6 +226,13 @@ class Client {
   /** Nombre d'entités « texte flottant » visibles (croix et checks au-dessus des têtes). */
   marksVisible() {
     return Object.values(this.bot.entities).filter((e) => e.name === 'text_display').length;
+  }
+
+  /** Nombre de joueurs qui portent une croix ou un check devant leur pseudo (équipes « prêt » et vote). */
+  nameMarks() {
+    const all = new Set();
+    for (const team of ['intrus_pret_oui', 'intrus_pret_non']) (this.teamMembers.get(team) ?? new Set()).forEach((p) => all.add(p));
+    return all.size;
   }
 
   gameMode() {
