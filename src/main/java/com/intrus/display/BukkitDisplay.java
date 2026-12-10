@@ -17,7 +17,10 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -26,6 +29,9 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
 
 /** {@link GameDisplay} branché sur Paper : titres, boss bar et sons Adventure, images du pack via la police. */
 public final class BukkitDisplay implements GameDisplay {
@@ -44,6 +50,19 @@ public final class BukkitDisplay implements GameDisplay {
     private final ReadyItems readyItems;
     /** Ce que le joueur avait dans l'emplacement avant qu'on y pose l'objet « prêt ». */
     private final Map<UUID, ItemStack> replaced = new HashMap<>();
+    /** Hauteur du pseudo flottant au-dessus du point d'attache sur la tête (là où s'affichait le pseudo habituel). */
+    static final float NAME_HEIGHT = 0.3f;
+    /** Hauteur de la croix ou du check : juste au-dessus du pseudo flottant. */
+    static final float MARK_HEIGHT = 0.8f;
+
+    /** Pseudo et croix/check d'un joueur, deux textes flottants montés l'un sur l'autre sur lui. */
+    private record Indicator(TextDisplay name, TextDisplay mark) {}
+
+    /** Qui voit le contour de qui : accusateur → accusé. */
+    private final Map<UUID, UUID> accusations = new HashMap<>();
+    private final PrivateGlow privateGlow;
+
+    private final Map<UUID, Indicator> indicators = new HashMap<>();
     private static final String MARK_YES = "intrus_pret_oui";
     private static final String MARK_NO = "intrus_pret_non";
     /** Pseudos qui portent une croix ou un check, pour les retirer même hors ligne. */
@@ -54,6 +73,7 @@ public final class BukkitDisplay implements GameDisplay {
     public BukkitDisplay(Plugin plugin) {
         this.plugin = plugin;
         this.readyItems = new ReadyItems(plugin);
+        this.privateGlow = new PrivateGlow(plugin.getLogger());
         clearScores(); // reste d'une partie interrompue par un crash
     }
 
@@ -202,8 +222,8 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void marks(Collection<UUID> players, Set<UUID> done) {
-        Team yes = markTeam(MARK_YES, Component.text(Glyphs.MARK_YES + " ", NamedTextColor.GREEN));
-        Team no = markTeam(MARK_NO, Component.text(Glyphs.MARK_NO + " ", NamedTextColor.RED));
+        Team yes = markTeam(MARK_YES);
+        Team no = markTeam(MARK_NO);
         Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         each(players, p -> {
             String name = p.getName();
@@ -213,12 +233,44 @@ public final class BukkitDisplay implements GameDisplay {
                     originalTeams.put(name, previous.getName());
                 }
             }
-            (done.contains(p.getUniqueId()) ? yes : no).addEntry(name);
+            boolean isDone = done.contains(p.getUniqueId());
+            (isDone ? yes : no).addEntry(name);
+            showIndicator(p, isDone);
         });
     }
 
     @Override
+    public void accusations(Map<UUID, UUID> now) {
+        // Un accusé qu'on a quitté perd son contour chez cet accusateur.
+        accusations.forEach((viewer, target) -> {
+            if (!target.equals(now.get(viewer))) {
+                glow(viewer, target, false);
+            }
+        });
+        now.forEach((viewer, target) -> glow(viewer, target, true));
+        accusations.clear();
+        accusations.putAll(now);
+    }
+
+    @Override
+    public void clearAccusations() {
+        accusations.forEach((viewer, target) -> glow(viewer, target, false));
+        accusations.clear();
+    }
+
+    private void glow(UUID viewerId, UUID targetId, boolean on) {
+        Player viewer = Bukkit.getPlayer(viewerId);
+        Player target = Bukkit.getPlayer(targetId);
+        if (viewer != null && target != null) {
+            privateGlow.set(viewer, target, on);
+        }
+    }
+
+    @Override
     public void clearMarks() {
+        for (UUID id : new LinkedHashSet<>(indicators.keySet())) {
+            removeIndicator(id);
+        }
         Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         for (String teamName : List.of(MARK_YES, MARK_NO)) {
             Team team = board.getTeam(teamName);
@@ -242,17 +294,62 @@ public final class BukkitDisplay implements GameDisplay {
     }
 
     /**
-     * Croix rouge ou check vert devant le pseudo, au-dessus de la tête : c'est le préfixe d'une équipe. Le pseudo
-     * reste toujours affiché (un texte flottant monté sur le joueur le recouvrait selon la version du client).
+     * Équipe de marque : sert à cacher le pseudo d'origine (remplacé par le texte flottant) et à garder la trace de
+     * qui est marqué.
      */
-    private static Team markTeam(String name, Component prefix) {
+    private static Team markTeam(String name) {
         Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
         Team team = board.getTeam(name);
         if (team == null) {
             team = board.registerNewTeam(name);
         }
-        team.prefix(prefix);
+        team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
+        team.color(NamedTextColor.YELLOW); // couleur du contour d'accusation (le pseudo d'origine est caché)
         return team;
+    }
+
+    /**
+     * Pseudo puis croix ou check par-dessus, au-dessus de la tête : deux textes flottants montés sur le joueur et
+     * cachés à lui-même. Un échec d'affichage ne doit jamais casser la partie.
+     */
+    private void showIndicator(Player player, boolean done) {
+        try {
+            Indicator indicator = indicators.get(player.getUniqueId());
+            if (indicator == null || !indicator.name().isValid() || !indicator.mark().isValid()) {
+                removeIndicator(player.getUniqueId());
+                indicator = new Indicator(
+                        floating(player, NAME_HEIGHT, 1f),
+                        floating(player, MARK_HEIGHT, 1.5f));
+                indicators.put(player.getUniqueId(), indicator);
+            }
+            indicator.name().text(Component.text(player.getName(), NamedTextColor.WHITE));
+            indicator.mark().text(done
+                    ? Component.text(Glyphs.MARK_YES, NamedTextColor.GREEN)
+                    : Component.text(Glyphs.MARK_NO, NamedTextColor.RED));
+        } catch (RuntimeException e) {
+            plugin.getLogger().warning("Indicateur de pseudo indisponible : " + e);
+        }
+    }
+
+    private TextDisplay floating(Player player, float height, float scale) {
+        TextDisplay display = player.getWorld().spawn(player.getLocation(), TextDisplay.class, td -> {
+            td.setBillboard(Display.Billboard.CENTER);
+            td.setBackgroundColor(Color.fromARGB(0));
+            td.setPersistent(false);
+            td.setTransformation(new Transformation(
+                    new Vector3f(0f, height, 0f), new AxisAngle4f(), new Vector3f(scale, scale, scale), new AxisAngle4f()));
+        });
+        player.addPassenger(display);
+        player.hideEntity(plugin, display);
+        return display;
+    }
+
+    private void removeIndicator(UUID id) {
+        Indicator indicator = indicators.remove(id);
+        if (indicator != null) {
+            indicator.name().remove();
+            indicator.mark().remove();
+        }
     }
 
     @Override
@@ -377,6 +474,7 @@ public final class BukkitDisplay implements GameDisplay {
 
     /** Rend au joueur son emplacement et retire son indicateur (aussi quand il se déconnecte en plein « prêt »). */
     public void release(UUID id) {
+        removeIndicator(id);
         Player player = Bukkit.getPlayer(id);
         if (player != null && replaced.containsKey(id)) {
             ItemStack previous = replaced.get(id);

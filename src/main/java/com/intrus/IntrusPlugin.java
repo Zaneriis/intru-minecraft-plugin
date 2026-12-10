@@ -80,6 +80,7 @@ public class IntrusPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new PlayerListener(gameManager, environment), this);
         getServer().getPluginManager().registerEvents(new ReadyListener(gameManager, display), this);
         getServer().getPluginManager().registerEvents(new VoteListener(vote), this);
+        getServer().getPluginManager().registerEvents(new com.intrus.game.NoPvpListener(), this);
 
         BukkitSetupView setupView = new BukkitSetupView(this, new File(getDataFolder(), "inventaires-setup"));
         setupManager = new SetupManager(arenas, id -> registry.get(id).isPresent(), setupView);

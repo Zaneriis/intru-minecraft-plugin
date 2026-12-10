@@ -57,6 +57,15 @@ public interface GameDisplay {
     /** Retire les croix et les checks au-dessus des têtes. */
     void clearMarks();
 
+    /**
+     * Contour jaune d'un joueur accusé, visible par son seul accusateur : {@code accusations} associe chaque votant
+     * au joueur qu'il accuse. Remplace l'état précédent (un accusé qui change perd son contour chez cet accusateur).
+     */
+    default void accusations(java.util.Map<UUID, UUID> accusations) {}
+
+    /** Retire tous les contours d'accusation. */
+    default void clearAccusations() {}
+
     /** Titre dans la couleur du type de message ; sous-titre gris. */
     default void title(Collection<UUID> to, MessageKind kind, String title, String subtitle) {
         title(to, title, subtitle);

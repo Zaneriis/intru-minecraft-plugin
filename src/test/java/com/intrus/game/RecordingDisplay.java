@@ -4,6 +4,7 @@ import com.intrus.display.GameDisplay;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -29,6 +30,8 @@ final class RecordingDisplay implements GameDisplay {
     final List<ActionBar> actionBars = new ArrayList<>();
     final List<Set<UUID>> marks = new ArrayList<>();
     int marksCleared;
+    final List<Map<UUID, UUID>> accusations = new ArrayList<>();
+    int accusationsCleared;
     final List<Highlight> highlights = new ArrayList<>();
     final List<Set<UUID>> readies = new ArrayList<>();
     int readyCleared;
@@ -111,6 +114,16 @@ final class RecordingDisplay implements GameDisplay {
     @Override
     public void marks(Collection<UUID> players, Set<UUID> done) {
         marks.add(Set.copyOf(done));
+    }
+
+    @Override
+    public void accusations(Map<UUID, UUID> accusations) {
+        this.accusations.add(Map.copyOf(accusations));
+    }
+
+    @Override
+    public void clearAccusations() {
+        accusationsCleared++;
     }
 
     @Override
