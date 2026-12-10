@@ -250,6 +250,7 @@ public final class BonBlocGame implements MiniGame {
             groups.add(eliminated.get(rounds.get(i)));
         }
         // Fin de l'épreuve : l'effet et la voix de fin, ensemble.
+        ctx.stopMusic();
         display.sound(audience(), Sounds.END_SFX);
         display.sound(audience(), Sounds.END_VOICE);
         List<UUID> winners = groups.isEmpty() ? List.of() : groups.get(0);

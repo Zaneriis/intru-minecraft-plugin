@@ -901,6 +901,13 @@ public final class GameSession {
         }
 
         @Override
+        public void stopMusic() {
+            if (token == runToken && phase == Phase.RUNNING) {
+                GameSession.this.stopMusic();
+            }
+        }
+
+        @Override
         public void finish(List<List<UUID>> rankingGroups) {
             finishRunning(token, rankingGroups);
         }

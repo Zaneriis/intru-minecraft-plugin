@@ -93,6 +93,16 @@ class GameSessionMusicTest {
     }
 
     @Test
+    void theGameCanCutTheMusicBeforeItFinishes() {
+        GameSession s = runningSession(ArenaDefinitions.BON_BLOC);
+        context.stopMusic();
+        assertTrue(display.stoppedSounds.contains(KEY));
+        ticker.advance(LOOP * 2);
+        assertEquals(1, display.musics.size());
+        assertEquals(GameSession.Phase.RUNNING, s.phase());
+    }
+
+    @Test
     void stoppingTheGameCutsTheMusic() {
         GameSession s = runningSession(ArenaDefinitions.BON_BLOC);
         s.stop();
