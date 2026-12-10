@@ -9,24 +9,27 @@ const WHEEL_ARROW = '';
 
 module.exports = {
   name: 'Partie complète : fondu, présentation, rôle, roue, prêt, décompte, vainqueur',
-  timeout: 150000,
+  timeout: 200000,
   async run(ctx) {
     const marks = new Map(ctx.everyone.map((c) => [c, c.mark()]));
     const since = (c) => marks.get(c);
     await ctx.cmd('start', 300);
 
-    // Étape 2 : fondu au noir et présentation en boss bar, pour tout le monde.
+    // Étape 2 : fondu au noir, puis le présentateur parle à tout le monde (chat + son), sans boss bar.
     for (const c of ctx.everyone) {
       await c.waitFor('title', (e) => e.text.includes(FADE), { since: since(c), label: 'fondu au noir' });
-      await c.waitFor('bossbar_add', (e) => e.text.includes('Présentation du mode'), {
+      await c.waitFor('chat', (e) => e.text.includes('Présentateur : Bienvenue'), {
         since: since(c),
-        label: 'boss bar de présentation',
+        label: 'première phrase du présentateur',
       });
+      await c.waitFor('sound', (e) => e.desc.includes('dulia:presenter.talk'), { since: since(c), label: 'son du présentateur' });
+      await c.waitFor('actionbar', () => true, { since: since(c), label: 'image du présentateur (barre d\'action)' });
+      assert.equal(c.all('bossbar_add', since(c)).filter((e) => e.text.includes('Présentation')).length, 0, 'plus de boss bar d\'attente');
     }
 
     // Étape 3 : seul l'intrus apprend son rôle (titre et son), après la présentation.
     await ctx.waitUntilAny(() => ctx.everyone.some((c) => c.find('title', (e) => e.text.includes("Tu es l'intrus"), since(c))), {
-      timeout: 20000,
+      timeout: 70000, // le discours du présentateur dure une quarantaine de secondes
       label: 'titre de rôle reçu par quelqu\'un',
     });
     await new Promise((r) => setTimeout(r, 500)); // laisse le temps aux autres de le recevoir s'ils devaient
