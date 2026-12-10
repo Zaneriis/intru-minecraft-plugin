@@ -2,7 +2,6 @@ package com.intrus.game;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.intrus.config.GameSettings;
@@ -142,11 +141,11 @@ class GameSessionDisplayTest {
         ticker.advance(Presenter.POSE_TICKS * 4);
         assertEquals(PresenterPose.QUIET, display.presenterPoses.get(display.presenterPoses.size() - 1));
         // Toutes les phrases passent par le chat, et la roue prend la suite.
-        ticker.advance(Presenter.totalTicks());
+        ticker.advance(Presenter.totalTicks() + GameSession.ROLE_TICKS);
         assertEquals(Presenter.LINES.size(),
                 display.sounds.stream().filter(x -> x.key().equals(Sounds.PRESENTER_TALK)).count());
         assertTrue(display.presenterCleared >= 1);
-        assertNotEquals(GameSession.Phase.COUNCIL, s.phase());
+        assertEquals(GameSession.Phase.WHEEL, s.phase());
     }
 
     @Test
