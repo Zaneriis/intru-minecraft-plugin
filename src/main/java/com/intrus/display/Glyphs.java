@@ -15,9 +15,9 @@ public final class Glyphs {
     public static final String FONT_NAME = "hud";
 
     public static final String FADE_BLACK = "";
-    /** Symboles du préfixe de pseudo (texte courant, lisible dans la police par défaut). */
-    public static final String MARK_YES = "✔";
-    public static final String MARK_NO = "✘";
+    /** Croix (icon_cross.png) et check (icon_check.png) du pack : à afficher en blanc pour garder leurs couleurs. */
+    public static final String MARK_NO = "\uE001";
+    public static final String MARK_YES = "\uE002";
     public static final String WHEEL_FRAME = "";
     public static final String WHEEL_ARROW = "";
     public static final String LOGO = "";

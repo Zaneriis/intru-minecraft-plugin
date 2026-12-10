@@ -319,13 +319,13 @@ public final class BukkitDisplay implements GameDisplay {
                 removeIndicator(player.getUniqueId());
                 indicator = new Indicator(
                         floating(player, NAME_HEIGHT, 1f),
-                        floating(player, MARK_HEIGHT, 1.5f));
+                        floating(player, MARK_HEIGHT, 2.5f));
                 indicators.put(player.getUniqueId(), indicator);
             }
             indicator.name().text(Component.text(player.getName(), NamedTextColor.WHITE));
             indicator.mark().text(done
-                    ? Component.text(Glyphs.MARK_YES, NamedTextColor.GREEN)
-                    : Component.text(Glyphs.MARK_NO, NamedTextColor.RED));
+                    ? Component.text(Glyphs.MARK_YES).font(HUD).color(NamedTextColor.WHITE)
+                    : Component.text(Glyphs.MARK_NO).font(HUD).color(NamedTextColor.WHITE));
         } catch (RuntimeException e) {
             plugin.getLogger().warning("Indicateur de pseudo indisponible : " + e);
         }
