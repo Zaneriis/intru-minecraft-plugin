@@ -68,6 +68,16 @@ final class RecordingDisplay implements GameDisplay {
         titles.add(new Title(Set.copyOf(to), title, subtitle));
     }
 
+    final List<String> wheelResults = new ArrayList<>();
+
+    @Override
+    public void wheel(Collection<UUID> to, String left, String center, String right, boolean last, String resultName) {
+        if (resultName != null) {
+            wheelResults.add(resultName);
+        }
+        wheel(to, left, center, right, last);
+    }
+
     @Override
     public void wheel(Collection<UUID> to, String left, String center, String right, boolean last) {
         wheels.add(new Wheel(Set.copyOf(to), left, center, right, last));

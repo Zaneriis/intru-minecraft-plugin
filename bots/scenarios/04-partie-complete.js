@@ -6,7 +6,6 @@ const assert = require('node:assert/strict');
 const FADE = '';
 const WHEEL_ARROW = '';
 
-const textDisplays = (c) => Object.values(c.bot.entities).filter((e) => e.name === 'text_display').length;
 
 module.exports = {
   name: 'Partie complète : fondu, présentation, rôle, roue, prêt, décompte, vainqueur',
@@ -50,7 +49,7 @@ module.exports = {
       await c.waitUntil(() => c.hotbar(4) === 'red_concrete', { label: `objet « pas prêt » de ${c.name}` });
     }
     const alice = ctx.players.Alice;
-    await alice.waitUntil(() => textDisplays(alice) >= 3, { label: 'indicateurs au-dessus des 3 autres joueurs' });
+    await alice.waitUntil(() => alice.nameMarks() >= 4, { label: 'marques devant les 4 pseudos' });
 
     // Chacun clique : l'objet passe au vert. Quand le dernier a cliqué, décompte 3, 2, 1.
     const clickMarks = new Map(ctx.everyone.map((c) => [c, c.mark()]));
@@ -71,7 +70,7 @@ module.exports = {
     for (const c of ctx.everyone) {
       await c.waitUntil(() => c.hotbar(4) === null, { label: `objet « prêt » retiré de ${c.name}` });
     }
-    await alice.waitUntil(() => textDisplays(alice) === 0, { label: 'indicateurs retirés' });
+    await alice.waitUntil(() => alice.nameMarks() === 0, { label: 'indicateurs retirés' });
 
     // Étape 10 : la partie se termine, titre du vainqueur pour tout le monde.
     await ctx.waitNoGame(60000);
