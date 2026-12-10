@@ -339,6 +339,9 @@ public final class GameSession {
             teleporter.toCouncil(List.of(), List.of(id));
         }
         env.send(id, MessageKind.ALERT, "Tu as quitté la manche : tu regardes jusqu'à la fin de l'épreuve.");
+        if (phase == Phase.RUNNING && music != null) {
+            display.music(List.of(id), music.key()); // sans attendre la prochaine relance du morceau
+        }
     }
 
     /** Tous les joueurs qui jouent la manche sont prêts : le décompte démarre (rien tant qu'il n'y en a aucun). */

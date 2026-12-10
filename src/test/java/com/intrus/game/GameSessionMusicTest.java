@@ -107,4 +107,18 @@ class GameSessionMusicTest {
         ticker.advance(LOOP * 2);
         assertTrue(display.musics.isEmpty());
     }
+
+    @Test
+    void aPlayerWhoComesBackMidGameHearsTheMusicAtOnce() {
+        GameSession s = runningSession(ArenaDefinitions.BON_BLOC);
+        env.quit(carol);
+        s.onPlayerQuit(carol);
+        ticker.advance(100);
+        assertEquals(1, display.musics.size());
+        env.online.add(carol);
+        s.onPlayerJoin(carol);
+        assertEquals(2, display.musics.size());
+        assertEquals(KEY, display.musics.get(1).key());
+        assertEquals(Set.of(carol), display.musics.get(1).to());
+    }
 }
