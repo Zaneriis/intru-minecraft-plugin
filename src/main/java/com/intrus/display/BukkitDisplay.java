@@ -117,6 +117,9 @@ public final class BukkitDisplay implements GameDisplay {
         each(to, p -> p.showTitle(t));
     }
 
+    /** Durée d'affichage d'une image de la roue : plus que le plus grand écart entre deux images. */
+    static final int WHEEL_STAY_TICKS = 20;
+
     @Override
     public void wheel(Collection<UUID> to, String left, String center, String right, boolean last) {
         wheel(to, left, center, right, last, null);
@@ -134,7 +137,10 @@ public final class BukkitDisplay implements GameDisplay {
         Component arrow = last && resultName != null
                 ? Style.render(MessageKind.RESULT, resultName)
                 : Component.text(Glyphs.WHEEL_ARROW).font(HUD);
-        Title t = Title.title(cases, arrow, Title.Times.times(Duration.ZERO, ticks(last ? 60 : 6), Duration.ZERO));
+        // Le titre doit rester affiché au moins jusqu'à l'image suivante (écart max. : WheelAnimation.INTERVALS),
+        // sinon la roue disparaît entre deux décalages quand elle ralentit et clignote.
+        Title t = Title.title(cases, arrow,
+                Title.Times.times(Duration.ZERO, ticks(last ? 60 : WHEEL_STAY_TICKS), Duration.ZERO));
         each(to, p -> p.showTitle(t));
     }
 
