@@ -58,6 +58,13 @@ class BonBlocGameTest {
             fills.add(new HashSet<>(players));
         }
 
+        final List<Set<UUID>> clears = new ArrayList<>();
+
+        @Override
+        public void clearHotbar(Collection<UUID> players) {
+            clears.add(new HashSet<>(players));
+        }
+
         @Override
         public void vanish(String map, Target target) {
             vanished++;
@@ -205,10 +212,10 @@ class BonBlocGameTest {
         ticker.advance(BonBlocRules.FADE_TICKS);
         advanceToVanish(1);
         assertEquals(1, field.vanished);
-        // 10 s d'observation (10 à 1) puis 5 s avant la disparition au round 1 (5 à 1) : une voix par seconde.
-        assertEquals(2, display.soundCount(Sounds.voice(5)));
-        assertEquals(2, display.soundCount(Sounds.voice(1)));
-        assertEquals(1, display.soundCount(Sounds.voice(10)));
+        // Pas de voix dans les comptes à rebours du bon bloc (seul le 3, 2, 1 de départ en a).
+        for (int n = 1; n <= 10; n++) {
+            assertEquals(0, display.soundCount(Sounds.voice(n)), "voix " + n);
+        }
         assertEquals(1, field.entered.size());
         ticker.advance(BonBlocRules.AFTER_VANISH_TICKS + BonBlocRules.FADE_TICKS);
         assertEquals(2, field.entered.size());
@@ -348,5 +355,15 @@ class BonBlocGameTest {
     void theIntrusIsToldAboutHisPowerAtTheStart() {
         startAll(Set.of(bob));
         assertTrue(display.actionBars.stream().anyMatch(b -> b.to().equals(Set.of(bob)) && b.text().contains("0,5 s")));
+    }
+
+    @Test
+    void theHotbarIsClearedForTheSurvivorsAtTheStartOfEachRound() {
+        startAll(Set.of(bob));
+        ticker.advance(BonBlocRules.FADE_TICKS);
+        assertEquals(List.of(Set.of(alice, bob, carol)), field.clears);
+        advanceToVanish(1);
+        ticker.advance(BonBlocRules.AFTER_VANISH_TICKS + BonBlocRules.FADE_TICKS);
+        assertEquals(2, field.clears.size(), "vidée de nouveau au round 2");
     }
 }

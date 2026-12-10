@@ -29,6 +29,9 @@ public interface BonBlocField {
     /** Remplit toute la barre d'inventaire de ces joueurs avec le bloc annoncé. */
     void fillHotbar(Collection<UUID> players, Target target);
 
+    /** Vide la barre d'inventaire de ces joueurs (le bloc du round précédent), leur barre d'origine reste gardée. */
+    void clearHotbar(Collection<UUID> players);
+
     /** Fait disparaître tous les blocs du sol de l'arène qui ne sont pas du type annoncé. */
     void vanish(String map, Target target);
 

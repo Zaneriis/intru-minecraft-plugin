@@ -24,21 +24,6 @@ class BonBlocRulesTest {
     }
 
     @Test
-    void theTimerSaysOneNumberPerSecondUntilTheFloorVanishes() {
-        List<long[]> voices = BonBlocRules.secondVoices(100);
-        assertEquals(5, voices.size());
-        assertEquals(0L, voices.get(0)[0]);
-        assertEquals(5L, voices.get(0)[1]);
-        assertEquals(80L, voices.get(4)[0]);
-        assertEquals(1L, voices.get(4)[1]);
-        // 10 s : de 10 à 1, jamais plus de dix voix.
-        assertEquals(10, BonBlocRules.secondVoices(200).size());
-        assertEquals(10, BonBlocRules.secondVoices(400).size());
-        // Moins d'une seconde : rien à dire.
-        assertEquals(0, BonBlocRules.secondVoices(19).size());
-    }
-
-    @Test
     void frenchNamesAgreeWithTheColor() {
         assertEquals("Laine bleue", BlockNames.french("BLUE_WOOL"));
         assertEquals("Béton bleu clair", BlockNames.french("LIGHT_BLUE_CONCRETE"));

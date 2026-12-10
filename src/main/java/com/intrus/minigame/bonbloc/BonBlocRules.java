@@ -1,8 +1,5 @@
 package com.intrus.minigame.bonbloc;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /** Les durées et le barème du Bon bloc (document : « Épreuve 5 : Le bon bloc »). Du Java pur, facile à tester. */
 public final class BonBlocRules {
 
@@ -33,17 +30,5 @@ public final class BonBlocRules {
     public static long delayTicks(int round) {
         int r = Math.max(1, Math.min(MAX_ROUNDS, round));
         return Math.round(100 - 80.0 * (r - 1) / (MAX_ROUNDS - 1));
-    }
-
-    /**
-     * Les voix du minuteur : le chiffre des secondes restantes (10 au plus), dit chaque seconde jusqu'à la
-     * disparition. Chaque paire donne le décalage en ticks après le début du délai et le chiffre.
-     */
-    public static List<long[]> secondVoices(long delay) {
-        List<long[]> voices = new ArrayList<>();
-        for (long n = Math.min(10, delay / 20); n >= 1; n--) {
-            voices.add(new long[] {delay - 20 * n, n});
-        }
-        return voices;
     }
 }
