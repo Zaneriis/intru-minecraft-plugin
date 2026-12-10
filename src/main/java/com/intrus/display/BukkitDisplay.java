@@ -146,7 +146,7 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void sound(Collection<UUID> to, String key) {
-        Sound sound = Sound.sound(Key.key(key), Sound.Source.MASTER, 1f, 1f);
+        Sound sound = Sound.sound(Key.key(key), Sound.Source.WEATHER, 1f, 1f);
         each(to, p -> p.playSound(sound));
     }
 
