@@ -1,0 +1,341 @@
+{
+  "music.party_game_8bit": {
+    "sounds": [
+      {
+        "name": "dulia:music/party_game_8bit",
+        "stream": true
+      }
+    ]
+  },
+  "music.cafe_bossa": {
+    "sounds": [
+      {
+        "name": "dulia:music/cafe_bossa",
+        "stream": true
+      }
+    ]
+  },
+  "music.pixels": {
+    "sounds": [
+      {
+        "name": "dulia:music/pixels",
+        "stream": true
+      }
+    ]
+  },
+  "music.glitching_through_the_sky": {
+    "sounds": [
+      {
+        "name": "dulia:music/glitching_through_the_sky",
+        "stream": true
+      }
+    ]
+  },
+  "music.ending": {
+    "sounds": [
+      {
+        "name": "dulia:music/ending",
+        "stream": true
+      }
+    ]
+  },
+  "sfx.countdown": {
+    "sounds": [
+      "dulia:sfx/countdown"
+    ]
+  },
+  "sfx.kill": {
+    "sounds": [
+      "dulia:sfx/kill"
+    ]
+  },
+  "woolbow.pop": {
+    "sounds": [
+      "dulia:woolbow/pop"
+    ]
+  },
+  "sfx.alert_imminent": {
+    "sounds": [
+      "dulia:sfx/alert_imminent"
+    ]
+  },
+  "sfx.alert_info": {
+    "sounds": [
+      "dulia:sfx/alert_info"
+    ]
+  },
+  "sfx.checkpoint": {
+    "sounds": [
+      "dulia:sfx/checkpoint"
+    ]
+  },
+  "sfx.countdown_classic": {
+    "sounds": [
+      "dulia:sfx/countdown_classic"
+    ]
+  },
+  "sfx.death": {
+    "sounds": [
+      "dulia:sfx/death"
+    ]
+  },
+  "sfx.difficulty_increase": {
+    "sounds": [
+      "dulia:sfx/difficulty_increase"
+    ]
+  },
+  "sfx.game_lose": {
+    "sounds": [
+      "dulia:sfx/game_lose"
+    ]
+  },
+  "sfx.game_win": {
+    "sounds": [
+      "dulia:sfx/game_win"
+    ]
+  },
+  "sfx.goal_complete": {
+    "sounds": [
+      "dulia:sfx/goal_complete"
+    ]
+  },
+  "sfx.platform_shrink": {
+    "sounds": [
+      "dulia:sfx/platform_shrink"
+    ]
+  },
+  "sfx.round_end": {
+    "sounds": [
+      "dulia:sfx/round_end"
+    ]
+  },
+  "sfx.round_next": {
+    "sounds": [
+      "dulia:sfx/round_next"
+    ]
+  },
+  "sfx.rules": {
+    "sounds": [
+      "dulia:sfx/rules"
+    ]
+  },
+  "sfx.speed_increase": {
+    "sounds": [
+      "dulia:sfx/speed_increase"
+    ]
+  },
+  "sfx.spot_taken": {
+    "sounds": [
+      "dulia:sfx/spot_taken"
+    ]
+  },
+  "sfx.team_eliminated": {
+    "sounds": [
+      "dulia:sfx/team_eliminated"
+    ]
+  },
+  "sfx.teleport": {
+    "sounds": [
+      "dulia:sfx/teleport"
+    ]
+  },
+  "intrus.role": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "wheel.tick": {
+    "sounds": [
+      {
+        "name": "minecraft:ui.button.click",
+        "type": "event",
+        "pitch": 1.6
+      }
+    ]
+  },
+  "wheel.stop": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.levelup",
+        "type": "event"
+      }
+    ]
+  },
+  "fade.whoosh": {
+    "sounds": [
+      "dulia:sfx/teleport"
+    ]
+  },
+  "vote.call": {
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event"
+      }
+    ]
+  },
+  "vote.cast": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.hat",
+        "type": "event"
+      }
+    ]
+  },
+  "reveal.sting": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.elder_guardian.curse",
+        "type": "event"
+      }
+    ]
+  },
+  "points.transfer": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.experience_orb.pickup",
+        "type": "event"
+      }
+    ]
+  },
+  "game.victory": {
+    "sounds": [
+      "dulia:sfx/game_win"
+    ]
+  },
+  "infection.heartbeat": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.heartbeat",
+        "type": "event"
+      }
+    ]
+  },
+  "escalier.drumroll": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.snare",
+        "type": "event"
+      }
+    ]
+  },
+  "chrono.second": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.pling",
+        "type": "event"
+      }
+    ]
+  },
+  "chrono.hidden": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.didgeridoo",
+        "type": "event"
+      }
+    ]
+  },
+  "chrono.tick": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.hat",
+        "type": "event",
+        "volume": 0.3
+      }
+    ]
+  },
+  "bonbloc.tick": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.hat",
+        "type": "event"
+      }
+    ]
+  },
+  "tir.warning": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event"
+      }
+    ]
+  },
+  "epreuve.pre_chrono": {
+    "sounds": [
+      "dulia:epreuve/pre_chrono"
+    ]
+  },
+  "epreuve.start_voice": {
+    "sounds": [
+      "dulia:epreuve/start_voice"
+    ]
+  },
+  "epreuve.start_go": {
+    "sounds": [
+      "dulia:epreuve/start_go"
+    ]
+  },
+  "epreuve.end_sfx": {
+    "sounds": [
+      "dulia:epreuve/end_sfx"
+    ]
+  },
+  "epreuve.end_voice": {
+    "sounds": [
+      "dulia:epreuve/end_voice"
+    ]
+  },
+  "voice.1": {
+    "sounds": [
+      "dulia:epreuve/voice_1"
+    ]
+  },
+  "voice.2": {
+    "sounds": [
+      "dulia:epreuve/voice_2"
+    ]
+  },
+  "voice.3": {
+    "sounds": [
+      "dulia:epreuve/voice_3"
+    ]
+  },
+  "voice.4": {
+    "sounds": [
+      "dulia:epreuve/voice_4"
+    ]
+  },
+  "voice.5": {
+    "sounds": [
+      "dulia:epreuve/voice_5"
+    ]
+  },
+  "voice.6": {
+    "sounds": [
+      "dulia:epreuve/voice_6"
+    ]
+  },
+  "voice.7": {
+    "sounds": [
+      "dulia:epreuve/voice_7"
+    ]
+  },
+  "voice.8": {
+    "sounds": [
+      "dulia:epreuve/voice_8"
+    ]
+  },
+  "voice.9": {
+    "sounds": [
+      "dulia:epreuve/voice_9"
+    ]
+  },
+  "voice.10": {
+    "sounds": [
+      "dulia:epreuve/voice_10"
+    ]
+  }
+}
