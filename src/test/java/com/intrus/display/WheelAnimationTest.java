@@ -70,4 +70,11 @@ class WheelAnimationTest {
         assertTrue(Glyphs.wheel("test-a").isEmpty());
         assertEquals("", Glyphs.wheel("woolbow").orElseThrow());
     }
+
+    @Test
+    void eachWheelImageStaysDisplayedUntilTheNextOne() {
+        int maxGap = java.util.Arrays.stream(WheelAnimation.INTERVALS).max().orElseThrow();
+        assertTrue(BukkitDisplay.WHEEL_STAY_TICKS >= maxGap,
+                "sinon la roue disparaît entre deux images et clignote");
+    }
 }

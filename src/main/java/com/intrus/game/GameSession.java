@@ -67,6 +67,9 @@ public final class GameSession {
     private final GameSettings settings;
     private final GameEnvironment env;
     private final Ticker ticker;
+    /** Musique de l'épreuve en cours, s'il y en a une, et la relance prévue à la fin du morceau. */
+    private Musics.Music music;
+    private Ticker.Handle musicLoop;
     private final MiniGameRegistry registry;
     private final VotePhase votePhase;
     private final GameDisplay display;
@@ -288,9 +291,6 @@ public final class GameSession {
             return;
         }
         env.broadcast(MessageKind.ALERT, env.name(id) + " s'est déconnecté.");
-        if (music != null) {
-            display.stopSound(List.of(id), music.key()); // il part, la musique ne doit pas le suivre à la prochaine épreuve
-        }
         ready.remove(id);
         watchingRound.remove(id);
         droppedThisRound.add(id);
@@ -822,10 +822,6 @@ public final class GameSession {
             pending = null;
         }
     }
-
-    /** Musique de l'épreuve en cours, s'il y en a une, et la relance prévue à la fin du morceau. */
-    private Musics.Music music;
-    private Ticker.Handle musicLoop;
 
     private void startMusic() {
         stopMusic();

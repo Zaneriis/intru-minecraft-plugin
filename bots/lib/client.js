@@ -217,6 +217,11 @@ class Client {
     return this.bot.players[name]?.entity;
   }
 
+  /** Nom de l'objet que {@code name} tient en main, vu par ce client (null si la main est vide). */
+  seesHeldItem(name) {
+    return this.entityOf(name)?.heldItem?.name ?? null;
+  }
+
   /** Vrai si {@code name} brille (effet lumineux) du point de vue de ce client. */
   seesGlowing(name) {
     const flags = this.entityOf(name)?.metadata?.[0];

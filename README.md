@@ -17,6 +17,13 @@ mvn verify                                  # compile, lance les tests, produit 
 scripts/smoke-test.sh target/Intrus.jar     # démarre un vrai Paper 26.3 avec le plugin puis l'arrête
 ```
 
+## Dépendance : ProtocolLib
+
+Le plugin dépend de **ProtocolLib** (`plugins/ProtocolLib.jar` sur le serveur) : Le bon bloc l'utilise pour cacher aux autres
+joueurs le bloc tenu en main. Il faut le build de développement
+(<https://github.com/dmulloy2/ProtocolLib/releases/tag/dev-build>), les versions publiées ne suivent pas les dernières
+versions de Minecraft. La CI et `run.bat` le téléchargent.
+
 ## Workflow
 
 - Une étape = une petite pull request, qui indique les fiches du document qu'elle couvre et donne une

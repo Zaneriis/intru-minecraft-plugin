@@ -65,7 +65,7 @@ public class IntrusPlugin extends JavaPlugin {
         gameManager.setDisplay(display);
         Arenas arenas = new Arenas(new File(getDataFolder(), "arenes"));
         BonBlocGuard bonBlocGuard = new BonBlocGuard();
-        BukkitBonBlocField bonBlocField = new BukkitBonBlocField(arenas, new Random(), bonBlocGuard);
+        BukkitBonBlocField bonBlocField = new BukkitBonBlocField(this, arenas, new Random(), bonBlocGuard);
         registry.register(new MiniGameRegistry.Entry(
                 ArenaDefinitions.BON_BLOC,
                 "Le bon bloc",

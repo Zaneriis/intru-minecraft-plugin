@@ -38,6 +38,11 @@ for name in ViaVersion ViaBackwards; do
   curl -fsSL -H "User-Agent: $UA" -o "plugins/$name.jar" "$url"
 done
 
+# ---- ProtocolLib (dépendance du plugin) : build de développement, le seul qui suit les dernières versions de Minecraft ----
+PROTOCOLLIB_URL="${PROTOCOLLIB_URL:-https://github.com/dmulloy2/ProtocolLib/releases/download/dev-build/ProtocolLib.jar}"
+echo "Téléchargement de ProtocolLib"
+curl -fsSL -H "User-Agent: $UA" -o plugins/ProtocolLib.jar "$PROTOCOLLIB_URL"
+
 cp "$PLUGIN_JAR" plugins/
 PWD_RUN="$(pwd)"
 echo "eula=true" > eula.txt
