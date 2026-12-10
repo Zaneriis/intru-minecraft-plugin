@@ -1,0 +1,184 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/fade_black.png",
+      "ascent": 512,
+      "height": 1024,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/icon_cross.png",
+      "ascent": 8,
+      "height": 9,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/icon_check.png",
+      "ascent": 8,
+      "height": 9,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_infection.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_woolbow.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_escalier.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_chrono.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_bon_bloc.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_couloir.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_tir_reflexe.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_coffres.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_trouve_bloc.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_sumo.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_frame.png",
+      "ascent": 24,
+      "height": 32,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/wheel_arrow.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/logo_intrus.png",
+      "ascent": 16,
+      "height": 16,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/icon_lock.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/icon_unlock.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/icon_bar_empty.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/icon_bar_full.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}
