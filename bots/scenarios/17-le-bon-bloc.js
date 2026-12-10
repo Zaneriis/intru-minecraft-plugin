@@ -76,6 +76,10 @@ module.exports = {
     }
 
     // 4 bis. Chacun tient son bloc, mais les autres joueurs voient une main vide (sinon l'intrus se trahirait).
+    // On laisse le temps aux paquets d'équipement d'arriver (sinon l'assertion passerait à vide), et on vérifie que
+    // chaque joueur, lui, voit bien son propre bloc en main.
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    for (const c of ctx.everyone) assert.equal(c.hotbar(0), ITEM[colour], `${c.name} voit son propre bloc`);
     for (const viewer of ctx.everyone) {
       for (const holder of ctx.everyone) {
         if (viewer === holder) continue;

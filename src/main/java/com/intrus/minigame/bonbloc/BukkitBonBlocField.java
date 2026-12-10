@@ -89,6 +89,7 @@ public final class BukkitBonBlocField implements BonBlocField {
             hider.register();
         } else {
             this.hider = null;
+            plugin.getLogger().warning("ProtocolLib est absent : le bloc tenu en main sera visible des autres joueurs (l'intrus se trahirait).");
         }
         guard.onQuit(this::release);
     }
