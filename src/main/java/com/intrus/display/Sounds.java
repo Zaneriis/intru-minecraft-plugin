@@ -33,7 +33,7 @@ public final class Sounds {
         }
         return "dulia:voice." + n;
     }
-    // Le pack n'a pas (encore) de sons propres au bon bloc : on réutilise ceux qui existent.
+    // Sons propres au bon bloc, avec repli vanilla dans le pack jusqu'à la livraison d'un vrai fichier.
     public static final String BONBLOC_ANNOUNCE = "dulia:bonbloc.announce";
     public static final String BONBLOC_VANISH = "minecraft:block.lava.extinguish";
     public static final String BONBLOC_FALL = "dulia:bonbloc.fall";

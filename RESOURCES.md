@@ -61,6 +61,10 @@ existe mais il est moins bon ; **Optionnel** = bonus.
 
 | Statut | Clé | Ce que je voudrais | Utilisé pour | Priorité | En attendant |
 |---|---|---|---|---|---|
+| ⬜ | `ready.off` | Clic discret de désactivation | Un joueur annule « prêt » | Optionnel | `ui.button.click` grave |
+| ⬜ | `rules.sting` | Petit jingle d'annonce (1 à 2 s) | Annonce des règles avant la phase « prêt » | Optionnel | `block.note_block.bell` |
+| ⬜ | `bonbloc.announce` | Note aiguë à l'annonce du bloc | Le bon bloc : annonce | Optionnel | `block.note_block.chime` |
+| ⬜ | `bonbloc.fall` | Son de chute | Le bon bloc : joueur éliminé | Optionnel | `entity.player.big_fall` |
 | ⬜ | `intrus.role` | Son discret et court (moins de 1 s), entendu par l'intrus seul | Tirage : « Tu es l'intrus » (étapes 2 et 9) | Souhaité | `block.amethyst_block.chime` |
 | ⬜ | `wheel.tick` | Clic de roue de loterie très court | Chaque décalage de la roue (étape 3) | Souhaité | `ui.button.click` aigu |
 | ⬜ | `wheel.stop` | Petit jingle d'arrêt (1 s) | Roue arrêtée sur l'épreuve choisie | Souhaité | `entity.player.levelup` |
