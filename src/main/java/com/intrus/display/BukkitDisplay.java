@@ -35,6 +35,15 @@ import org.joml.Vector3f;
 
 /** {@link GameDisplay} branché sur Paper : titres, boss bar et sons Adventure, images du pack via la police. */
 public final class BukkitDisplay implements GameDisplay {
+    /**
+     * Catégorie sonore de tous les sons du plugin. On détourne volontairement WEATHER : le pack de
+     * ressources la renomme « Effets sonores » / « Sound effects » (lang fr_fr / en_us), et HOSTILE
+     * est réservée à la future musique (« Musique custom »). Ne pas remplacer par MASTER, qui n'est
+     * pas réglable séparément. Sans le pack, le slider reste « Météo ». Déployer le nouveau SHA-1
+     * du pack en même temps que le plugin.
+     */
+    private static final Sound.Source SOUND_SOURCE = Sound.Source.WEATHER;
+
 
     private static final Key HUD = Key.key(Glyphs.FONT_NAMESPACE, Glyphs.FONT_NAME);
     private static final long BLACK_FADE_TICKS = 10;
@@ -146,7 +155,7 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void sound(Collection<UUID> to, String key) {
-        Sound sound = Sound.sound(Key.key(key), Sound.Source.WEATHER, 1f, 1f);
+        Sound sound = Sound.sound(Key.key(key), SOUND_SOURCE, 1f, 1f);
         each(to, p -> p.playSound(sound));
     }
 
