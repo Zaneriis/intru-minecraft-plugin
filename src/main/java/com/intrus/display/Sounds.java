@@ -14,9 +14,9 @@ public final class Sounds {
     public static final String POINTS_TRANSFER = "dulia:points.transfer";
     public static final String VICTORY = "dulia:game.victory";
     public static final String VOTE_CAST = "dulia:vote.cast";
-    public static final String RULES = "dulia:sfx.rules";
-    public static final String READY_ON = "dulia:sfx.checkpoint";
-    public static final String READY_OFF = "dulia:sfx.alert_info";
+    public static final String RULES = "dulia:rules.sting";
+    public static final String READY_ON = "dulia:ready.on";
+    public static final String READY_OFF = "dulia:ready.off";
     /** Son d'attente joué quand tous sont prêts, avant le 3, 2, 1. */
     public static final String PRE_CHRONO = "dulia:epreuve.pre_chrono";
     /** Départ de l'épreuve : la voix et l'effet « Go » se jouent ensemble. */
@@ -34,7 +34,7 @@ public final class Sounds {
         return "dulia:voice." + n;
     }
     // Le pack n'a pas (encore) de sons propres au bon bloc : on réutilise ceux qui existent.
-    public static final String BONBLOC_ANNOUNCE = "dulia:sfx.alert_info";
+    public static final String BONBLOC_ANNOUNCE = "dulia:bonbloc.announce";
     public static final String BONBLOC_VANISH = "minecraft:block.lava.extinguish";
-    public static final String BONBLOC_FALL = "dulia:sfx.death";
+    public static final String BONBLOC_FALL = "dulia:bonbloc.fall";
 }
