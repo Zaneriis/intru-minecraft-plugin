@@ -41,6 +41,19 @@ final class RecordingDisplay implements GameDisplay {
     int titlesCleared;
     final List<String> stoppedSounds = new ArrayList<>();
 
+    final List<com.intrus.display.PresenterPose> presenterPoses = new ArrayList<>();
+    int presenterCleared;
+
+    @Override
+    public void presenter(Collection<UUID> to, com.intrus.display.PresenterPose pose) {
+        presenterPoses.add(pose);
+    }
+
+    @Override
+    public void clearPresenter(Collection<UUID> to) {
+        presenterCleared++;
+    }
+
     @Override
     public void beams(UUID from, Collection<UUID> to) {
         beams.add(new Beam(from, Set.copyOf(to)));

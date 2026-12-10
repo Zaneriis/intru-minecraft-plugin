@@ -437,6 +437,17 @@ public final class BukkitDisplay implements GameDisplay {
         each(to, p -> p.sendActionBar(text));
     }
 
+    @Override
+    public void presenter(Collection<UUID> to, PresenterPose pose) {
+        Component image = Component.text(Glyphs.presenter(pose)).font(HUD).color(NamedTextColor.WHITE);
+        each(to, p -> p.sendActionBar(image));
+    }
+
+    @Override
+    public void clearPresenter(Collection<UUID> to) {
+        each(to, p -> p.sendActionBar(Component.empty()));
+    }
+
     // ---------------------------------------------- points sous les pseudos
 
     private static final String POINTS_OBJECTIVE = "intrus_points";

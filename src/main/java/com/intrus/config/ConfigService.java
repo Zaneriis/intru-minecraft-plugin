@@ -34,7 +34,6 @@ public final class ConfigService {
         KEYS.put("intrus.count", Type.POSITIVE_INT);
         KEYS.put("intrus.ratio", Type.RATIO);
         KEYS.put("intrus.redraw-each-round", Type.BOOLEAN);
-        KEYS.put("timing.council-seconds", Type.POSITIVE_INT);
         KEYS.put("timing.vote-seconds", Type.POSITIVE_INT);
         KEYS.put("resource-pack.required", Type.BOOLEAN);
     }
@@ -78,7 +77,6 @@ public final class ConfigService {
             case "intrus.count" -> String.valueOf(s.intrusCount());
             case "intrus.ratio" -> String.valueOf(s.intrusRatio());
             case "intrus.redraw-each-round" -> String.valueOf(s.redrawEachRound());
-            case "timing.council-seconds" -> String.valueOf(s.councilSeconds());
             case "timing.vote-seconds" -> String.valueOf(s.voteSeconds());
             case "resource-pack.required" -> String.valueOf(s.resourcePackRequired());
             default -> throw new IllegalStateException("clé sans valeur par défaut : " + key);
