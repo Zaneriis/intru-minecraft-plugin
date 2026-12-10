@@ -32,11 +32,19 @@ final class RecordingDisplay implements GameDisplay {
     int marksCleared;
     final List<Map<UUID, UUID>> accusations = new ArrayList<>();
     int accusationsCleared;
+    record Beam(UUID from, Set<UUID> to) {}
+
+    final List<Beam> beams = new ArrayList<>();
     final List<Highlight> highlights = new ArrayList<>();
     final List<Set<UUID>> readies = new ArrayList<>();
     int readyCleared;
     int titlesCleared;
     final List<String> stoppedSounds = new ArrayList<>();
+
+    @Override
+    public void beams(UUID from, Collection<UUID> to) {
+        beams.add(new Beam(from, Set.copyOf(to)));
+    }
 
     @Override
     public void clearTitle(Collection<UUID> to) {

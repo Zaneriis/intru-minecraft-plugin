@@ -661,6 +661,7 @@ public final class GameSession {
         display.sound(audience(), Sounds.REVEAL);
         highlighted = intrus.stream().filter(id -> !absent.contains(id)).collect(Collectors.toUnmodifiableSet());
         display.highlight(highlighted, true);
+        showBeams(votes);
 
         VoteResolver.Rules rules = new VoteResolver.Rules(
                 settings.goodVote(), settings.badVotePenalty(), settings.abstainPenalty(), settings.intrusLossCap());
@@ -688,6 +689,17 @@ public final class GameSession {
         } else {
             nextRound();
         }
+    }
+
+    /** Un faisceau jaune de la tête de l'intrus désigné vers la tête de chaque joueur qui l'a bien trouvé. */
+    private void showBeams(Map<UUID, UUID> votes) {
+        Map<UUID, List<UUID>> byIntrus = new LinkedHashMap<>();
+        votes.forEach((voter, target) -> {
+            if (intrus.contains(target) && !intrus.contains(voter) && !absent.contains(target)) {
+                byIntrus.computeIfAbsent(target, k -> new ArrayList<>()).add(voter);
+            }
+        });
+        byIntrus.forEach(display::beams);
     }
 
     private void restoreWatchers() {

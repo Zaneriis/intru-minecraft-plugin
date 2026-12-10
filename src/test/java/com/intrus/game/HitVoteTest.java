@@ -257,6 +257,8 @@ class HitVoteTest {
         assertEquals(before.get(intrus) - 20, s.scores().get(intrus));
         assertEquals(before.get(others.get(0)) + 20, s.scores().get(others.get(0)));
         assertEquals(before.get(others.get(1)) - 20, s.scores().get(others.get(1)));
+        // Un faisceau part de l'intrus vers le seul innocent qui l'a bien désigné (pas vers l'abstentionniste).
+        assertEquals(List.of(new RecordingDisplay.Beam(intrus, Set.of(others.get(0)))), display.beams);
         // La lueur est retirée avant la fin de la partie.
         ticker.advance(100_000);
         assertTrue(s.isOver());
