@@ -123,6 +123,9 @@ public final class BonBlocGame implements MiniGame {
     private void beginRound() {
         display.title(audience(), MessageKind.INFO, "Round " + round + "/" + BonBlocRules.MAX_ROUNDS, "Joueurs restants : " + alive.size());
         display.countdown(audience(), MessageKind.INFO, "Observe la map", BonBlocRules.OBSERVE_TICKS);
+        for (long[] voice : BonBlocRules.secondVoices(BonBlocRules.OBSERVE_TICKS)) {
+            later(voice[0], () -> display.sound(audience(), Sounds.voice((int) voice[1])));
+        }
         startPolling();
         later(BonBlocRules.OBSERVE_TICKS, this::announce);
     }
@@ -159,8 +162,8 @@ public final class BonBlocGame implements MiniGame {
     /** Le chrono de disparition part de l'annonce aux autres joueurs. */
     private void startFuse(Target target, long delay) {
         display.countdown(audience(), MessageKind.COUNTDOWN, "Le sol va disparaître", delay);
-        for (long offset : BonBlocRules.tickOffsets(delay)) {
-            later(offset, () -> display.sound(alivePlayers(), Sounds.BONBLOC_TICK));
+        for (long[] voice : BonBlocRules.secondVoices(delay)) {
+            later(voice[0], () -> display.sound(alivePlayers(), Sounds.voice((int) voice[1])));
         }
         later(delay, () -> vanish(target));
     }
@@ -238,6 +241,9 @@ public final class BonBlocGame implements MiniGame {
         for (int i = rounds.size() - 1; i >= 0; i--) {
             groups.add(eliminated.get(rounds.get(i)));
         }
+        // Fin de l'épreuve : l'effet et la voix de fin, ensemble.
+        display.sound(audience(), Sounds.END_SFX);
+        display.sound(audience(), Sounds.END_VOICE);
         List<UUID> winners = groups.isEmpty() ? List.of() : groups.get(0);
         String names = winners.stream().map(env()::name).collect(Collectors.joining(", "));
         finish(groups, "Survivant :", names);

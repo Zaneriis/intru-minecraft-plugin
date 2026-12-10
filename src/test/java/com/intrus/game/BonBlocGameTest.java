@@ -205,7 +205,10 @@ class BonBlocGameTest {
         ticker.advance(BonBlocRules.FADE_TICKS);
         advanceToVanish(1);
         assertEquals(1, field.vanished);
-        assertTrue(display.soundCount(Sounds.BONBLOC_TICK) > 5);
+        // 10 s d'observation (10 à 1) puis 5 s avant la disparition au round 1 (5 à 1) : une voix par seconde.
+        assertEquals(2, display.soundCount(Sounds.voice(5)));
+        assertEquals(2, display.soundCount(Sounds.voice(1)));
+        assertEquals(1, display.soundCount(Sounds.voice(10)));
         assertEquals(1, field.entered.size());
         ticker.advance(BonBlocRules.AFTER_VANISH_TICKS + BonBlocRules.FADE_TICKS);
         assertEquals(2, field.entered.size());
@@ -287,6 +290,9 @@ class BonBlocGameTest {
         assertEquals(List.of(alice), result.get(0));
         assertEquals(Set.of(bob, carol), new HashSet<>(result.get(1)));
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Survivant :") && t.subtitle().equals("Alice")));
+        // Fin de l'épreuve : l'effet et la voix de fin, une seule fois.
+        assertEquals(1, display.soundCount(Sounds.END_SFX));
+        assertEquals(1, display.soundCount(Sounds.END_VOICE));
     }
 
     @Test

@@ -24,14 +24,18 @@ class BonBlocRulesTest {
     }
 
     @Test
-    void timerTicksGetCloserAndCloser() {
-        List<Long> offsets = BonBlocRules.tickOffsets(100);
-        assertEquals(0L, offsets.get(0));
-        long first = offsets.get(1) - offsets.get(0);
-        long last = offsets.get(offsets.size() - 1) - offsets.get(offsets.size() - 2);
-        assertEquals(10, first);
-        assertTrue(last >= 4 && last < first, "dernier écart : " + last);
-        assertTrue(offsets.get(offsets.size() - 1) < 100);
+    void theTimerSaysOneNumberPerSecondUntilTheFloorVanishes() {
+        List<long[]> voices = BonBlocRules.secondVoices(100);
+        assertEquals(5, voices.size());
+        assertEquals(0L, voices.get(0)[0]);
+        assertEquals(5L, voices.get(0)[1]);
+        assertEquals(80L, voices.get(4)[0]);
+        assertEquals(1L, voices.get(4)[1]);
+        // 10 s : de 10 à 1, jamais plus de dix voix.
+        assertEquals(10, BonBlocRules.secondVoices(200).size());
+        assertEquals(10, BonBlocRules.secondVoices(400).size());
+        // Moins d'une seconde : rien à dire.
+        assertEquals(0, BonBlocRules.secondVoices(19).size());
     }
 
     @Test

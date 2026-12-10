@@ -205,7 +205,7 @@ class GameSessionDisconnectTest {
         ticker.advance(GameSession.COUNTDOWN_TICKS * 2);
         assertEquals(Phase.BRIEFING, s.phase());
         quit(s, bob);
-        ticker.advance(GameSession.COUNTDOWN_TICKS);
+        ticker.advance(GameSession.PRE_COUNTDOWN_TICKS + GameSession.COUNTDOWN_TICKS);
         assertEquals(Phase.RUNNING, s.phase());
     }
 

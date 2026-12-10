@@ -36,17 +36,14 @@ public final class BonBlocRules {
     }
 
     /**
-     * Les « tics » du minuteur, en ticks après le début du délai : l'écart entre deux tics passe de 0,5 s (10 ticks)
-     * au début à 0,2 s (4 ticks) juste avant la disparition.
+     * Les voix du minuteur : le chiffre des secondes restantes (10 au plus), dit chaque seconde jusqu'à la
+     * disparition. Chaque paire donne le décalage en ticks après le début du délai et le chiffre.
      */
-    public static List<Long> tickOffsets(long delay) {
-        List<Long> offsets = new ArrayList<>();
-        double t = 0;
-        while (t < delay) {
-            offsets.add(Math.round(t));
-            double progress = t / delay;
-            t += 10 - 6 * progress;
+    public static List<long[]> secondVoices(long delay) {
+        List<long[]> voices = new ArrayList<>();
+        for (long n = Math.min(10, delay / 20); n >= 1; n--) {
+            voices.add(new long[] {delay - 20 * n, n});
         }
-        return offsets;
+        return voices;
     }
 }
