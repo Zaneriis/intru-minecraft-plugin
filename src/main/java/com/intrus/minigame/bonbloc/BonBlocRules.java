@@ -15,7 +15,13 @@ public final class BonBlocRules {
     public static final long INTRUS_LEAD_TICKS = 20;
 
     /** Entre la disparition du sol et le round suivant (les joueurs qui tombent sont éliminés pendant ce temps). */
-    public static final long AFTER_VANISH_TICKS = 100;
+    public static final long AFTER_VANISH_TICKS = 140;
+
+    /** Le son de notification part 2 s après la disparition du sol. */
+    public static final long NOTIF_AFTER_VANISH_TICKS = 40;
+
+    /** Un tic par seconde entre l'annonce du bloc et la disparition du sol. */
+    public static final long FUSE_TICK_INTERVAL = 20;
 
     /** Fondu au noir à chaque changement de map. */
     public static final long FADE_TICKS = 10;

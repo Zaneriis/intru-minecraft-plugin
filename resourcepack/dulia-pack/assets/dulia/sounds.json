@@ -126,6 +126,21 @@
       }
     ]
   },
+  "bonbloc.announce": {
+    "sounds": [
+      "dulia:epreuve/ping_montant"
+    ]
+  },
+  "bonbloc.pop": {
+    "sounds": [
+      "dulia:epreuve/pop_descendant"
+    ]
+  },
+  "bonbloc.notif": {
+    "sounds": [
+      "dulia:epreuve/notif_positive"
+    ]
+  },
   "epreuve.pre_chrono": {
     "sounds": [
       "dulia:epreuve/pre_chrono"
@@ -219,14 +234,6 @@
     "sounds": [
       {
         "name": "minecraft:block.note_block.bell",
-        "type": "event"
-      }
-    ]
-  },
-  "bonbloc.announce": {
-    "sounds": [
-      {
-        "name": "minecraft:block.note_block.chime",
         "type": "event"
       }
     ]
