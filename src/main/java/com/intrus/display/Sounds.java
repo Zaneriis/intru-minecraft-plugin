@@ -34,7 +34,7 @@ public final class Sounds {
         return "dulia:voice." + n;
     }
     // Le pack n'a pas (encore) de sons propres au bon bloc : on réutilise ceux qui existent.
-    public static final String BONBLOC_ANNOUNCE = "dulia:sfx.alert_info";
+    public static final String BONBLOC_ANNOUNCE = "dulia:bonbloc.announce";
     public static final String BONBLOC_VANISH = "minecraft:block.lava.extinguish";
     /** Un tic par seconde entre l'annonce du bloc et la disparition du sol (note block « hat »). */
     public static final String BONBLOC_TICK = "dulia:bonbloc.tick";

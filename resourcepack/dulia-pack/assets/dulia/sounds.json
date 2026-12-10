@@ -263,6 +263,11 @@
       }
     ]
   },
+  "bonbloc.announce": {
+    "sounds": [
+      "dulia:epreuve/ping_montant"
+    ]
+  },
   "bonbloc.notif": {
     "sounds": [
       "dulia:epreuve/notif_positive"
