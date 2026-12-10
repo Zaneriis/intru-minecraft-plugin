@@ -217,7 +217,7 @@ public final class BukkitBonBlocField implements BonBlocField {
             }
             saveHotbar(player);
             for (int i = 0; i < HOTBAR; i++) {
-                player.getInventory().setItem(i, new ItemStack(material, 64));
+                player.getInventory().setItem(i, new ItemStack(material, 1));
             }
         }
     }
