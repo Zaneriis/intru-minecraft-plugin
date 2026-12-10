@@ -195,6 +195,18 @@ public final class BukkitBonBlocField implements BonBlocField {
         return new Target(chosen.name(), BlockNames.french(chosen.name()));
     }
 
+    /** Garde la barre d'origine du joueur la première fois (rendue à la fin de l'épreuve). */
+    private void saveHotbar(Player player) {
+        hotbars.computeIfAbsent(player.getUniqueId(), k -> {
+            ItemStack[] saved = new ItemStack[HOTBAR];
+            for (int i = 0; i < HOTBAR; i++) {
+                ItemStack item = player.getInventory().getItem(i);
+                saved[i] = item == null ? null : item.clone();
+            }
+            return saved;
+        });
+    }
+
     @Override
     public void fillHotbar(Collection<UUID> players, Target target) {
         Material material = Material.valueOf(target.key());
@@ -203,16 +215,22 @@ public final class BukkitBonBlocField implements BonBlocField {
             if (player == null) {
                 continue;
             }
-            hotbars.computeIfAbsent(id, k -> {
-                ItemStack[] saved = new ItemStack[HOTBAR];
-                for (int i = 0; i < HOTBAR; i++) {
-                    ItemStack item = player.getInventory().getItem(i);
-                    saved[i] = item == null ? null : item.clone();
-                }
-                return saved;
-            });
+            saveHotbar(player);
             for (int i = 0; i < HOTBAR; i++) {
-                player.getInventory().setItem(i, new ItemStack(material, 64));
+                player.getInventory().setItem(i, new ItemStack(material, 1));
+            }
+        }
+    }
+
+    @Override
+    public void clearHotbar(Collection<UUID> players) {
+        for (UUID id : players) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || !hotbars.containsKey(id)) {
+                continue; // rien n'a encore été donné à ce joueur
+            }
+            for (int i = 0; i < HOTBAR; i++) {
+                player.getInventory().setItem(i, null);
             }
         }
     }

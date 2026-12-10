@@ -58,6 +58,13 @@ class BonBlocGameTest {
             fills.add(new HashSet<>(players));
         }
 
+        final List<Set<UUID>> clears = new ArrayList<>();
+
+        @Override
+        public void clearHotbar(Collection<UUID> players) {
+            clears.add(new HashSet<>(players));
+        }
+
         @Override
         public void vanish(String map, Target target) {
             vanished++;
@@ -162,7 +169,7 @@ class BonBlocGameTest {
         game.start(ctx);
         // Pas de second fondu ni de seconde téléportation : le round 1 commence tout de suite.
         assertEquals(1, field.entered.size());
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 1/20")));
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 1/15")));
         assertTrue(display.countdowns.contains("Observe la map:" + BonBlocRules.OBSERVE_TICKS));
         assertTrue(display.blacks.isEmpty());
         ticker.advance(BonBlocRules.OBSERVE_TICKS);
@@ -183,15 +190,15 @@ class BonBlocGameTest {
         assertTrue(field.entered.isEmpty());
         ticker.advance(BonBlocRules.FADE_TICKS);
         assertEquals(List.of(List.of(alice, bob, carol)), field.entered);
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 1/20") && t.subtitle().equals("Joueurs restants : 3")));
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 1/15") && t.subtitle().equals("Joueurs restants : 3")));
         assertTrue(display.countdowns.contains("Observe la map:" + BonBlocRules.OBSERVE_TICKS));
-        // Rien n'est annoncé pendant les 10 s d'observation.
+        // Rien n'est annoncé pendant les 5 s d'observation.
         ticker.advance(BonBlocRules.OBSERVE_TICKS - 1);
         assertTrue(field.fills.isEmpty());
         ticker.advance(1);
         assertEquals(List.of(Set.of(bob)), field.fills, "l'intrus d'abord");
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Laine bleue") && t.to().equals(Set.of(bob))));
-        // Les autres 0,5 s plus tard.
+        // Les autres 1 s plus tard.
         ticker.advance(BonBlocRules.INTRUS_LEAD_TICKS - 1);
         assertEquals(1, field.fills.size());
         ticker.advance(1);
@@ -205,15 +212,15 @@ class BonBlocGameTest {
         ticker.advance(BonBlocRules.FADE_TICKS);
         advanceToVanish(1);
         assertEquals(1, field.vanished);
-        // 10 s d'observation (10 à 1) puis 5 s avant la disparition au round 1 (5 à 1) : une voix par seconde.
-        assertEquals(2, display.soundCount(Sounds.voice(5)));
-        assertEquals(2, display.soundCount(Sounds.voice(1)));
-        assertEquals(1, display.soundCount(Sounds.voice(10)));
+        // Pas de voix dans les comptes à rebours du bon bloc (seul le 3, 2, 1 de départ en a).
+        for (int n = 1; n <= 10; n++) {
+            assertEquals(0, display.soundCount(Sounds.voice(n)), "voix " + n);
+        }
         assertEquals(1, field.entered.size());
         ticker.advance(BonBlocRules.AFTER_VANISH_TICKS + BonBlocRules.FADE_TICKS);
         assertEquals(2, field.entered.size());
         assertEquals(List.of("null", "m1"), field.picks);
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 2/20")));
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 2/15")));
     }
 
     @Test
@@ -296,7 +303,7 @@ class BonBlocGameTest {
     }
 
     @Test
-    void nobodyFallingForTwentyRoundsLeavesEveryoneTiedFirst() {
+    void nobodyFallingForAllRoundsLeavesEveryoneTiedFirst() {
         startAll(Set.of(bob));
         for (int i = 0; i < 20_000 && finishes == 0; i++) {
             ticker.advance(20);
@@ -304,8 +311,8 @@ class BonBlocGameTest {
         assertEquals(1, finishes);
         assertEquals(1, result.size());
         assertEquals(Set.of(alice, bob, carol), new HashSet<>(result.get(0)));
-        assertEquals(20, field.entered.size());
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 20/20")));
+        assertEquals(15, field.entered.size());
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Round 15/15")));
     }
 
     @Test
@@ -347,6 +354,16 @@ class BonBlocGameTest {
     @Test
     void theIntrusIsToldAboutHisPowerAtTheStart() {
         startAll(Set.of(bob));
-        assertTrue(display.actionBars.stream().anyMatch(b -> b.to().equals(Set.of(bob)) && b.text().contains("0,5 s")));
+        assertTrue(display.actionBars.stream().anyMatch(b -> b.to().equals(Set.of(bob)) && b.text().contains("1 s")));
+    }
+
+    @Test
+    void theHotbarIsClearedForTheSurvivorsAtTheStartOfEachRound() {
+        startAll(Set.of(bob));
+        ticker.advance(BonBlocRules.FADE_TICKS);
+        assertEquals(List.of(Set.of(alice, bob, carol)), field.clears);
+        advanceToVanish(1);
+        ticker.advance(BonBlocRules.AFTER_VANISH_TICKS + BonBlocRules.FADE_TICKS);
+        assertEquals(2, field.clears.size(), "vidée de nouveau au round 2");
     }
 }

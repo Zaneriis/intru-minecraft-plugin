@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 /**
  * Le bon bloc (document : « Épreuve 5 »). À chaque round un bloc est annoncé, tous les autres blocs du sol
  * disparaissent après un délai qui raccourcit de 5 s à 1 s, et ceux qui tombent sont éliminés. L'intrus reçoit
- * l'annonce 0,5 s avant les autres. Le classement suit le round d'élimination (ex æquo dans un même round).
+ * l'annonce 1 s avant les autres. Le classement suit le round d'élimination (ex æquo dans un même round).
  *
  * <p>Du Java pur : le monde passe par {@link BonBlocField}, le temps par le {@link Ticker} du contexte.
  */
@@ -66,7 +66,7 @@ public final class BonBlocGame implements MiniGame {
         alive.addAll(context.participants());
         solo = context.participants().size() == 1;
         if (!context.intrus().isEmpty()) {
-            display.actionBar(context.intrus(), MessageKind.ROLE, "Ton pouvoir : tu reçois l'annonce 0,5 s avant les autres");
+            display.actionBar(context.intrus(), MessageKind.ROLE, "Ton pouvoir : tu reçois l'annonce 1 s avant les autres");
         }
         nextRound();
     }
@@ -119,13 +119,12 @@ public final class BonBlocGame implements MiniGame {
         });
     }
 
-    /** Les joueurs sont sur l'arène : titre du round, 10 s pour l'observer, puis l'annonce. */
+    /** Les joueurs sont sur l'arène : titre du round, 5 s pour l'observer, puis l'annonce. */
     private void beginRound() {
+        // Le bloc du round précédent ne reste pas en main : les barres sont vidées avant l'observation.
+        field.clearHotbar(alivePlayers());
         display.title(audience(), MessageKind.INFO, "Round " + round + "/" + BonBlocRules.MAX_ROUNDS, "Joueurs restants : " + alive.size());
         display.countdown(audience(), MessageKind.INFO, "Observe la map", BonBlocRules.OBSERVE_TICKS);
-        for (long[] voice : BonBlocRules.secondVoices(BonBlocRules.OBSERVE_TICKS)) {
-            later(voice[0], () -> display.sound(audience(), Sounds.voice((int) voice[1])));
-        }
         startPolling();
         later(BonBlocRules.OBSERVE_TICKS, this::announce);
     }
@@ -162,9 +161,6 @@ public final class BonBlocGame implements MiniGame {
     /** Le chrono de disparition part de l'annonce aux autres joueurs. */
     private void startFuse(Target target, long delay) {
         display.countdown(audience(), MessageKind.COUNTDOWN, "Le sol va disparaître", delay);
-        for (long[] voice : BonBlocRules.secondVoices(delay)) {
-            later(voice[0], () -> display.sound(alivePlayers(), Sounds.voice((int) voice[1])));
-        }
         later(delay, () -> vanish(target));
     }
 

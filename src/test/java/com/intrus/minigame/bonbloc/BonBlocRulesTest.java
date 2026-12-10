@@ -12,30 +12,15 @@ class BonBlocRulesTest {
     @Test
     void theDelayShrinksFromFiveSecondsToOneSecond() {
         assertEquals(100, BonBlocRules.delayTicks(1));
-        assertEquals(20, BonBlocRules.delayTicks(20));
-        for (int r = 2; r <= 20; r++) {
+        assertEquals(20, BonBlocRules.delayTicks(BonBlocRules.MAX_ROUNDS));
+        for (int r = 2; r <= BonBlocRules.MAX_ROUNDS; r++) {
             assertTrue(BonBlocRules.delayTicks(r) < BonBlocRules.delayTicks(r - 1), "round " + r);
         }
-        // Environ 0,2 s de moins par round.
+        // Environ 0,3 s de moins par round (5 s au premier, 1 s au quinzième).
         long step = BonBlocRules.delayTicks(1) - BonBlocRules.delayTicks(2);
-        assertTrue(step >= 4 && step <= 5, "écart : " + step);
+        assertTrue(step >= 5 && step <= 6, "écart : " + step);
         assertEquals(20, BonBlocRules.delayTicks(99));
         assertEquals(100, BonBlocRules.delayTicks(0));
-    }
-
-    @Test
-    void theTimerSaysOneNumberPerSecondUntilTheFloorVanishes() {
-        List<long[]> voices = BonBlocRules.secondVoices(100);
-        assertEquals(5, voices.size());
-        assertEquals(0L, voices.get(0)[0]);
-        assertEquals(5L, voices.get(0)[1]);
-        assertEquals(80L, voices.get(4)[0]);
-        assertEquals(1L, voices.get(4)[1]);
-        // 10 s : de 10 à 1, jamais plus de dix voix.
-        assertEquals(10, BonBlocRules.secondVoices(200).size());
-        assertEquals(10, BonBlocRules.secondVoices(400).size());
-        // Moins d'une seconde : rien à dire.
-        assertEquals(0, BonBlocRules.secondVoices(19).size());
     }
 
     @Test

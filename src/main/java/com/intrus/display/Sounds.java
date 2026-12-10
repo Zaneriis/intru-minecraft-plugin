@@ -35,6 +35,6 @@ public final class Sounds {
     }
     // Le pack n'a pas (encore) de sons propres au bon bloc : on réutilise ceux qui existent.
     public static final String BONBLOC_ANNOUNCE = "dulia:sfx.alert_info";
-    public static final String BONBLOC_VANISH = "dulia:sfx.platform_shrink";
+    public static final String BONBLOC_VANISH = "minecraft:block.lava.extinguish";
     public static final String BONBLOC_FALL = "dulia:sfx.death";
 }
