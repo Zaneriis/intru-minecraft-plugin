@@ -20,7 +20,7 @@ public final class SetupKit {
         POINT(0, Material.BLAZE_ROD, "Poser / retirer un point", NamedTextColor.GOLD,
                 "Clic droit : poser un point à ta position", "Clic gauche : retirer le point le plus proche"),
         /** Clic droit : type suivant. Clic gauche : type précédent. */
-        TYPE(1, Material.COMPASS, "Type de point", NamedTextColor.AQUA,
+        TYPE(1, Material.PAPER, "Type de point", NamedTextColor.AQUA,
                 "Clic droit : type suivant", "Clic gauche : type précédent"),
         /** Clic : ce qui manque dans l'arène. */
         STATUS(2, Material.BOOK, "État de l'arène", NamedTextColor.GREEN, "Clic : ce qui reste à poser"),
