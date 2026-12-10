@@ -76,4 +76,13 @@ public final class SetupSession {
     public String summary() {
         return title() + " : " + arenas.summary(gameId);
     }
+
+    /** Ce qui reste à poser, un type de point par ligne (« • Spawn joueur 4/15 »), pour le chat. */
+    public String summaryLines() {
+        StringBuilder out = new StringBuilder(title());
+        for (String part : arenas.summaryParts(gameId)) {
+            out.append("\n• ").append(part);
+        }
+        return out.toString();
+    }
 }

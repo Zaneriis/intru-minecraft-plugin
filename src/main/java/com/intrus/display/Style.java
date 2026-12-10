@@ -97,7 +97,13 @@ public final class Style {
         if (!kind.symbol().isEmpty()) {
             line.append(Component.text(kind.symbol() + " ", kind.color()));
         }
-        return line.append(render(kind, text)).build();
+        // Un texte sur plusieurs lignes : chaque ligne suivante est légèrement décalée pour rester lisible.
+        String[] rows = text.split("\n", -1);
+        line.append(render(kind, rows[0]));
+        for (int i = 1; i < rows.length; i++) {
+            line.append(Component.newline()).append(Component.text("  ")).append(render(kind, rows[i]));
+        }
+        return line.build();
     }
 
     /** Couleur d'un titre ou d'une barre d'action : l'information neutre reste blanche pour bien se lire. */

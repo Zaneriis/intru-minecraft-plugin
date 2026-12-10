@@ -101,7 +101,7 @@ module.exports = {
     // L'état de l'arène dit ce qui est posé.
     mark = admin.mark();
     await click(admin, 2, { right: true });
-    const status = await admin.waitFor('chat', (e) => /test-c : /.test(e.text), { since: mark, label: 'état de l\'arène' });
+    const status = await admin.waitFor('chat', (e) => /test-c/.test(e.text) && /Spawn joueur 4\/15/.test(e.text), { since: mark, label: 'état de l\'arène' });
     assert.match(status.text, /Spawn joueur 4\/15/, status.text);
     assert.match(status.text, /Point spectateur ✓/, status.text);
 

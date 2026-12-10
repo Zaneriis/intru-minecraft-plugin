@@ -18,6 +18,11 @@ class StyleTest {
     }
 
     @Test
+    void multiLineChatIndentsFollowingLines() {
+        assertEquals("[Intrus] Titre\n  • un\n  • deux", plain(Style.chat(MessageKind.INFO, "Titre\n• un\n• deux")));
+    }
+
+    @Test
     void infoIsDarkAquaAndNamesAreBoldAqua() {
         Component c = Style.render(MessageKind.INFO, "Salut " + Style.name("Alice") + " !");
         assertEquals("Salut Alice !", plain(c));

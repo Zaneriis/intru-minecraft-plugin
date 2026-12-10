@@ -133,6 +133,14 @@ class SetupManagerTest {
     }
 
     @Test
+    void enteringListsEachPointTypeOnItsOwnLine() {
+        String message = manager.enter(admin, "test-a").message();
+        assertTrue(message.startsWith("Mode setup : "), message);
+        assertTrue(message.contains("\n• Spawn joueur 0/" + ArenaDefinitions.MAX_PLAYERS), message);
+        assertTrue(message.lines().count() >= 4, message);
+    }
+
+    @Test
     void progressShowsTheSelectedTypeAndTheCount() {
         SetupSession session = new SetupSession("test-a", arenas);
         session.place(at(1));
