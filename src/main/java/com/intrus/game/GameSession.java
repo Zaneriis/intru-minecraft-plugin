@@ -3,6 +3,7 @@ package com.intrus.game;
 import com.intrus.config.GameSettings;
 import com.intrus.display.GameDisplay;
 import com.intrus.display.MessageKind;
+import com.intrus.display.Musics;
 import com.intrus.display.Sounds;
 import com.intrus.display.WheelAnimation;
 import com.intrus.draw.IntrusDraw;
@@ -66,6 +67,9 @@ public final class GameSession {
     private final GameSettings settings;
     private final GameEnvironment env;
     private final Ticker ticker;
+    /** Musique de l'épreuve en cours, s'il y en a une, et la relance prévue à la fin du morceau. */
+    private Musics.Music music;
+    private Ticker.Handle musicLoop;
     private final MiniGameRegistry registry;
     private final VotePhase votePhase;
     private final GameDisplay display;
@@ -566,6 +570,7 @@ public final class GameSession {
         // Le départ de l'épreuve : la voix et l'effet « Go » en même temps.
         display.sound(audience(), Sounds.START_VOICE);
         display.sound(audience(), Sounds.START_GO);
+        startMusic();
         try {
             currentGame.start(new Context(token));
         } catch (RuntimeException e) {
@@ -818,7 +823,33 @@ public final class GameSession {
         }
     }
 
+    private void startMusic() {
+        stopMusic();
+        music = Musics.forGame(currentEntry().id()).orElse(null);
+        if (music != null) {
+            playMusic(music);
+        }
+    }
+
+    /** Minecraft ne boucle pas les sons : on rejoue le morceau dès qu'il se termine. */
+    private void playMusic(Musics.Music m) {
+        display.music(audience(), m.key());
+        musicLoop = ticker.schedule(m.durationTicks(), () -> playMusic(m));
+    }
+
+    private void stopMusic() {
+        if (musicLoop != null) {
+            musicLoop.cancel();
+            musicLoop = null;
+        }
+        if (music != null) {
+            display.stopSound(env.onlinePlayers(), music.key());
+            music = null;
+        }
+    }
+
     private void stopCurrentGame() {
+        stopMusic();
         if (currentGame != null) {
             MiniGame game = currentGame;
             currentGame = null;

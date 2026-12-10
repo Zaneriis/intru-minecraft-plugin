@@ -243,5 +243,13 @@
         "type": "event"
       }
     ]
+  },
+  "music.spot_the_sneak": {
+    "sounds": [
+      {
+        "name": "dulia:music/spot_the_sneak",
+        "stream": true
+      }
+    ]
   }
 }

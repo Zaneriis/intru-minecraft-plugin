@@ -96,6 +96,9 @@ public interface GameDisplay {
     /** Efface tout de suite le titre affiché (par exemple le chiffre du 3, 2, 1 quand le départ est annulé). */
     default void clearTitle(Collection<UUID> to) {}
 
+    /** Joue une musique (catégorie « Musique custom », réglable à part des effets sonores). */
+    default void music(Collection<UUID> to, String key) {}
+
     /** Coupe un son du pack encore en cours chez les destinataires. */
     default void stopSound(Collection<UUID> to, String key) {}
 
