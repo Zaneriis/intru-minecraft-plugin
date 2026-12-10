@@ -96,7 +96,15 @@ public final class Arenas {
 
     /** L'épreuve est complète quand chaque type est posé au maximum. */
     public boolean isComplete(String gameId) {
-        return ArenaDefinitions.types(gameId).stream().allMatch(t -> t.optional() || count(gameId, t.id()) >= t.needed());
+        boolean pointsPlaced = ArenaDefinitions.types(gameId).stream().allMatch(t -> t.optional() || count(gameId, t.id()) >= t.needed());
+        return pointsPlaced && problems(gameId).isEmpty();
+    }
+
+    /** Ce qui est posé mais ne convient pas (dimensions des planchers du bon bloc par exemple). */
+    public List<String> problems(String gameId) {
+        return ArenaDefinitions.BON_BLOC.equals(gameId)
+                ? com.intrus.minigame.bonbloc.BonBlocLayout.issues(this)
+                : List.of();
     }
 
     public Line line(String gameId) {
@@ -110,7 +118,7 @@ public final class Arenas {
                 gameId,
                 ArenaDefinitions.title(gameId),
                 isComplete(gameId),
-                summary(gameId),
+                summary(gameId) + problems(gameId).stream().map(p -> "\n⚠ " + p).collect(java.util.stream.Collectors.joining()),
                 "/intrus point poser " + gameId + " " + missing);
     }
 

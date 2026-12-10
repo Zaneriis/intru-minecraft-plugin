@@ -41,7 +41,7 @@ public final class BonBlocGame implements MiniGame {
     private boolean solo;
     private boolean over;
     private int round;
-    private String map;
+    private String floor;
 
     public BonBlocGame(BonBlocField field, GameDisplay display, Random random) {
         this.field = field;
@@ -49,13 +49,13 @@ public final class BonBlocGame implements MiniGame {
         this.random = random;
     }
 
-    /** Arrivée : la première map est choisie et les joueurs y sont déjà, sous le fondu de la partie. */
+    /** Arrivée : le premier plancher est copié dans l'arène et les joueurs y sont déjà, sous le fondu de la partie. */
     @Override
     public void prepare(MiniGameContext context) {
         this.ctx = context;
-        String chosen = field.pickMap(null, context.participants().size());
+        String chosen = field.pickFloor(null);
         if (chosen != null) {
-            map = chosen;
+            floor = chosen;
             field.enter(chosen, new ArrayList<>(context.participants()));
         }
     }
@@ -76,7 +76,7 @@ public final class BonBlocGame implements MiniGame {
         over = true;
         cancelAll();
         field.cleanup();
-        // Ceux qui regardaient reprennent leur mode une fois la map remise à neuf sous leurs pieds.
+        // Ceux qui regardaient reprennent leur mode une fois l'arène remise à neuf sous leurs pieds.
         if (ctx != null) {
             spectators.forEach(id -> ctx.environment().setSpectatorMode(id, false));
         }
@@ -91,17 +91,17 @@ public final class BonBlocGame implements MiniGame {
             return;
         }
         round++;
-        if (round == 1 && map != null) {
-            beginRound(); // déjà sur la première map : l'arrivée l'a préparée
+        if (round == 1 && floor != null) {
+            beginRound(); // déjà sur le premier plancher : l'arrivée l'a préparée
             return;
         }
-        String chosen = field.pickMap(map, ctx.participants().size());
+        String chosen = field.pickFloor(floor);
         if (chosen == null) {
-            env().broadcast(MessageKind.ERROR, "Le bon bloc : aucune map utilisable (/intrus verifier), l'épreuve est annulée.");
+            env().broadcast(MessageKind.ERROR, "Le bon bloc : aucun plancher utilisable (/intrus verifier), l'épreuve est annulée.");
             finish(List.of(new ArrayList<>(alive)), "", "");
             return;
         }
-        // Sous le fondu les joueurs sont encore sur l'ancienne map : plus de sondage, et `map` ne change qu'à l'arrivée.
+        // Sous le fondu le plancher change : plus de sondage, et `floor` (le plancher en place) ne change qu'à la copie.
         if (poll != null) {
             poll.cancel();
             poll = null;
@@ -110,16 +110,16 @@ public final class BonBlocGame implements MiniGame {
         display.sound(audience(), Sounds.FADE_WHOOSH);
         display.black(audience(), true);
         later(BonBlocRules.FADE_TICKS, () -> {
-            map = chosen;
+            floor = chosen;
             field.enter(chosen, players);
-            // Les éliminés regardent la nouvelle map, pas l'ancienne qui n'est plus qu'un sol vidé.
+            // Les éliminés regardent la nouvelle arène, pas le sol vidé du round précédent.
             spectators.forEach(id -> field.spectate(id, chosen));
             display.black(audience(), false);
             beginRound();
         });
     }
 
-    /** Les joueurs sont sur la map : titre du round, 10 s pour l'observer, puis l'annonce. */
+    /** Les joueurs sont sur l'arène : titre du round, 10 s pour l'observer, puis l'annonce. */
     private void beginRound() {
         display.title(audience(), MessageKind.INFO, "Round " + round + "/" + BonBlocRules.MAX_ROUNDS, "Joueurs restants : " + alive.size());
         display.countdown(audience(), MessageKind.INFO, "Observe la map", BonBlocRules.OBSERVE_TICKS);
@@ -132,9 +132,9 @@ public final class BonBlocGame implements MiniGame {
 
     private void announce() {
         display.clearCountdown();
-        Target target = field.pickTarget(map);
+        Target target = field.pickTarget(floor);
         if (target == null) {
-            env().broadcast(MessageKind.ERROR, "Le bon bloc : le sol de la map est vide, l'épreuve est annulée.");
+            env().broadcast(MessageKind.ERROR, "Le bon bloc : le plancher est vide, l'épreuve est annulée.");
             finish(List.of(new ArrayList<>(alive)), "", "");
             return;
         }
@@ -170,7 +170,7 @@ public final class BonBlocGame implements MiniGame {
 
     private void vanish(Target target) {
         display.clearCountdown();
-        field.vanish(map, target);
+        field.vanish(floor, target);
         display.sound(audience(), Sounds.BONBLOC_VANISH);
         later(BonBlocRules.AFTER_VANISH_TICKS, this::endRound);
     }
@@ -202,10 +202,10 @@ public final class BonBlocGame implements MiniGame {
 
     /** Élimine ceux qui sont tombés. Rend vrai si cela a mis fin à l'épreuve. */
     private boolean checkFallen() {
-        if (over || map == null) {
+        if (over || floor == null) {
             return over;
         }
-        Set<UUID> fallen = field.fallen(map, alive);
+        Set<UUID> fallen = field.fallen(floor, alive);
         for (UUID id : fallen) {
             if (!alive.remove(id)) {
                 continue;
@@ -216,7 +216,7 @@ public final class BonBlocGame implements MiniGame {
             display.sound(List.of(id), Sounds.BONBLOC_FALL);
             env().broadcast(MessageKind.ALERT, env().name(id) + " est tombé (round " + round + ")");
             env().setSpectatorMode(id, true);
-            field.spectate(id, map);
+            field.spectate(id, floor);
         }
         if (alive.size() <= (solo ? 0 : 1)) {
             endGame();

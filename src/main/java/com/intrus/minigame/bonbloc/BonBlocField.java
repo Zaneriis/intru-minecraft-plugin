@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Tout ce que Le bon bloc demande au monde : maps, blocs, téléportations. {@link BukkitBonBlocField} l'adapte à
+ * Tout ce que Le bon bloc demande au monde : plancher à copier, blocs, téléportations. {@link BukkitBonBlocField} l'adapte à
  * Paper ; les tests utilisent une version simulée, ce qui permet de vérifier toute la logique de l'épreuve.
  */
 public interface BonBlocField {
@@ -15,21 +15,21 @@ public interface BonBlocField {
     record Target(String key, String name) {}
 
     /**
-     * Choisit la map du round parmi celles qui ont assez de spawns pour {@code players} joueurs, sans reprendre
-     * {@code previous} s'il y a le choix. Rend {@code null} si aucune map n'est utilisable.
+     * Choisit le plancher du round : au hasard, sans reprendre un plancher avant d'avoir joué tous les autres
+     * (et jamais deux fois de suite s'il y a le choix). Rend {@code null} si aucun plancher n'est utilisable.
      */
-    String pickMap(String previous, int players);
+    String pickFloor(String previous);
 
-    /** Remet la map à neuf puis y téléporte les joueurs, sur des points sûrs, et les protège pour l'épreuve. */
-    void enter(String map, List<UUID> players);
+    /** Copie ce plancher dans l'arène, puis y téléporte les joueurs sur le spawn, et les protège pour l'épreuve. */
+    void enter(String floor, List<UUID> players);
 
-    /** Tire le type de bloc du round parmi ceux du sol de la map, ou {@code null} si le sol est vide. */
+    /** Tire le type de bloc du round parmi ceux du plancher en place, ou {@code null} si le sol est vide. */
     Target pickTarget(String map);
 
     /** Remplit toute la barre d'inventaire de ces joueurs avec le bloc annoncé. */
     void fillHotbar(Collection<UUID> players, Target target);
 
-    /** Fait disparaître tous les blocs du sol qui ne sont pas du type annoncé. */
+    /** Fait disparaître tous les blocs du sol de l'arène qui ne sont pas du type annoncé. */
     void vanish(String map, Target target);
 
     /** Ceux de {@code alive} qui sont passés sous la hauteur d'élimination (ou qui ne sont plus connectés). */
@@ -38,6 +38,6 @@ public interface BonBlocField {
     /** Un joueur éliminé regarde la suite depuis la map. */
     void spectate(UUID player, String map);
 
-    /** Fin de l'épreuve : maps remises à neuf, barres d'inventaire et protections rendues. */
+    /** Fin de l'épreuve : arène remise à neuf, barres d'inventaire et protections rendues. */
     void cleanup();
 }
