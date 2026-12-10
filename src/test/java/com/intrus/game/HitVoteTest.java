@@ -67,6 +67,9 @@ class HitVoteTest {
         assertFalse(vote.isVoting(bob));
         ticker.advance(1);
         assertTrue(env.said("Qui est l'intrus"));
+        assertEquals(1, display.titles.size());
+        assertEquals("Qui est l'intrus ?", display.titles.get(0).title());
+        assertEquals("Frappe le joueur pour l'accuser", display.titles.get(0).subtitle());
         assertTrue(vote.isVoting(bob));
         assertFalse(vote.isVoting(spectator));
         // Compte à rebours de 30 s en boss bar pour tout le monde (spectateur compris), son d'appel.

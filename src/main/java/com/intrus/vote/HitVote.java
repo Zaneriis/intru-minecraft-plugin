@@ -83,6 +83,8 @@ public final class HitVote implements VotePhase {
         open = true;
         long ticks = voteSeconds.getAsInt() * 20L;
         env.broadcast(MessageKind.VOTE, "Qui est l'intrus ? Frappe le joueur que tu accuses (" + voteSeconds.getAsInt() + " s).");
+        // Le même message à l'écran, pour ceux qui ne regardent pas le chat.
+        display.title(env.onlinePlayers(), MessageKind.VOTE, "Qui est l'intrus ?", "Frappe le joueur pour l'accuser");
         display.sound(env.onlinePlayers(), Sounds.VOTE_CALL);
         display.countdown(env.onlinePlayers(), MessageKind.VOTE, "Vote", ticks);
         display.marks(voters, Set.of());
