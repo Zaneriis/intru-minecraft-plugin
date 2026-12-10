@@ -1,0 +1,45 @@
+package com.intrus.minigame.bonbloc;
+
+import com.intrus.arena.Spot;
+
+/**
+ * Le sol d'une map : un pavé de blocs défini par deux coins posés par l'admin, debout sur le sol à chaque coin. Les
+ * blocs du sol sont ceux sous les pieds : la hauteur va du plus bas au plus haut des deux coins (un relief se pose
+ * en se plaçant sur son point le plus bas et sur son point le plus haut).
+ */
+public record Region(String world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+
+    public static Region of(Spot a, Spot b) {
+        int ay = (int) Math.floor(a.y()) - 1;
+        int by = (int) Math.floor(b.y()) - 1;
+        return new Region(
+                a.world(),
+                Math.min((int) Math.floor(a.x()), (int) Math.floor(b.x())),
+                Math.min(ay, by),
+                Math.min((int) Math.floor(a.z()), (int) Math.floor(b.z())),
+                Math.max((int) Math.floor(a.x()), (int) Math.floor(b.x())),
+                Math.max(ay, by),
+                Math.max((int) Math.floor(a.z()), (int) Math.floor(b.z())));
+    }
+
+    public int sizeX() {
+        return maxX - minX + 1;
+    }
+
+    public int sizeY() {
+        return maxY - minY + 1;
+    }
+
+    public int sizeZ() {
+        return maxZ - minZ + 1;
+    }
+
+    public long cells() {
+        return (long) sizeX() * sizeY() * sizeZ();
+    }
+
+    /** Un joueur dont les pieds passent sous cette hauteur est éliminé : deux blocs sous le sol le plus bas. */
+    public double eliminationY() {
+        return minY - 1;
+    }
+}

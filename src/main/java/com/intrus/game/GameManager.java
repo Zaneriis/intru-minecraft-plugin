@@ -112,7 +112,11 @@ public final class GameManager {
         List<String> removed = registry.ids().stream()
                 .filter(id -> registry.get(id).map(e -> !e.debugOnly()).orElse(false) && !setup.isPlayable(id))
                 .toList();
-        if (!removed.isEmpty()) {
+        boolean realPlayable = registry.ids().stream()
+                .anyMatch(id -> registry.get(id).map(e -> !e.debugOnly()).orElse(false) && setup.isPlayable(id));
+        boolean hasMock = registry.ids().stream().anyMatch(id -> registry.get(id).map(e -> e.debugOnly()).orElse(false));
+        // Sans aucune vraie épreuve jouable, la partie se joue avec les épreuves factices : rien à signaler.
+        if (!removed.isEmpty() && (realPlayable || !hasMock)) {
             warnings.add("Épreuve(s) retirée(s) de la roue, arène incomplète : " + String.join(", ", removed)
                     + " (/intrus verifier).");
         }

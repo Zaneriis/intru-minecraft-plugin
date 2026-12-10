@@ -127,4 +127,22 @@ class ArenasTest {
                 """);
         assertEquals(1, new Arenas(dir).count("commun", ArenaDefinitions.CONSEIL_PLACE));
     }
+
+    @Test
+    void theBonBlocNeedsOnlyItsFirstMapAndTheSpectatorPoint() {
+        String g = ArenaDefinitions.BON_BLOC;
+        assertFalse(arenas.isComplete(g));
+        for (int i = 0; i < 2; i++) {
+            assertTrue(arenas.place(g, ArenaDefinitions.bonBlocCorner(1), at(i)).ok());
+        }
+        for (int i = 0; i < ArenaDefinitions.MAX_PLAYERS; i++) {
+            assertTrue(arenas.place(g, ArenaDefinitions.bonBlocSpawn(1), at(i)).ok());
+        }
+        assertFalse(arenas.isComplete(g), "le point spectateur manque encore");
+        assertTrue(arenas.place(g, ArenaDefinitions.SPECTATEUR, at(0)).ok());
+        // Les maps suivantes sont facultatives : leurs points manquants ne bloquent rien.
+        assertTrue(arenas.isComplete(g));
+        assertTrue(arenas.summary(g).contains("(facultatif)"));
+        assertEquals("/intrus point poser bon_bloc map1_coin", new Arenas(new File(dir, "vide")).line(g).command());
+    }
 }

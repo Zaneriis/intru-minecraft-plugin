@@ -204,6 +204,10 @@ class GameSessionDisplayTest {
         assertTrue(display.countdowns.stream().noneMatch(c -> c.startsWith("L'épreuve démarre")));
         assertTrue(s.toggleReady(carol));
         assertEquals(Set.of(alice, bob, carol), display.readies.get(display.readies.size() - 1));
+        // Le son d'attente retentit tout de suite, le 3, 2, 1 démarre 2,5 s plus tard.
+        assertEquals(1, display.soundCount(Sounds.PRE_CHRONO));
+        assertTrue(display.countdowns.stream().noneMatch(c -> c.startsWith("L'épreuve démarre")));
+        ticker.advance(GameSession.PRE_COUNTDOWN_TICKS);
         assertTrue(display.countdowns.contains("L'épreuve démarre:" + GameSession.COUNTDOWN_TICKS));
         ticker.advance(GameSession.COUNTDOWN_TICKS - 1);
         assertEquals(GameSession.Phase.BRIEFING, s.phase());
@@ -215,6 +219,12 @@ class GameSessionDisplayTest {
         assertEquals(
                 List.of("3", "2", "1"),
                 display.titles.stream().map(RecordingDisplay.Title::title).filter(t -> t.matches("[123]")).toList());
+        // Une voix par chiffre, puis au départ la voix et l'effet « Go » ensemble.
+        assertEquals(1, display.soundCount(Sounds.voice(3)));
+        assertEquals(1, display.soundCount(Sounds.voice(2)));
+        assertEquals(1, display.soundCount(Sounds.voice(1)));
+        assertEquals(1, display.soundCount(Sounds.START_VOICE));
+        assertEquals(1, display.soundCount(Sounds.START_GO));
     }
 
     @Test
@@ -229,7 +239,7 @@ class GameSessionDisplayTest {
         assertEquals(GameSession.Phase.BRIEFING, s.phase());
         assertTrue(env.said("n'est plus prêt"));
         s.toggleReady(bob);
-        ticker.advance(GameSession.COUNTDOWN_TICKS);
+        ticker.advance(GameSession.PRE_COUNTDOWN_TICKS + GameSession.COUNTDOWN_TICKS);
         assertEquals(GameSession.Phase.RUNNING, s.phase());
     }
 
@@ -242,7 +252,7 @@ class GameSessionDisplayTest {
         assertEquals(GameSession.Phase.BRIEFING, s.phase());
         assertFalse(env.said("Temps écoulé"));
         s.toggleReady(carol);
-        ticker.advance(GameSession.COUNTDOWN_TICKS);
+        ticker.advance(GameSession.PRE_COUNTDOWN_TICKS + GameSession.COUNTDOWN_TICKS);
         assertEquals(GameSession.Phase.RUNNING, s.phase());
     }
 
@@ -263,11 +273,12 @@ class GameSessionDisplayTest {
         s.toggleReady(alice);
         s.toggleReady(bob);
         s.toggleReady(carol);
-        ticker.advance(GameSession.COUNTDOWN_TICKS / 3 + 5); // le 2 est à l'écran
+        ticker.advance(GameSession.PRE_COUNTDOWN_TICKS + GameSession.COUNTDOWN_TICKS / 3 + 5); // le 2 est à l'écran
         int clearedBefore = display.titlesCleared;
         s.toggleReady(bob);
         assertEquals(clearedBefore + 1, display.titlesCleared);
-        assertEquals(List.of(Sounds.COUNTDOWN), display.stoppedSounds);
+        assertEquals(
+                List.of(Sounds.PRE_CHRONO, Sounds.voice(1), Sounds.voice(2), Sounds.voice(3)), display.stoppedSounds);
         // Aucun 1 n'apparaît ensuite, et l'épreuve ne démarre pas.
         long ones = display.titles.stream().filter(t -> t.title().equals("1")).count();
         ticker.advance(GameSession.COUNTDOWN_TICKS * 2);

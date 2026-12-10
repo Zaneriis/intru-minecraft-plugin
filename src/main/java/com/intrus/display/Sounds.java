@@ -17,5 +17,24 @@ public final class Sounds {
     public static final String RULES = "dulia:sfx.rules";
     public static final String READY_ON = "dulia:sfx.checkpoint";
     public static final String READY_OFF = "dulia:sfx.alert_info";
-    public static final String COUNTDOWN = "dulia:sfx.countdown";
+    /** Son d'attente joué quand tous sont prêts, avant le 3, 2, 1. */
+    public static final String PRE_CHRONO = "dulia:epreuve.pre_chrono";
+    /** Départ de l'épreuve : la voix et l'effet « Go » se jouent ensemble. */
+    public static final String START_VOICE = "dulia:epreuve.start_voice";
+    public static final String START_GO = "dulia:epreuve.start_go";
+    /** Fin de l'épreuve : l'effet et la voix se jouent ensemble. */
+    public static final String END_SFX = "dulia:epreuve.end_sfx";
+    public static final String END_VOICE = "dulia:epreuve.end_voice";
+
+    /** Voix qui dit le chiffre {@code n} (de 1 à 10), pour chaque seconde d'un chrono. */
+    public static String voice(int n) {
+        if (n < 1 || n > 10) {
+            throw new IllegalArgumentException("voix de 1 à 10 seulement : " + n);
+        }
+        return "dulia:voice." + n;
+    }
+    // Le pack n'a pas (encore) de sons propres au bon bloc : on réutilise ceux qui existent.
+    public static final String BONBLOC_ANNOUNCE = "dulia:sfx.alert_info";
+    public static final String BONBLOC_VANISH = "dulia:sfx.platform_shrink";
+    public static final String BONBLOC_FALL = "dulia:sfx.death";
 }

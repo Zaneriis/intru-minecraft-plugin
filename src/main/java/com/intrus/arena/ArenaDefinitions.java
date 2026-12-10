@@ -23,8 +23,29 @@ public final class ArenaDefinitions {
     public static final String SPECTATEUR = "spectateur";
     public static final String SPAWN = "spawn";
 
-    /** Un type de point : combien en poser pour que l'épreuve soit complète (c'est aussi le maximum). */
-    public record PointType(String id, String label, int needed) {}
+    /** Le bon bloc : des maps (coins du sol et spawns), la première obligatoire, les suivantes facultatives. */
+    public static final String BON_BLOC = "bon_bloc";
+
+    public static final int BON_BLOC_MAPS = 3;
+
+    public static String bonBlocCorner(int map) {
+        return "map" + map + "_coin";
+    }
+
+    public static String bonBlocSpawn(int map) {
+        return "map" + map + "_spawn";
+    }
+
+    /**
+     * Un type de point : combien en poser pour que l'épreuve soit complète (c'est aussi le maximum). Un type
+     * {@code optional} ne bloque jamais l'épreuve : s'il est posé en entier il est utilisé, sinon il est ignoré.
+     */
+    public record PointType(String id, String label, int needed, boolean optional) {
+
+        public PointType(String id, String label, int needed) {
+            this(id, label, needed, false);
+        }
+    }
 
     public static List<PointType> types(String gameId) {
         if (COMMUN.equals(gameId)) {
@@ -32,6 +53,16 @@ public final class ArenaDefinitions {
                     new PointType(CONSEIL_SPAWN, "Spawn du conseil", 1),
                     new PointType(CONSEIL_PLACE, "Place du conseil", MAX_PLAYERS),
                     new PointType(SPECTATEUR, "Point spectateur général", 1));
+        }
+        if (BON_BLOC.equals(gameId)) {
+            List<PointType> types = new java.util.ArrayList<>();
+            for (int map = 1; map <= BON_BLOC_MAPS; map++) {
+                boolean optional = map > 1;
+                types.add(new PointType(bonBlocCorner(map), "Map " + map + " : coin du sol", 2, optional));
+                types.add(new PointType(bonBlocSpawn(map), "Map " + map + " : spawn joueur", MAX_PLAYERS, optional));
+            }
+            types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
+            return types;
         }
         return List.of(new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS), new PointType(SPECTATEUR, "Point spectateur", 1));
     }
@@ -41,6 +72,9 @@ public final class ArenaDefinitions {
     }
 
     public static String title(String gameId) {
+        if (BON_BLOC.equals(gameId)) {
+            return "Le bon bloc";
+        }
         return COMMUN.equals(gameId) ? "Salle du conseil" : gameId;
     }
 }

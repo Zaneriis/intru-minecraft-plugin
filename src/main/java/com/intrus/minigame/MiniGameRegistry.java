@@ -40,10 +40,17 @@ public final class MiniGameRegistry {
         return real.isEmpty() ? ids() : real;
     }
 
+    /** Les épreuves qui défilent sur la roue d'une partie qui joue {@code gameId} : les vraies, ou les factices. */
+    public List<String> wheelIds(String gameId) {
+        boolean debug = get(gameId).map(Entry::debugOnly).orElse(false);
+        List<String> same = entries.values().stream().filter(e -> e.debugOnly() == debug).map(Entry::id).toList();
+        return same.isEmpty() ? ids() : same;
+    }
+
     /**
      * Tire {@code rounds} épreuves sans jamais deux fois la même dans une partie. S'il y en a moins que de
      * manches, la partie compte autant de manches que d'épreuves. Les épreuves de test ne sont tirées que
-     * s'il n'existe aucune vraie épreuve ; elles se répètent alors pour atteindre le nombre de manches.
+     * s'il n'existe aucune vraie épreuve jouable ; elles se répètent alors pour atteindre le nombre de manches.
      */
     public List<String> draw(Random random, int rounds) {
         return draw(random, rounds, id -> true);
@@ -52,11 +59,10 @@ public final class MiniGameRegistry {
     /** Comme {@link #draw(Random, int)} mais seules les vraies épreuves acceptées par {@code playable} sont tirées. */
     public List<String> draw(Random random, int rounds, java.util.function.Predicate<String> playable) {
         List<String> pool = new ArrayList<>();
-        boolean hasReal = entries.values().stream().anyMatch(e -> !e.debugOnly());
-        if (hasReal) {
-            entries.values().stream().filter(e -> !e.debugOnly() && playable.test(e.id())).forEach(e -> pool.add(e.id()));
-        } else {
-            entries.values().forEach(e -> pool.add(e.id()));
+        entries.values().stream().filter(e -> !e.debugOnly() && playable.test(e.id())).forEach(e -> pool.add(e.id()));
+        if (pool.isEmpty()) {
+            // Aucune vraie épreuve jouable (aucune n'existe, ou leur arène est incomplète) : les factices, s'il y en a.
+            entries.values().stream().filter(Entry::debugOnly).forEach(e -> pool.add(e.id()));
             return cycle(random, pool, rounds);
         }
         Collections.shuffle(pool, random);

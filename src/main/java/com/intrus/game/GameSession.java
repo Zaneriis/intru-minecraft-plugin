@@ -55,6 +55,9 @@ public final class GameSession {
 
     /** Décompte 3, 2, 1 avant le début de l'épreuve. */
     static final long COUNTDOWN_TICKS = 60;
+
+    /** Quand tous sont prêts, le son d'attente retentit 2,5 s avant le début du 3, 2, 1. */
+    static final long PRE_COUNTDOWN_TICKS = 50;
     static final long BETWEEN_ROUNDS_TICKS = 60;
 
     /** Le titre de rôle (5 + 50 + 10 ticks) doit rester lisible avant que la roue ne prenne l'écran. */
@@ -413,7 +416,7 @@ public final class GameSession {
         phase = Phase.WHEEL;
         MiniGameRegistry.Entry entry = currentEntry();
         wheelAnnounced = false;
-        List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(), entry.id(), random);
+        List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(entry.id()), entry.id(), random);
         playWheel(frames, 0);
     }
 
@@ -489,7 +492,7 @@ public final class GameSession {
             cancelPending(); // les prochaines étapes du 3, 2, 1
             display.clearCountdown();
             display.clearTitle(audience()); // le chiffre à l'écran disparaît tout de suite
-            display.stopSound(audience(), Sounds.COUNTDOWN);
+            stopCountdownSounds();
             env.broadcast(MessageKind.ALERT, env.name(id) + " n'est plus prêt : le départ est annulé.");
         } else {
             checkAllReady();
@@ -509,9 +512,19 @@ public final class GameSession {
     /** Étape 4 : tout le monde est prêt, décompte 3, 2, 1 puis l'épreuve. */
     private void beginCountdown() {
         starting = true;
-        display.countdown(audience(), MessageKind.COUNTDOWN, "L'épreuve démarre", COUNTDOWN_TICKS);
-        display.sound(audience(), Sounds.COUNTDOWN);
-        countdownStep(3);
+        display.sound(audience(), Sounds.PRE_CHRONO);
+        later(PRE_COUNTDOWN_TICKS, () -> {
+            display.countdown(audience(), MessageKind.COUNTDOWN, "L'épreuve démarre", COUNTDOWN_TICKS);
+            countdownStep(3);
+        });
+    }
+
+    /** Coupe sur-le-champ le son d'attente et les voix du 3, 2, 1 (départ annulé). */
+    private void stopCountdownSounds() {
+        display.stopSound(audience(), Sounds.PRE_CHRONO);
+        for (int n = 1; n <= 3; n++) {
+            display.stopSound(audience(), Sounds.voice(n));
+        }
     }
 
     private void countdownStep(int n) {
@@ -520,6 +533,7 @@ public final class GameSession {
             return;
         }
         display.title(audience(), MessageKind.COUNTDOWN, String.valueOf(n), "");
+        display.sound(audience(), Sounds.voice(n));
         later(COUNTDOWN_TICKS / 3, () -> countdownStep(n - 1));
     }
 
@@ -549,6 +563,9 @@ public final class GameSession {
             finishRunning(token, List.of(participants));
             return;
         }
+        // Le départ de l'épreuve : la voix et l'effet « Go » en même temps.
+        display.sound(audience(), Sounds.START_VOICE);
+        display.sound(audience(), Sounds.START_GO);
         try {
             currentGame.start(new Context(token));
         } catch (RuntimeException e) {
