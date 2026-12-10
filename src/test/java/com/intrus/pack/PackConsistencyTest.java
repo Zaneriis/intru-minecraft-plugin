@@ -21,6 +21,10 @@ import org.junit.jupiter.api.Test;
 /**
  * Le pack de ressources ({@code resourcepack/dulia-pack}) est versionné avec le code : ce test échoue si le plugin
  * appelle un identifiant {@code dulia:…} que le pack ne contient pas, ou si le pack cite un fichier absent.
+ *
+ * <p>Limites : seuls les littéraux {@code "dulia:…"} écrits en entier dans le code sont repérés (un identifiant
+ * construit par concaténation n'est pas vu, sauf {@code Sounds.voice}, vérifié à part), et les caractères de
+ * {@code Glyphs} ne sont pas comparés à {@code font/hud.json}.
  */
 class PackConsistencyTest {
 
@@ -80,6 +84,65 @@ class PackConsistencyTest {
             }
         }
         assertTrue(missing.isEmpty(), "Textures de police citées mais absentes : " + missing);
+    }
+
+    /** Suit chaque objet : {@code items/x.json} → modèle → modèle parent → textures. */
+    @Test
+    void everyItemModelAndTextureExists() throws IOException {
+        List<String> missing = new ArrayList<>();
+        try (Stream<Path> items = Files.list(DULIA.resolve("items"))) {
+            for (Path item : items.filter(f -> f.toString().endsWith(".json")).toList()) {
+                List<String> models = new ArrayList<>();
+                collect(json(item), "model", models);
+                for (String model : models) {
+                    checkModel(model, item.getFileName().toString(), missing);
+                }
+            }
+        }
+        assertTrue(missing.isEmpty(), "Modèles ou textures d'objets cités mais absents : " + missing);
+    }
+
+    /** Vérifie le modèle {@code dulia:…} puis son parent et ses textures ; ignore les ressources vanilla. */
+    private static void checkModel(String id, String from, List<String> missing) throws IOException {
+        if (!id.startsWith("dulia:")) {
+            return;
+        }
+        Path file = DULIA.resolve("models").resolve(id.substring("dulia:".length()) + ".json");
+        if (!Files.isRegularFile(file)) {
+            missing.add(from + " -> " + file);
+            return;
+        }
+        JsonObject model = json(file);
+        if (model.has("parent")) {
+            checkModel(model.get("parent").getAsString(), file.getFileName().toString(), missing);
+        }
+        if (model.has("textures")) {
+            for (var texture : model.getAsJsonObject("textures").entrySet()) {
+                String value = texture.getValue().getAsString();
+                if (value.startsWith("dulia:")) {
+                    Path png = DULIA.resolve("textures").resolve(value.substring("dulia:".length()) + ".png");
+                    if (!Files.isRegularFile(png)) {
+                        missing.add(file.getFileName() + " -> " + png);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Ajoute à {@code out} toutes les valeurs texte de la clé {@code key}, à n'importe quelle profondeur. */
+    private static void collect(JsonElement node, String key, List<String> out) {
+        if (node.isJsonObject()) {
+            for (var entry : node.getAsJsonObject().entrySet()) {
+                if (entry.getKey().equals(key) && entry.getValue().isJsonPrimitive()) {
+                    out.add(entry.getValue().getAsString());
+                }
+                collect(entry.getValue(), key, out);
+            }
+        } else if (node.isJsonArray()) {
+            for (JsonElement element : node.getAsJsonArray()) {
+                collect(element, key, out);
+            }
+        }
     }
 
     @Test
