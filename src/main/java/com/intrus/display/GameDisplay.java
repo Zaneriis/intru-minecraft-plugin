@@ -16,6 +16,14 @@ public interface GameDisplay {
     /** Une image de la roue ; {@code last} marque l'image finale qui reste affichée un peu plus longtemps. */
     void wheel(Collection<UUID> to, String left, String center, String right, boolean last);
 
+    /**
+     * Comme {@link #wheel(Collection, String, String, String, boolean)}, avec le nom de l'épreuve tirée sur
+     * l'image finale ({@code resultName} est nul sur les autres images) : il remplace la flèche en sous-titre.
+     */
+    default void wheel(Collection<UUID> to, String left, String center, String right, boolean last, String resultName) {
+        wheel(to, left, center, right, last);
+    }
+
     /** Fondu vers le noir ({@code on}) ou retour à l'image ({@code !on}), pour masquer les téléportations. */
     void black(Collection<UUID> to, boolean on);
 

@@ -89,13 +89,21 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void wheel(Collection<UUID> to, String left, String center, String right, boolean last) {
+        wheel(to, left, center, right, last, null);
+    }
+
+    @Override
+    public void wheel(Collection<UUID> to, String left, String center, String right, boolean last, String resultName) {
         Component cases = Component.empty()
                 .append(image(left))
                 .append(Component.text(" "))
                 .append(image(center))
                 .append(Component.text(" "))
                 .append(image(right));
-        Component arrow = Component.text(Glyphs.WHEEL_ARROW).font(HUD);
+        // Une fois la roue arrêtée, le nom de l'épreuve tirée prend la place de la flèche.
+        Component arrow = last && resultName != null
+                ? Style.render(MessageKind.RESULT, resultName)
+                : Component.text(Glyphs.WHEEL_ARROW).font(HUD);
         Title t = Title.title(cases, arrow, Title.Times.times(Duration.ZERO, ticks(last ? 60 : 6), Duration.ZERO));
         each(to, p -> p.showTitle(t));
     }

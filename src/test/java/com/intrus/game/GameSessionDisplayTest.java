@@ -294,6 +294,9 @@ class GameSessionDisplayTest {
         RecordingDisplay.Wheel last = display.wheels.get(display.wheels.size() - 1);
         assertTrue(last.last());
         assertEquals(1, display.wheels.stream().filter(RecordingDisplay.Wheel::last).count());
+        // Le nom de l'épreuve tirée remplace la flèche sur l'image finale, et seulement là.
+        assertEquals(1, display.wheelResults.size());
+        assertTrue(display.wheelResults.get(0).contains(registry.get(last.center()).orElseThrow().displayName()));
         assertTrue(env.said("la roue s'arrête sur « " + registry.get(last.center()).orElseThrow().displayName()));
         // Un tick par image, puis le son d'arrêt une seule fois.
         assertEquals(display.wheels.size() - 1, display.soundCount(Sounds.WHEEL_TICK));
