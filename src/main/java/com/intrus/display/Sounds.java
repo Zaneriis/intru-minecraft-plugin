@@ -40,5 +40,7 @@ public final class Sounds {
     public static final String BONBLOC_TICK = "dulia:bonbloc.tick";
     /** Notification positive, 2 s après la disparition du sol. */
     public static final String BONBLOC_NOTIF = "dulia:bonbloc.notif";
+    /** Disparition du sol : joué avec {@link #BONBLOC_VANISH}. */
+    public static final String BONBLOC_POP = "dulia:bonbloc.pop";
     public static final String BONBLOC_FALL = "dulia:sfx.death";
 }

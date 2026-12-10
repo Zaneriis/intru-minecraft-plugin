@@ -177,6 +177,7 @@ public final class BonBlocGame implements MiniGame {
     private void vanish(Target target) {
         display.clearCountdown();
         field.vanish(floor, target);
+        display.sound(audience(), Sounds.BONBLOC_POP);
         display.sound(audience(), Sounds.BONBLOC_VANISH);
         later(BonBlocRules.NOTIF_AFTER_VANISH_TICKS, () -> display.sound(audience(), Sounds.BONBLOC_NOTIF));
         later(BonBlocRules.AFTER_VANISH_TICKS, this::endRound);

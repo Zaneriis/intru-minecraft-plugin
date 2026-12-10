@@ -230,6 +230,8 @@ class BonBlocGameTest {
         ticker.advance(BonBlocRules.FADE_TICKS);
         advanceToVanish(1);
         assertEquals(1, field.vanished);
+        assertEquals(1, display.soundCount(Sounds.BONBLOC_POP));
+        assertEquals(1, display.soundCount(Sounds.BONBLOC_VANISH));
         // Pas de voix dans les comptes à rebours du bon bloc (seul le 3, 2, 1 de départ en a).
         for (int n = 1; n <= 10; n++) {
             assertEquals(0, display.soundCount(Sounds.voice(n)), "voix " + n);
