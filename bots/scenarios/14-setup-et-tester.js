@@ -52,7 +52,7 @@ module.exports = {
 
     // Le kit remplace la barre rapide, l'inventaire est sauvegardé sur disque.
     await admin.waitUntil(() => admin.hotbar(0) === 'blaze_rod', { label: 'outil de pose' });
-    assert.equal(admin.hotbar(1), 'compass');
+    assert.equal(admin.hotbar(1), 'paper');
     assert.equal(admin.hotbar(2), 'book');
     assert.equal(admin.hotbar(8), 'barrier');
     await admin.waitUntil(() => diamonds(admin) === 0, { label: 'inventaire rangé' });
@@ -101,7 +101,7 @@ module.exports = {
     // L'état de l'arène dit ce qui est posé.
     mark = admin.mark();
     await click(admin, 2, { right: true });
-    const status = await admin.waitFor('chat', (e) => /test-c : /.test(e.text), { since: mark, label: 'état de l\'arène' });
+    const status = await admin.waitFor('chat', (e) => /test-c/.test(e.text) && /Spawn joueur 4\/15/.test(e.text), { since: mark, label: 'état de l\'arène' });
     assert.match(status.text, /Spawn joueur 4\/15/, status.text);
     assert.match(status.text, /Point spectateur ✓/, status.text);
 

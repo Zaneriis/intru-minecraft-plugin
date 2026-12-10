@@ -53,8 +53,9 @@ public final class SetupManager {
         } else {
             view.open(admin, session);
         }
-        return new Arenas.Result(true, "Mode setup : " + session.summary()
-                + ". Clic droit pose un point, clic gauche retire le plus proche ; /intrus setup quitter pour sortir.");
+        return new Arenas.Result(true, "Mode setup : " + session.summaryLines()
+                + "\nClic droit : pose un point. Clic gauche : retire le plus proche."
+                + "\n/intrus setup quitter pour sortir.");
     }
 
     public Arenas.Result leave(UUID admin) {
@@ -103,7 +104,9 @@ public final class SetupManager {
             return new Arenas.Result(false, "Tu n'es pas en mode setup.");
         }
         Arenas.Line line = arenas.line(session.gameId());
-        return new Arenas.Result(line.ok(), (line.ok() ? "✔ " : "✘ ") + line.title() + " : " + line.detail());
+        StringBuilder text = new StringBuilder(line.title());
+        arenas.summaryParts(session.gameId()).forEach(part -> text.append("\n• ").append(part));
+        return new Arenas.Result(line.ok(), text.toString());
     }
 
     /** Les admins quittent en se déconnectant : leur inventaire leur est rendu. */

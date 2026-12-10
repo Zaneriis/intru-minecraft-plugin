@@ -81,12 +81,17 @@ public final class Arenas {
 
     /** Résumé « type n/max » de chaque type d'une épreuve. */
     public String summary(String gameId) {
+        return String.join(" · ", summaryParts(gameId));
+    }
+
+    /** Un morceau par type de point (« Spawn joueur 4/15 »), pour les afficher un par ligne. */
+    public List<String> summaryParts(String gameId) {
         List<String> parts = new ArrayList<>();
         for (PointType t : ArenaDefinitions.types(gameId)) {
             int n = count(gameId, t.id());
             parts.add(t.label() + (t.optional() ? " (facultatif)" : "") + " " + (n >= t.needed() ? "✓" : n + "/" + t.needed()));
         }
-        return String.join(" · ", parts);
+        return parts;
     }
 
     /** L'épreuve est complète quand chaque type est posé au maximum. */
