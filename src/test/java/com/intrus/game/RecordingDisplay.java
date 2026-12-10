@@ -32,6 +32,18 @@ final class RecordingDisplay implements GameDisplay {
     final List<Highlight> highlights = new ArrayList<>();
     final List<Set<UUID>> readies = new ArrayList<>();
     int readyCleared;
+    int titlesCleared;
+    final List<String> stoppedSounds = new ArrayList<>();
+
+    @Override
+    public void clearTitle(Collection<UUID> to) {
+        titlesCleared++;
+    }
+
+    @Override
+    public void stopSound(Collection<UUID> to, String key) {
+        stoppedSounds.add(key);
+    }
     final List<java.util.Map<UUID, Integer>> scoreUpdates = new ArrayList<>();
     final List<Boolean> scoreVisibility = new ArrayList<>();
     int scoresCleared;
@@ -54,6 +66,16 @@ final class RecordingDisplay implements GameDisplay {
     @Override
     public void title(Collection<UUID> to, String title, String subtitle) {
         titles.add(new Title(Set.copyOf(to), title, subtitle));
+    }
+
+    final List<String> wheelResults = new ArrayList<>();
+
+    @Override
+    public void wheel(Collection<UUID> to, String left, String center, String right, boolean last, String resultName) {
+        if (resultName != null) {
+            wheelResults.add(resultName);
+        }
+        wheel(to, left, center, right, last);
     }
 
     @Override

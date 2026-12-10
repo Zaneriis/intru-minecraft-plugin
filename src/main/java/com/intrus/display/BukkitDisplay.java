@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -11,14 +12,12 @@ import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
+import net.kyori.adventure.sound.SoundStop;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -27,9 +26,6 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
-import org.bukkit.util.Transformation;
-import org.joml.AxisAngle4f;
-import org.joml.Vector3f;
 
 /** {@link GameDisplay} branché sur Paper : titres, boss bar et sons Adventure, images du pack via la police. */
 public final class BukkitDisplay implements GameDisplay {
@@ -45,16 +41,15 @@ public final class BukkitDisplay implements GameDisplay {
     /** Emplacement de la barre rapide où l'objet « prêt » est posé. */
     static final int READY_SLOT = 4;
 
-    /**
-     * Hauteur de la croix ou du check au-dessus du point d'attache sur la tête : assez haut pour passer au-dessus du
-     * pseudo (qui reste affiché), sans trop s'éloigner du joueur.
-     */
-    static final float MARK_HEIGHT = 1.05f;
-
     private final ReadyItems readyItems;
     /** Ce que le joueur avait dans l'emplacement avant qu'on y pose l'objet « prêt ». */
     private final Map<UUID, ItemStack> replaced = new HashMap<>();
-    private final Map<UUID, TextDisplay> indicators = new HashMap<>();
+    private static final String MARK_YES = "intrus_pret_oui";
+    private static final String MARK_NO = "intrus_pret_non";
+    /** Pseudos qui portent une croix ou un check, pour les retirer même hors ligne. */
+    private final Set<String> markedNames = new LinkedHashSet<>();
+    /** Équipe qu'avait le joueur avant sa marque (grade, couleur…) : un joueur n'a qu'une équipe, on la lui rend. */
+    private final Map<String, String> originalTeams = new HashMap<>();
 
     public BukkitDisplay(Plugin plugin) {
         this.plugin = plugin;
@@ -95,13 +90,21 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void wheel(Collection<UUID> to, String left, String center, String right, boolean last) {
+        wheel(to, left, center, right, last, null);
+    }
+
+    @Override
+    public void wheel(Collection<UUID> to, String left, String center, String right, boolean last, String resultName) {
         Component cases = Component.empty()
                 .append(image(left))
                 .append(Component.text(" "))
                 .append(image(center))
                 .append(Component.text(" "))
                 .append(image(right));
-        Component arrow = Component.text(Glyphs.WHEEL_ARROW).font(HUD);
+        // Une fois la roue arrêtée, le nom de l'épreuve tirée prend la place de la flèche.
+        Component arrow = last && resultName != null
+                ? Style.render(MessageKind.RESULT, resultName)
+                : Component.text(Glyphs.WHEEL_ARROW).font(HUD);
         Title t = Title.title(cases, arrow, Title.Times.times(Duration.ZERO, ticks(last ? 60 : 6), Duration.ZERO));
         each(to, p -> p.showTitle(t));
     }
@@ -125,6 +128,17 @@ public final class BukkitDisplay implements GameDisplay {
     public void sound(Collection<UUID> to, String key) {
         Sound sound = Sound.sound(Key.key(key), Sound.Source.MASTER, 1f, 1f);
         each(to, p -> p.playSound(sound));
+    }
+
+    @Override
+    public void clearTitle(Collection<UUID> to) {
+        each(to, Player::clearTitle);
+    }
+
+    @Override
+    public void stopSound(Collection<UUID> to, String key) {
+        SoundStop stop = SoundStop.named(Key.key(key));
+        each(to, p -> p.stopSound(stop));
     }
 
     @Override
@@ -188,22 +202,57 @@ public final class BukkitDisplay implements GameDisplay {
 
     @Override
     public void marks(Collection<UUID> players, Set<UUID> done) {
-        each(players, p -> indicator(p)
-                .text(Component.text(done.contains(p.getUniqueId()) ? Glyphs.ICON_CHECK : Glyphs.ICON_CROSS).font(HUD)));
+        Team yes = markTeam(MARK_YES, Component.text(Glyphs.MARK_YES + " ", NamedTextColor.GREEN));
+        Team no = markTeam(MARK_NO, Component.text(Glyphs.MARK_NO + " ", NamedTextColor.RED));
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        each(players, p -> {
+            String name = p.getName();
+            if (markedNames.add(name)) {
+                Team previous = board.getEntryTeam(name);
+                if (previous != null && !isMarkTeam(previous) && !previous.getName().equals(RED_TEAM)) {
+                    originalTeams.put(name, previous.getName());
+                }
+            }
+            (done.contains(p.getUniqueId()) ? yes : no).addEntry(name);
+        });
     }
 
     @Override
     public void clearMarks() {
-        for (UUID id : new LinkedHashSet<>(indicators.keySet())) {
-            removeIndicator(id);
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        for (String teamName : List.of(MARK_YES, MARK_NO)) {
+            Team team = board.getTeam(teamName);
+            if (team != null) {
+                markedNames.forEach(team::removeEntry);
+            }
         }
+        for (String name : markedNames) {
+            String original = originalTeams.get(name);
+            Team team = original == null ? null : board.getTeam(original);
+            if (team != null && board.getEntryTeam(name) == null) {
+                team.addEntry(name);
+            }
+        }
+        markedNames.clear();
+        originalTeams.clear();
     }
 
-    private void removeIndicator(UUID id) {
-        TextDisplay indicator = indicators.remove(id);
-        if (indicator != null) {
-            indicator.remove();
+    private static boolean isMarkTeam(Team team) {
+        return team.getName().equals(MARK_YES) || team.getName().equals(MARK_NO);
+    }
+
+    /**
+     * Croix rouge ou check vert devant le pseudo, au-dessus de la tête : c'est le préfixe d'une équipe. Le pseudo
+     * reste toujours affiché (un texte flottant monté sur le joueur le recouvrait selon la version du client).
+     */
+    private static Team markTeam(String name, Component prefix) {
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        Team team = board.getTeam(name);
+        if (team == null) {
+            team = board.registerNewTeam(name);
         }
+        team.prefix(prefix);
+        return team;
     }
 
     @Override
@@ -305,6 +354,12 @@ public final class BukkitDisplay implements GameDisplay {
 
     /** Filet de sécurité à la connexion : plus de lueur rouge ni d'objet « prêt » oublié (crash, redémarrage). */
     public void restore(Player player) {
+        for (String markTeam : List.of(MARK_YES, MARK_NO)) {
+            Team mark = Bukkit.getScoreboardManager().getMainScoreboard().getTeam(markTeam);
+            if (mark != null) {
+                mark.removeEntry(player.getName());
+            }
+        }
         Team team = Bukkit.getScoreboardManager().getMainScoreboard().getTeam(RED_TEAM);
         if (team != null && team.hasEntry(player.getName())) {
             team.removeEntry(player.getName());
@@ -322,7 +377,6 @@ public final class BukkitDisplay implements GameDisplay {
 
     /** Rend au joueur son emplacement et retire son indicateur (aussi quand il se déconnecte en plein « prêt »). */
     public void release(UUID id) {
-        removeIndicator(id);
         Player player = Bukkit.getPlayer(id);
         if (player != null && replaced.containsKey(id)) {
             ItemStack previous = replaced.get(id);
@@ -343,24 +397,5 @@ public final class BukkitDisplay implements GameDisplay {
             }
         }
         replaced.remove(id);
-    }
-
-    /** Croix ou check au-dessus de la tête : un texte flottant monté sur le joueur, caché à lui-même. */
-    private TextDisplay indicator(Player player) {
-        TextDisplay existing = indicators.get(player.getUniqueId());
-        if (existing != null && existing.isValid()) {
-            return existing;
-        }
-        TextDisplay display = player.getWorld().spawn(player.getLocation(), TextDisplay.class, td -> {
-            td.setBillboard(Display.Billboard.CENTER);
-            td.setBackgroundColor(Color.fromARGB(0));
-            td.setPersistent(false);
-            td.setTransformation(new Transformation(
-                    new Vector3f(0f, MARK_HEIGHT, 0f), new AxisAngle4f(), new Vector3f(2f, 2f, 2f), new AxisAngle4f()));
-        });
-        player.addPassenger(display);
-        player.hideEntity(plugin, display);
-        indicators.put(player.getUniqueId(), display);
-        return display;
     }
 }

@@ -47,6 +47,7 @@ class GameSessionStyleTest {
     @Test
     void roleRulesResultsAndRanksUseTheirKinds() {
         session.start();
+        ticker.autoReady(() -> session, env);
         ticker.advance(100_000);
         assertTrue(session.isOver());
         assertEquals(MessageKind.RULES, env.kindOf("Règles :"));
