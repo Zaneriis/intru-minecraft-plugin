@@ -86,6 +86,20 @@ class HitVoteTest {
     }
 
     @Test
+    void anAccusedPlayerGlowsForTheAccuserOnlyAndItEndsWithTheVote() {
+        open();
+        assertTrue(vote.hit(bob, alice));
+        assertEquals(Map.of(bob, alice), display.accusations.get(display.accusations.size() - 1));
+        assertTrue(vote.hit(bob, carol));
+        assertEquals(Map.of(bob, carol), display.accusations.get(display.accusations.size() - 1));
+        assertTrue(vote.hit(carol, alice));
+        assertEquals(Map.of(bob, carol, carol, alice), display.accusations.get(display.accusations.size() - 1));
+        assertEquals(0, display.accusationsCleared);
+        ticker.advance(30 * 20);
+        assertEquals(1, display.accusationsCleared);
+    }
+
+    @Test
     void theActionBarTellsWhatToDoThenWhoIsAccused() {
         open();
         assertTrue(display.actionBars.stream()

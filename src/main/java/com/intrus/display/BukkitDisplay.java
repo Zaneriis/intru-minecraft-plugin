@@ -58,6 +58,10 @@ public final class BukkitDisplay implements GameDisplay {
     /** Pseudo et croix/check d'un joueur, deux textes flottants montés l'un sur l'autre sur lui. */
     private record Indicator(TextDisplay name, TextDisplay mark) {}
 
+    /** Qui voit le contour de qui : accusateur → accusé. */
+    private final Map<UUID, UUID> accusations = new HashMap<>();
+    private final PrivateGlow privateGlow;
+
     private final Map<UUID, Indicator> indicators = new HashMap<>();
     private static final String MARK_YES = "intrus_pret_oui";
     private static final String MARK_NO = "intrus_pret_non";
@@ -69,6 +73,7 @@ public final class BukkitDisplay implements GameDisplay {
     public BukkitDisplay(Plugin plugin) {
         this.plugin = plugin;
         this.readyItems = new ReadyItems(plugin);
+        this.privateGlow = new PrivateGlow(plugin.getLogger());
         clearScores(); // reste d'une partie interrompue par un crash
     }
 
@@ -235,6 +240,33 @@ public final class BukkitDisplay implements GameDisplay {
     }
 
     @Override
+    public void accusations(Map<UUID, UUID> now) {
+        // Un accusé qu'on a quitté perd son contour chez cet accusateur.
+        accusations.forEach((viewer, target) -> {
+            if (!target.equals(now.get(viewer))) {
+                glow(viewer, target, false);
+            }
+        });
+        now.forEach((viewer, target) -> glow(viewer, target, true));
+        accusations.clear();
+        accusations.putAll(now);
+    }
+
+    @Override
+    public void clearAccusations() {
+        accusations.forEach((viewer, target) -> glow(viewer, target, false));
+        accusations.clear();
+    }
+
+    private void glow(UUID viewerId, UUID targetId, boolean on) {
+        Player viewer = Bukkit.getPlayer(viewerId);
+        Player target = Bukkit.getPlayer(targetId);
+        if (viewer != null && target != null) {
+            privateGlow.set(viewer, target, on);
+        }
+    }
+
+    @Override
     public void clearMarks() {
         for (UUID id : new LinkedHashSet<>(indicators.keySet())) {
             removeIndicator(id);
@@ -272,6 +304,7 @@ public final class BukkitDisplay implements GameDisplay {
             team = board.registerNewTeam(name);
         }
         team.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
+        team.color(NamedTextColor.YELLOW); // couleur du contour d'accusation (le pseudo d'origine est caché)
         return team;
     }
 

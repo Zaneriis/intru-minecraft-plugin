@@ -100,6 +100,7 @@ public final class HitVote implements VotePhase {
             String text = target == null ? "Frappe le joueur que tu accuses" : "Joueur accusé : " + env.name(target);
             display.actionBar(List.of(voter), MessageKind.VOTE, text);
         }
+        display.accusations(votes); // renvoyé chaque seconde : le serveur réécrit les états du joueur quand il bouge
         refreshTask = ticker.schedule(REFRESH_TICKS, () -> refresh(mine));
     }
 
@@ -121,6 +122,7 @@ public final class HitVote implements VotePhase {
             display.sound(List.of(attacker), Sounds.VOTE_CAST);
             display.actionBar(List.of(attacker), MessageKind.VOTE, "Joueur accusé : " + env.name(victim));
             display.marks(voters, votes.keySet());
+            display.accusations(votes);
             closeEarlyIfEveryoneVoted();
         }
         return true;
@@ -186,6 +188,7 @@ public final class HitVote implements VotePhase {
         if (wasOpen) {
             display.actionBar(voters, MessageKind.VOTE, "");
             display.clearMarks();
+            display.clearAccusations();
             display.clearCountdown();
         }
     }

@@ -60,6 +60,15 @@ module.exports = {
     intrus.bot.attack(intrus.entityOf(a.name));
     await a.waitFor('sound', (e) => e.desc.includes('dulia:vote.cast'), { since: from.get(a), label: 'son de vote' });
 
+    // Contour jaune d'accusation : chacun ne voit briller que le joueur qu'il accuse, personne d'autre.
+    await a.waitUntil(() => a.seesGlowing(intrusName), { label: `${a.name} voit briller ${intrusName} qu'il accuse` });
+    await b.waitUntil(() => b.seesGlowing(intrusName), { label: `${b.name} voit briller ${intrusName} qu'il accuse` });
+    await intrus.waitUntil(() => intrus.seesGlowing(a.name), { label: `${intrusName} voit briller ${a.name}` });
+    assert.ok(!a.seesGlowing(b.name), `${a.name} ne doit plus voir briller ${b.name} (vote changé)`);
+    assert.ok(!c.seesGlowing(intrusName) && !c.seesGlowing(a.name) && !c.seesGlowing(b.name),
+      `${c.name} n'a accusé personne et ne doit voir briller personne`);
+    assert.ok(!b.seesGlowing(a.name), `${b.name} ne doit pas voir briller ${a.name} (accusé par un autre)`);
+
     // Frapper ne fait aucun dégât.
     await sleep(500);
     for (const x of ctx.everyone) {
