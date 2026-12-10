@@ -16,20 +16,8 @@ Pour servir le pack, il faut le zipper avec `pack.mcmeta` à la racine du zip, p
 
 | Ancien (code Celestia) | Nouveau | Utilisé par |
 |---|---|---|
-| son `celestia:8bit_party_gamesound` | `dulia:music.party_game_8bit` | Woolbow (Music) |
-| son `celestia:cafe_bossa` | `dulia:music.cafe_bossa` | Music |
-| son `celestia:pixels` | `dulia:music.pixels` | Music |
-| son `celestia:glitching_through_the_sky` | `dulia:music.glitching_through_the_sky` | Sumo (Music) |
-| son `celestia:ending` | `dulia:music.ending` | Music |
-| son `celestia:countdown` | `dulia:sfx.countdown` | CountdownCelestia (Woolbow, Sumo) |
 | police `celestia:countdown` (3, 2, 1, 0=GO) | `dulia:countdown` | CountdownCelestia |
-| son `celestia:kill_sound` | `dulia:sfx.kill` | Sumo, Blokus, BlokusPalier, BuzzerReflexe, OneShotBow* |
-| son `champi:platform_shrink` | `dulia:sfx.platform_shrink` | Sumo |
-| son `champi:round_end` | `dulia:sfx.round_end` | GameOverTitle (Woolbow, Sumo) |
 | police `champi:bitmap` (3, 2, 1, 0) | `dulia:countdown_classic` | Countdown |
-| son `champi:countdown` | `dulia:sfx.countdown_classic` | Countdown |
-| son `celestia:balloon_pop` | `dulia:woolbow.pop` | Woolbow (ballons) |
-| autres sons champi `champi:<x>` | `dulia:sfx.<x>` | (alert_imminent, alert_info, checkpoint, death, difficulty_increase, game_lose, game_win, goal_complete, round_next, rules, speed_increase, spot_taken, team_eliminated, teleport) |
 | bossbar rose/verte | inchangé (`minecraft:gui/sprites/boss_bar/pink_*`, `green_*`) | BossBarVegetal (Woolbow) |
 
 Le placeholder `%img_bossbar_overlay%` n'est plus utilisé par le code, il n'est pas repris.
@@ -77,10 +65,7 @@ Pour livrer un vrai asset, il suffit de remplacer le fichier au même chemin.
   Le provider `space` (espaces négatifs) reste à ajouter dans `hud.json` par le plugin.
 - **Objets** : `dulia:ready_off` / `ready_on` → béton rouge/vert vanilla, `dulia:start_game` → étoile
   du Nether, `dulia:escalier.choice_1/3/5` → textures 16×16 provisoires avec le chiffre.
-- **Sons** : chaque clé de la commande pointe vers son repli vanilla (entrée `"type": "event"`), sauf
-  `game.victory` → `sfx/game_win`, `fade.whoosh` → `sfx/teleport` (le son de téléportation de Léo, `55853__sergenious__teleport.ogg`, mono 44,1 kHz, normalisé à environ -19 LUFS comme l'ancien) et `woolbow.pop` → le vrai son
-  d'éclatement. Pour livrer un son : déposer l'`.ogg` sous `assets/dulia/sounds/…` et changer
-  l'entrée dans `sounds.json`.
+- **Sons** : les sons hérités des anciens packs Celestia et Champi (musiques, `sfx/*`, éclatement de ballon) ont été retirés. Il ne reste que les sons livrés par Léo (`epreuve/*`), `ready.on` → `sfx/checkpoint` (passage en « prêt »), `bonbloc.fall` → `sfx/death` (joueur éliminé) et `fade.whoosh` → `sfx/teleport` (le son de téléportation de Léo, `55853__sergenious__teleport.ogg`). Les autres clés pointent vers un son vanilla (entrée `"type": "event"`). Les sons attendus et leur repli vanilla sont listés dans `RESOURCES.md`. Pour livrer un son : déposer l'`.ogg` sous `assets/dulia/sounds/…` et changer l'entrée dans `sounds.json`.
 
 ## Catégories sonores (lang)
 
