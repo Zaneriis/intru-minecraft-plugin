@@ -45,20 +45,29 @@ final class PrivateGlow {
         }
         try {
             init(viewer);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            // Classes ou noms introuvables : cette version du serveur n'est pas prise en charge, on abandonne.
+            broken = true;
+            log.warning("Contour d'accusation indisponible sur cette version du serveur : " + e);
+            return;
+        }
+        try {
             int flags = flags(target) | (glowing ? FLAG_GLOWING : 0);
             Object value = valueConstructor.newInstance(0, byteSerializer, (byte) flags);
             Object packet = packetConstructor.newInstance(target.getEntityId(), List.of(value));
             Object connection = connectionField.get(getHandle.invoke(viewer));
-            send.invoke(connection, packet);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            broken = true;
-            log.warning("Contour d'accusation indisponible sur cette version du serveur : " + e);
+            if (connection != null) {
+                send.invoke(connection, packet);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // Erreur passagère (joueur qui se déconnecte à cet instant) : on ignore cet envoi seulement.
+            log.fine("Contour d'accusation non envoyé à " + viewer.getName() + " : " + e);
         }
     }
 
     /** Les drapeaux communs du serveur, sans le contour : on ne doit pas effacer accroupi, sprint, etc. */
     private static int flags(Entity target) {
-        int flags = 0;
+        int flags = target.isGlowing() ? FLAG_GLOWING : 0; // un vrai contour du serveur (équipe rouge) reste allumé
         if (target.getFireTicks() > 0) {
             flags |= FLAG_FIRE;
         }
