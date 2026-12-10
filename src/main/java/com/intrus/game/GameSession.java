@@ -47,8 +47,6 @@ public final class GameSession {
     /** Durée d'un fondu au noir (entrée ou sortie), d'après « Technique » : environ 10 ticks. */
     static final long FADE_TICKS = 10;
 
-    /** Attente maximale du « prêt » de tout le monde (un joueur absent ne doit pas bloquer la partie). */
-
     /**
      * Après la roue, les joueurs attendent 3 s dans la salle du conseil, sans compte à rebours, puis sont téléportés
      * directement sur l'épreuve (où les règles, le « prêt » et le 3, 2, 1 se passent).
