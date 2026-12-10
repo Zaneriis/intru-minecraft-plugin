@@ -25,6 +25,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 
 /**
  * Le monde du Bon bloc sur Paper. L'arène est un seul sol ; à chaque round un plancher posé ailleurs (hors d'accès)
@@ -76,11 +77,20 @@ public final class BukkitBonBlocField implements BonBlocField {
     private final Map<String, FloorData> floors = new HashMap<>();
     private final Deque<String> bag = new ArrayDeque<>();
     private FloorData active;
+    /** Nul si ProtocolLib n'est pas là (tests sans serveur) : sur un vrai serveur le plugin en dépend. */
+    private final HeldItemHider hider;
 
-    public BukkitBonBlocField(Arenas arenas, Random random, BonBlocGuard guard) {
+    public BukkitBonBlocField(Plugin plugin, Arenas arenas, Random random, BonBlocGuard guard) {
         this.arenas = arenas;
         this.random = random;
         this.guard = guard;
+        if (Bukkit.getPluginManager().getPlugin("ProtocolLib") != null) {
+            this.hider = new HeldItemHider(plugin);
+            hider.register();
+        } else {
+            this.hider = null;
+            plugin.getLogger().warning("ProtocolLib est absent : le bloc tenu en main sera visible des autres joueurs (l'intrus se trahirait).");
+        }
         guard.onQuit(this::release);
     }
 
@@ -197,6 +207,9 @@ public final class BukkitBonBlocField implements BonBlocField {
 
     /** Garde la barre d'origine du joueur la première fois (rendue à la fin de l'épreuve). */
     private void saveHotbar(Player player) {
+        if (hider != null) {
+            hider.hide(player.getEntityId());
+        }
         hotbars.computeIfAbsent(player.getUniqueId(), k -> {
             ItemStack[] saved = new ItemStack[HOTBAR];
             for (int i = 0; i < HOTBAR; i++) {
@@ -290,6 +303,9 @@ public final class BukkitBonBlocField implements BonBlocField {
 
     @Override
     public void cleanup() {
+        if (hider != null) {
+            hider.clear();
+        }
         if (original != null) {
             Region arena = layout.arena();
             int i = 0;
@@ -325,6 +341,9 @@ public final class BukkitBonBlocField implements BonBlocField {
         Player player = Bukkit.getPlayer(id);
         ItemStack[] saved = hotbars.remove(id);
         if (player != null) {
+            if (hider != null) {
+                hider.show(player.getEntityId());
+            }
             if (saved != null) {
                 for (int i = 0; i < HOTBAR; i++) {
                     player.getInventory().setItem(i, saved[i]);

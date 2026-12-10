@@ -23,6 +23,11 @@ if [[ ! -f paper.jar ]]; then
   curl -fsSL -H "User-Agent: $UA" -o paper.jar "$URL"
 fi
 
+# ---- ProtocolLib (dépendance du plugin) : build de développement, le seul qui suit les dernières versions de Minecraft ----
+PROTOCOLLIB_URL="${PROTOCOLLIB_URL:-https://github.com/dmulloy2/ProtocolLib/releases/download/dev-build/ProtocolLib.jar}"
+echo "Téléchargement de ProtocolLib"
+curl -fsSL -H "User-Agent: $UA" -o plugins/ProtocolLib.jar "$PROTOCOLLIB_URL"
+
 cp "$PLUGIN_JAR" plugins/
 echo "eula=true" > eula.txt
 cat > server.properties <<PROPS
