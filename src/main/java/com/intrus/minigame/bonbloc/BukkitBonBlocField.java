@@ -98,13 +98,24 @@ public final class BukkitBonBlocField implements BonBlocField {
      */
     private void hideHeldItem(UUID id) {
         Player holder = Bukkit.getPlayer(id);
-        if (holder == null || holder.getInventory().getItemInMainHand().getType().isAir()) {
+        // Seuls les joueurs qui tiennent un bloc de l'épreuve : après la fin, plus rien ne rediffuserait leur vraie main.
+        if (holder == null || !hotbars.containsKey(id) || holder.getInventory().getItemInMainHand().getType().isAir()) {
             return;
         }
         ItemStack none = new ItemStack(Material.AIR);
         for (Player viewer : holder.getWorld().getPlayers()) {
             if (!viewer.getUniqueId().equals(id)) {
                 viewer.sendEquipmentChange(holder, EquipmentSlot.HAND, none);
+            }
+        }
+    }
+
+    /** Remontre aux autres la vraie main d'un joueur dont la barre vient d'être rendue. */
+    private void showHeldItem(Player holder) {
+        ItemStack real = holder.getInventory().getItemInMainHand();
+        for (Player viewer : holder.getWorld().getPlayers()) {
+            if (!viewer.getUniqueId().equals(holder.getUniqueId())) {
+                viewer.sendEquipmentChange(holder, EquipmentSlot.HAND, real);
             }
         }
     }
@@ -365,6 +376,7 @@ public final class BukkitBonBlocField implements BonBlocField {
                 for (int i = 0; i < HOTBAR; i++) {
                     player.getInventory().setItem(i, saved[i]);
                 }
+                showHeldItem(player);
             }
             if (protectedPlayers.contains(id)) {
                 player.setInvulnerable(false);
