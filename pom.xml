@@ -38,7 +38,7 @@
         </dependency>
         <!-- ProtocolLib : réécrit les paquets d'équipement pour cacher le bloc tenu en main (Le bon bloc). -->
         <dependency>
-            <groupId>com.comphenix.protocol</groupId>
+            <groupId>net.dmulloy2</groupId>
             <artifactId>ProtocolLib</artifactId>
             <version>5.4.0</version>
             <scope>provided</scope>
