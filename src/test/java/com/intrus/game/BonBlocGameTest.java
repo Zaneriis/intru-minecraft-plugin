@@ -207,6 +207,24 @@ class BonBlocGameTest {
     }
 
     @Test
+    void ticksEverySecondWhileTheTargetIsKnownThenNotifTwoSecondsAfterTheVanish() {
+        startAll(Set.of(bob));
+        ticker.advance(BonBlocRules.FADE_TICKS + BonBlocRules.OBSERVE_TICKS + BonBlocRules.INTRUS_LEAD_TICKS);
+        // Round 1 : 5 s de délai, un tic à l'annonce puis chaque seconde (5 tics), aucun une fois le sol disparu.
+        assertEquals(1, display.soundCount(Sounds.BONBLOC_TICK));
+        ticker.advance(BonBlocRules.delayTicks(1) - 1);
+        assertEquals(5, display.soundCount(Sounds.BONBLOC_TICK));
+        assertEquals(0, display.soundCount(Sounds.BONBLOC_NOTIF));
+        ticker.advance(1);
+        assertEquals(1, field.vanished);
+        ticker.advance(BonBlocRules.NOTIF_AFTER_VANISH_TICKS - 1);
+        assertEquals(0, display.soundCount(Sounds.BONBLOC_NOTIF));
+        ticker.advance(1);
+        assertEquals(1, display.soundCount(Sounds.BONBLOC_NOTIF));
+        assertEquals(5, display.soundCount(Sounds.BONBLOC_TICK));
+    }
+
+    @Test
     void theFloorVanishesAfterTheRoundDelayThenTheNextRoundStartsOnAnotherMap() {
         startAll(Set.of(bob));
         ticker.advance(BonBlocRules.FADE_TICKS);

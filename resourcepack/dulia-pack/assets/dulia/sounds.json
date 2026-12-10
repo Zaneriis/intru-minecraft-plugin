@@ -263,6 +263,11 @@
       }
     ]
   },
+  "bonbloc.notif": {
+    "sounds": [
+      "dulia:epreuve/notif_positive"
+    ]
+  },
   "epreuve.pre_chrono": {
     "sounds": [
       "dulia:epreuve/pre_chrono"
