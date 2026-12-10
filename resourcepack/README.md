@@ -65,7 +65,7 @@ Pour livrer un vrai asset, il suffit de remplacer le fichier au même chemin.
   Le provider `space` (espaces négatifs) reste à ajouter dans `hud.json` par le plugin.
 - **Objets** : `dulia:ready_off` / `ready_on` → béton rouge/vert vanilla, `dulia:start_game` → étoile
   du Nether, `dulia:escalier.choice_1/3/5` → textures 16×16 provisoires avec le chiffre.
-- **Sons** : les sons hérités des anciens packs Celestia et Champi (musiques, `sfx/*`, éclatement de ballon) ont été retirés. Il ne reste que les sons livrés par Léo (`epreuve/*`), `ready.on` → `sfx/checkpoint` (passage en « prêt ») et `fade.whoosh` → `sfx/teleport` (le son de téléportation de Léo, `55853__sergenious__teleport.ogg`). Les autres clés pointent vers un son vanilla (entrée `"type": "event"`). Les sons attendus et leur repli vanilla sont listés dans `RESOURCES.md`. Pour livrer un son : déposer l'`.ogg` sous `assets/dulia/sounds/…` et changer l'entrée dans `sounds.json`.
+- **Sons** : les sons hérités des anciens packs Celestia et Champi (musiques, `sfx/*`, éclatement de ballon) ont été retirés. Il ne reste que les sons livrés par Léo (`epreuve/*`), `ready.on` → `sfx/checkpoint` (passage en « prêt »), `bonbloc.fall` → `sfx/death` (joueur éliminé) et `fade.whoosh` → `sfx/teleport` (le son de téléportation de Léo, `55853__sergenious__teleport.ogg`). Les autres clés pointent vers un son vanilla (entrée `"type": "event"`). Les sons attendus et leur repli vanilla sont listés dans `RESOURCES.md`. Pour livrer un son : déposer l'`.ogg` sous `assets/dulia/sounds/…` et changer l'entrée dans `sounds.json`.
 
 ## Catégories sonores (lang)
 

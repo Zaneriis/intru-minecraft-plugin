@@ -233,10 +233,7 @@
   },
   "bonbloc.fall": {
     "sounds": [
-      {
-        "name": "minecraft:entity.player.big_fall",
-        "type": "event"
-      }
+      "dulia:sfx/death"
     ]
   },
   "woolbow.pop": {
