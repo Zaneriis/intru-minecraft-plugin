@@ -66,6 +66,12 @@ public interface GameDisplay {
     /** Retire tous les contours d'accusation. */
     default void clearAccusations() {}
 
+    /**
+     * Faisceaux de particules jaunes en arc, de la tête de {@code from} (l'intrus) vers la tête de chacun des
+     * {@code to} (ceux qui l'ont bien désigné). Visibles par tous, animés quelques instants.
+     */
+    default void beams(UUID from, Collection<UUID> to) {}
+
     /** Titre dans la couleur du type de message ; sous-titre gris. */
     default void title(Collection<UUID> to, MessageKind kind, String title, String subtitle) {
         title(to, title, subtitle);

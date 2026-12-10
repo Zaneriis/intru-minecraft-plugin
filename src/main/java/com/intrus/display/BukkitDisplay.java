@@ -18,6 +18,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.Particle;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
@@ -259,6 +260,46 @@ public final class BukkitDisplay implements GameDisplay {
         now.forEach((viewer, target) -> glow(viewer, target, true));
         accusations.clear();
         accusations.putAll(now);
+    }
+
+    @Override
+    public void beams(UUID fromId, Collection<UUID> to) {
+        final int duration = 30;
+        final int trail = 8;
+        List<UUID> targets = List.copyOf(to);
+        Particle.DustOptions yellow = new Particle.DustOptions(Color.YELLOW, 1.3f);
+        BukkitTask[] task = new BukkitTask[1];
+        int[] tick = {0};
+        task[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            Player from = Bukkit.getPlayer(fromId);
+            int step = tick[0]++;
+            if (from == null || step > duration + trail) {
+                task[0].cancel();
+                return;
+            }
+            double[] a = eye(from);
+            for (UUID id : targets) {
+                Player target = Bukkit.getPlayer(id);
+                if (target == null || !target.getWorld().equals(from.getWorld())) {
+                    continue;
+                }
+                double[] b = eye(target);
+                // La tête du faisceau avance ; derrière elle, une traînée de points le long de l'arc.
+                for (int i = 0; i <= trail; i++) {
+                    double t = (step - i * 0.5) / duration;
+                    if (t < 0 || t > 1) {
+                        continue;
+                    }
+                    double[] p = BeamPath.point(a, b, t);
+                    from.getWorld().spawnParticle(Particle.DUST, p[0], p[1], p[2], 1, 0.03, 0.03, 0.03, 0, yellow);
+                }
+            }
+        }, 0L, 1L);
+    }
+
+    private static double[] eye(Player p) {
+        org.bukkit.Location l = p.getEyeLocation();
+        return new double[] {l.getX(), l.getY(), l.getZ()};
     }
 
     @Override
