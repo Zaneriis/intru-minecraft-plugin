@@ -33,7 +33,7 @@ public final class Sounds {
         }
         return "dulia:voice." + n;
     }
-    // Sons propres au bon bloc, avec repli vanilla dans le pack jusqu'à la livraison d'un vrai fichier.
+    // Sons propres au bon bloc : annonce, pop et notification ont leur fichier ; le tic garde un repli vanilla.
     public static final String BONBLOC_ANNOUNCE = "dulia:bonbloc.announce";
     public static final String BONBLOC_VANISH = "minecraft:block.lava.extinguish";
     /** Un tic par seconde entre l'annonce du bloc et la disparition du sol (note block « hat »). */

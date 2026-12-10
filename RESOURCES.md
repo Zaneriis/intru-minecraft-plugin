@@ -63,7 +63,9 @@ existe mais il est moins bon ; **Optionnel** = bonus.
 |---|---|---|---|---|---|
 | ⬜ | `ready.off` | Clic discret de désactivation | Un joueur annule « prêt » | Optionnel | `ui.button.click` grave |
 | ⬜ | `rules.sting` | Petit jingle d'annonce (1 à 2 s) | Annonce des règles avant la phase « prêt » | Optionnel | `block.note_block.bell` |
-| ⬜ | `bonbloc.announce` | Note aiguë à l'annonce du bloc | Le bon bloc : annonce | Optionnel | `block.note_block.chime` |
+| ✅ | `bonbloc.announce` | Ping montant à l'annonce du bloc | Le bon bloc : annonce | Livré | `epreuve/ping_montant.ogg` |
+| ✅ | `bonbloc.pop` | Pop descendant, joué avec le bruit de lave | Le bon bloc : le sol disparaît | Livré | `epreuve/pop_descendant.ogg` |
+| ✅ | `bonbloc.notif` | Notification positive | Le bon bloc : 2 s après la disparition du sol | Livré | `epreuve/notif_positive.ogg` |
 | ⬜ | `bonbloc.fall` | Son de chute | Le bon bloc : joueur éliminé | Optionnel | `sfx/death` (ancien son conservé) |
 | ⬜ | `intrus.role` | Son discret et court (moins de 1 s), entendu par l'intrus seul | Tirage : « Tu es l'intrus » (étapes 2 et 9) | Souhaité | `block.amethyst_block.chime` |
 | ⬜ | `wheel.tick` | Clic de roue de loterie très court | Chaque décalage de la roue (étape 3) | Souhaité | `ui.button.click` aigu |
@@ -130,7 +132,7 @@ modèles d'objet sont plus nets ; sans pack, je prends des têtes « 1 », « 3 
 
 | Statut | Clé | Ce que je voudrais | Utilisé pour | Priorité | En attendant |
 |---|---|---|---|---|---|
-| ⬜ | `bonbloc.tick` (son) | « Tic » de minuteur de bombe, très sec | Avant la disparition du sol, de plus en plus rapproché | Optionnel | `block.note_block.hat` |
+| ⬜ | `bonbloc.tick` (son) | « Tic » de minuteur de bombe, très sec | Avant la disparition du sol, un tic par seconde, de l'annonce à la disparition | Optionnel | `block.note_block.hat` |
 
 ### Le couloir des portes
 
