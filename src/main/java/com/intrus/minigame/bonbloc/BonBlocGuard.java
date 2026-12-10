@@ -11,7 +11,6 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
-import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 
@@ -24,7 +23,6 @@ public final class BonBlocGuard implements Listener {
 
     private final Set<UUID> locked = new HashSet<>();
     private Consumer<UUID> onQuit = id -> {};
-    private Consumer<UUID> onHeld = id -> {};
 
     public void lock(UUID id) {
         locked.add(id);
@@ -36,11 +34,6 @@ public final class BonBlocGuard implements Listener {
 
     public void unlock(UUID id) {
         locked.remove(id);
-    }
-
-    /** Appelé quand un joueur verrouillé change d'emplacement de barre (le serveur diffuse alors l'objet en main). */
-    public void onHeld(Consumer<UUID> handler) {
-        this.onHeld = handler;
     }
 
     public void onQuit(Consumer<UUID> handler) {
@@ -86,14 +79,6 @@ public final class BonBlocGuard implements Listener {
     public void onInventoryDrag(InventoryDragEvent event) {
         if (locked.contains(event.getWhoClicked().getUniqueId())) {
             event.setCancelled(true);
-        }
-    }
-
-    @EventHandler
-    public void onHeldChange(PlayerItemHeldEvent event) {
-        UUID id = event.getPlayer().getUniqueId();
-        if (locked.contains(id)) {
-            onHeld.accept(id);
         }
     }
 

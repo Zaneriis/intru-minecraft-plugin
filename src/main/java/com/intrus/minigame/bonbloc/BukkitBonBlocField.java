@@ -24,10 +24,8 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 
 /**
  * Le monde du Bon bloc sur Paper. L'arène est un seul sol ; à chaque round un plancher posé ailleurs (hors d'accès)
@@ -65,7 +63,6 @@ public final class BukkitBonBlocField implements BonBlocField {
         }
     }
 
-    private final Plugin plugin;
     private final Arenas arenas;
     private final Random random;
     private final BonBlocGuard guard;
@@ -80,50 +77,20 @@ public final class BukkitBonBlocField implements BonBlocField {
     private final Map<String, FloorData> floors = new HashMap<>();
     private final Deque<String> bag = new ArrayDeque<>();
     private FloorData active;
-    private BukkitTask hideTask;
+    /** Nul si ProtocolLib n'est pas là (tests sans serveur) : sur un vrai serveur le plugin en dépend. */
+    private final HeldItemHider hider;
 
     public BukkitBonBlocField(Plugin plugin, Arenas arenas, Random random, BonBlocGuard guard) {
-        this.plugin = plugin;
         this.arenas = arenas;
         this.random = random;
         this.guard = guard;
+        if (Bukkit.getPluginManager().getPlugin("ProtocolLib") != null) {
+            this.hider = new HeldItemHider(plugin);
+            hider.register();
+        } else {
+            this.hider = null;
+        }
         guard.onQuit(this::release);
-        // Le serveur diffuse l'objet en main à chaque changement d'emplacement : on le recache aussitôt après.
-        guard.onHeld(id -> Bukkit.getScheduler().runTask(plugin, () -> hideHeldItem(id)));
-    }
-
-    /**
-     * Le bloc annoncé est en main de chaque joueur : l'intrus le reçoit avant les autres, donc un bloc en main le
-     * trahirait. Les autres joueurs voient une main vide (le joueur, lui, voit son bloc).
-     */
-    private void hideHeldItem(UUID id) {
-        Player holder = Bukkit.getPlayer(id);
-        // Seuls les joueurs qui tiennent un bloc de l'épreuve : après la fin, plus rien ne rediffuserait leur vraie main.
-        if (holder == null || !hotbars.containsKey(id) || holder.getInventory().getItemInMainHand().getType().isAir()) {
-            return;
-        }
-        ItemStack none = new ItemStack(Material.AIR);
-        for (Player viewer : holder.getWorld().getPlayers()) {
-            if (!viewer.getUniqueId().equals(id)) {
-                viewer.sendEquipmentChange(holder, EquipmentSlot.HAND, none);
-            }
-        }
-    }
-
-    /** Remontre aux autres la vraie main d'un joueur dont la barre vient d'être rendue. */
-    private void showHeldItem(Player holder) {
-        ItemStack real = holder.getInventory().getItemInMainHand();
-        for (Player viewer : holder.getWorld().getPlayers()) {
-            if (!viewer.getUniqueId().equals(holder.getUniqueId())) {
-                viewer.sendEquipmentChange(holder, EquipmentSlot.HAND, real);
-            }
-        }
-    }
-
-    private void startHiding() {
-        if (hideTask == null) {
-            hideTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> new ArrayList<>(hotbars.keySet()).forEach(this::hideHeldItem), 1L, 2L);
-        }
     }
 
     // ------------------------------------------------------------- planchers
@@ -239,6 +206,9 @@ public final class BukkitBonBlocField implements BonBlocField {
 
     /** Garde la barre d'origine du joueur la première fois (rendue à la fin de l'épreuve). */
     private void saveHotbar(Player player) {
+        if (hider != null) {
+            hider.hide(player.getEntityId());
+        }
         hotbars.computeIfAbsent(player.getUniqueId(), k -> {
             ItemStack[] saved = new ItemStack[HOTBAR];
             for (int i = 0; i < HOTBAR; i++) {
@@ -252,7 +222,6 @@ public final class BukkitBonBlocField implements BonBlocField {
     @Override
     public void fillHotbar(Collection<UUID> players, Target target) {
         Material material = Material.valueOf(target.key());
-        startHiding();
         for (UUID id : players) {
             Player player = Bukkit.getPlayer(id);
             if (player == null) {
@@ -262,8 +231,6 @@ public final class BukkitBonBlocField implements BonBlocField {
             for (int i = 0; i < HOTBAR; i++) {
                 player.getInventory().setItem(i, new ItemStack(material, 1));
             }
-            hideHeldItem(id); // aussitôt, puis au tick suivant : le serveur diffuse le vrai bloc en fin de tick
-            Bukkit.getScheduler().runTask(plugin, () -> hideHeldItem(id));
         }
     }
 
@@ -335,9 +302,8 @@ public final class BukkitBonBlocField implements BonBlocField {
 
     @Override
     public void cleanup() {
-        if (hideTask != null) {
-            hideTask.cancel();
-            hideTask = null;
+        if (hider != null) {
+            hider.clear();
         }
         if (original != null) {
             Region arena = layout.arena();
@@ -374,11 +340,13 @@ public final class BukkitBonBlocField implements BonBlocField {
         Player player = Bukkit.getPlayer(id);
         ItemStack[] saved = hotbars.remove(id);
         if (player != null) {
+            if (hider != null) {
+                hider.show(player.getEntityId());
+            }
             if (saved != null) {
                 for (int i = 0; i < HOTBAR; i++) {
                     player.getInventory().setItem(i, saved[i]);
                 }
-                showHeldItem(player);
             }
             if (protectedPlayers.contains(id)) {
                 player.setInvulnerable(false);

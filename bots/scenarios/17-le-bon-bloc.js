@@ -75,6 +75,15 @@ module.exports = {
       await c.waitUntil(() => [0, 1, 2, 3, 4, 5, 6, 7, 8].every((i) => c.hotbar(i) === ITEM[colour]), { label: `barre de ${c.name} remplie de ${ITEM[colour]}` });
     }
 
+    // 4 bis. Chacun tient son bloc, mais les autres joueurs voient une main vide (sinon l'intrus se trahirait).
+    for (const viewer of ctx.everyone) {
+      for (const holder of ctx.everyone) {
+        if (viewer === holder) continue;
+        await viewer.waitUntil(() => viewer.entityOf(holder.name), { label: `${viewer.name} voit ${holder.name}` });
+        assert.equal(viewer.seesHeldItem(holder.name), null, `${viewer.name} ne doit pas voir le bloc que tient ${holder.name}`);
+      }
+    }
+
     // 5. Au bout du délai (5 s au round 1), le sol qui n'est pas annoncé disparaît ; l'autre reste.
     const stay = colour === 'blanche' ? 301 : 307;
     const gone = colour === 'blanche' ? 307 : 301;
