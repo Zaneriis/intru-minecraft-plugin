@@ -182,6 +182,7 @@ class GameManagerTest {
         env.join("Bob");
         env.join("Carol");
         manager.start(false);
+        ticker.autoReady(() -> manager.session().orElse(null), env);
         // Une partie de 3 manches maximum (3 épreuves factices) : largement assez de temps simulé.
         ticker.advance(100_000);
         assertTrue(manager.session().isEmpty());

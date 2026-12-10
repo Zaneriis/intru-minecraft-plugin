@@ -12,6 +12,7 @@ import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
+import net.kyori.adventure.sound.SoundStop;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
@@ -127,6 +128,17 @@ public final class BukkitDisplay implements GameDisplay {
     public void sound(Collection<UUID> to, String key) {
         Sound sound = Sound.sound(Key.key(key), Sound.Source.MASTER, 1f, 1f);
         each(to, p -> p.playSound(sound));
+    }
+
+    @Override
+    public void clearTitle(Collection<UUID> to) {
+        each(to, Player::clearTitle);
+    }
+
+    @Override
+    public void stopSound(Collection<UUID> to, String key) {
+        SoundStop stop = SoundStop.named(Key.key(key));
+        each(to, p -> p.stopSound(stop));
     }
 
     @Override

@@ -72,6 +72,7 @@ class GameSessionDisplayTest {
     void everyTeleportationHappensWhileTheScreenIsBlack() {
         GameSession s = session(2);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         assertTrue(s.isOver());
         assertFalse(teleports.isEmpty());
@@ -87,6 +88,7 @@ class GameSessionDisplayTest {
     void pointsUnderTheNamesAreShownInTheCouncilOnlyAndClearedAtTheEnd() {
         GameSession s = session(2);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         assertTrue(s.isOver());
         // Visibles à l'arrivée au conseil, cachés à chacune des deux arrivées dans l'arène, rendus au vote.
@@ -113,6 +115,7 @@ class GameSessionDisplayTest {
     void teleportsGoToTheCouncilThenTheArenaThenBackToTheCouncil() {
         GameSession s = session(1);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         assertEquals(3, teleports.size());
         assertTrue(teleports.get(0).startsWith("conseil:4"), teleports.get(0)); // spectateur compris
@@ -166,6 +169,7 @@ class GameSessionDisplayTest {
     void theFinalRevealStaysOnScreenBeforeTheWinnerIsAnnounced() {
         GameSession s = session(1);
         s.start();
+        ticker.autoReady(() -> s, env);
         for (int i = 0; i < 100_000 && display.soundCount(Sounds.REVEAL) == 0; i++) {
             ticker.advance(1);
         }
@@ -230,16 +234,45 @@ class GameSessionDisplayTest {
     }
 
     @Test
-    void theGameStartsAnywayWhenSomeoneNeverGetsReady() {
+    void theGameWaitsForeverForTheLastPlayerToGetReady() {
         GameSession s = sessionWaitingForReady();
         s.toggleReady(alice);
-        ticker.advance(GameSession.READY_TIMEOUT_TICKS - 1);
+        s.toggleReady(bob);
+        ticker.advance(60 * 60 * 20);
         assertEquals(GameSession.Phase.BRIEFING, s.phase());
-        ticker.advance(1);
-        assertTrue(env.said("Temps écoulé"));
-        assertEquals(Set.of(alice, bob, carol), display.readies.get(display.readies.size() - 1));
+        assertFalse(env.said("Temps écoulé"));
+        s.toggleReady(carol);
         ticker.advance(GameSession.COUNTDOWN_TICKS);
         assertEquals(GameSession.Phase.RUNNING, s.phase());
+    }
+
+    @Test
+    void theGameEndsWhenTooFewPlayersRemainWhileWaitingForReady() {
+        GameSession s = sessionWaitingForReady();
+        s.toggleReady(alice);
+        s.onPlayerQuit(bob);
+        assertFalse(s.isOver()); // Alice et Carol attendent encore
+        s.onPlayerQuit(carol);
+        assertTrue(s.isOver());
+        assertTrue(env.said("pas assez de joueurs"));
+    }
+
+    @Test
+    void cancellingTheCountdownClearsTheTitleAndStopsTheCountdownSoundAtOnce() {
+        GameSession s = sessionWaitingForReady();
+        s.toggleReady(alice);
+        s.toggleReady(bob);
+        s.toggleReady(carol);
+        ticker.advance(GameSession.COUNTDOWN_TICKS / 3 + 5); // le 2 est à l'écran
+        int clearedBefore = display.titlesCleared;
+        s.toggleReady(bob);
+        assertEquals(clearedBefore + 1, display.titlesCleared);
+        assertEquals(List.of(Sounds.COUNTDOWN), display.stoppedSounds);
+        // Aucun 1 n'apparaît ensuite, et l'épreuve ne démarre pas.
+        long ones = display.titles.stream().filter(t -> t.title().equals("1")).count();
+        ticker.advance(GameSession.COUNTDOWN_TICKS * 2);
+        assertEquals(ones, display.titles.stream().filter(t -> t.title().equals("1")).count());
+        assertEquals(GameSession.Phase.BRIEFING, s.phase());
     }
 
     @Test
@@ -307,6 +340,7 @@ class GameSessionDisplayTest {
     void theEndAnnouncesTheWinnerToEveryone() {
         GameSession s = session(1);
         s.start();
+        ticker.autoReady(() -> s, env);
         ticker.advance(100_000);
         RecordingDisplay.Title winner = display.titles.stream()
                 .filter(t -> t.title().equals("Vainqueur"))
