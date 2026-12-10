@@ -33,7 +33,8 @@ public final class Sounds {
         }
         return "dulia:voice." + n;
     }
-    public static final String BONBLOC_ANNOUNCE = "dulia:bonbloc.announce";
-    public static final String BONBLOC_VANISH = "dulia:bonbloc.vanish";
-    public static final String BONBLOC_FALL = "dulia:bonbloc.fall";
+    // Le pack n'a pas (encore) de sons propres au bon bloc : on réutilise ceux qui existent.
+    public static final String BONBLOC_ANNOUNCE = "dulia:sfx.alert_info";
+    public static final String BONBLOC_VANISH = "dulia:sfx.platform_shrink";
+    public static final String BONBLOC_FALL = "dulia:sfx.death";
 }
