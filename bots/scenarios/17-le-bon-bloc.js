@@ -1,6 +1,6 @@
 'use strict';
 // Le bon bloc : on pose une arène (sol d'herbe, deux coins, un spawn) et un plancher de laine blanche et bleue posé ailleurs,
-// puis on lance l'épreuve avec Bob intrus. Vérifie : arène complète, plancher copié dans l'arène, téléportation sur le spawn, annonce du bloc à l'intrus 0,5 s avant les autres, barre d'inventaire
+// puis on lance l'épreuve avec Bob intrus. Vérifie : arène complète, plancher copié dans l'arène, téléportation sur le spawn, annonce du bloc à l'intrus 1 s avant les autres, barre d'inventaire
 // remplie, disparition du sol non annoncé, éliminations en spectateur, puis tout remis à neuf (arène d'herbe, plancher intact, barre, mode de jeu).
 // Les bots n'envoient aucun mouvement : ils ne tombent pas tout seuls. Le scénario fait « tomber » ceux qui sont sur le sol
 // disparu en les téléportant sous la map.
@@ -49,7 +49,7 @@ module.exports = {
         return p && p.x >= 301 && p.x <= 304 && p.z >= 301 && p.z <= 304;
       }, { label: `${c.name} téléporté sur le spawn`, timeout: 20000 });
     }
-    // Les bots ne bougent pas : on en répartit deux sur chaque moitié du sol pendant les 10 s d'observation.
+    // Les bots ne bougent pas : on en répartit deux sur chaque moitié du sol pendant les 5 s d'observation.
     const names = ctx.everyone.map((c) => c.name);
     await ctx.raw(`/tp ${names[0]} 301.5 -60 300.5`, 300);
     await ctx.raw(`/tp ${names[1]} 303.5 -60 300.5`, 300);
@@ -67,7 +67,7 @@ module.exports = {
     for (const t of otherTitles) {
       assert.equal(t.text, bobTitle.text, 'le même bloc pour tous');
       const gap = t.t - bobTitle.t;
-      assert.ok(gap >= 250 && gap <= 1500, `les autres reçoivent l'annonce environ 0,5 s après l'intrus (écart ${gap} ms)`);
+      assert.ok(gap >= 600 && gap <= 2200, `les autres reçoivent l'annonce environ 1 s après l'intrus (écart ${gap} ms)`);
     }
 
     // 4. La barre d'inventaire est remplie du bloc annoncé, pour tous.
