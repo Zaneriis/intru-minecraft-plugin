@@ -337,5 +337,13 @@
     "sounds": [
       "dulia:epreuve/voice_10"
     ]
+  },
+  "music.spot_the_sneak": {
+    "sounds": [
+      {
+        "name": "dulia:music/spot_the_sneak",
+        "stream": true
+      }
+    ]
   }
 }

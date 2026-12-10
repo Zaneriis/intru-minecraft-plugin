@@ -43,6 +43,13 @@ final class RecordingDisplay implements GameDisplay {
         titlesCleared++;
     }
 
+    final List<Sound> musics = new ArrayList<>();
+
+    @Override
+    public void music(Collection<UUID> to, String key) {
+        musics.add(new Sound(Set.copyOf(to), key));
+    }
+
     @Override
     public void stopSound(Collection<UUID> to, String key) {
         stoppedSounds.add(key);
