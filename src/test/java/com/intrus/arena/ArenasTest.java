@@ -128,21 +128,50 @@ class ArenasTest {
         assertEquals(1, new Arenas(dir).count("commun", ArenaDefinitions.CONSEIL_PLACE));
     }
 
+    private static Spot spot(double x, double y, double z) {
+        return new Spot("world", x, y, z, 0, 0);
+    }
+
     @Test
-    void theBonBlocNeedsOnlyItsFirstMapAndTheSpectatorPoint() {
+    void theBonBlocNeedsAnArenaASpawnTheFirstFloorAndTheSpectatorPoint() {
         String g = ArenaDefinitions.BON_BLOC;
         assertFalse(arenas.isComplete(g));
-        for (int i = 0; i < 2; i++) {
-            assertTrue(arenas.place(g, ArenaDefinitions.bonBlocCorner(1), at(i)).ok());
-        }
-        for (int i = 0; i < ArenaDefinitions.MAX_PLAYERS; i++) {
-            assertTrue(arenas.place(g, ArenaDefinitions.bonBlocSpawn(1), at(i)).ok());
-        }
+        assertTrue(arenas.place(g, ArenaDefinitions.ARENE_COIN, spot(0, 65, 0)).ok());
+        assertTrue(arenas.place(g, ArenaDefinitions.ARENE_COIN, spot(5, 65, 5)).ok());
+        assertTrue(arenas.place(g, ArenaDefinitions.BON_BLOC_SPAWN, spot(2.5, 66, 2.5)).ok());
+        assertTrue(arenas.place(g, ArenaDefinitions.plancherCorner(1), spot(100, 65, 0)).ok());
+        assertTrue(arenas.place(g, ArenaDefinitions.plancherCorner(1), spot(105, 65, 5)).ok());
         assertFalse(arenas.isComplete(g), "le point spectateur manque encore");
-        assertTrue(arenas.place(g, ArenaDefinitions.SPECTATEUR, at(0)).ok());
-        // Les maps suivantes sont facultatives : leurs points manquants ne bloquent rien.
+        assertTrue(arenas.place(g, ArenaDefinitions.SPECTATEUR, spot(0, 70, 0)).ok());
+        // Les planchers suivants sont facultatifs : leurs points manquants ne bloquent rien.
         assertTrue(arenas.isComplete(g));
         assertTrue(arenas.summary(g).contains("(facultatif)"));
-        assertEquals("/intrus point poser bon_bloc map1_coin", new Arenas(new File(dir, "vide")).line(g).command());
+        assertEquals("/intrus point poser bon_bloc arene_coin", new Arenas(new File(dir, "vide")).line(g).command());
+    }
+
+    @Test
+    void aFloorOfAnotherSizeOrOverlappingTheArenaMakesTheBonBlocUnplayable() {
+        String g = ArenaDefinitions.BON_BLOC;
+        arenas.place(g, ArenaDefinitions.ARENE_COIN, spot(0, 65, 0));
+        arenas.place(g, ArenaDefinitions.ARENE_COIN, spot(5, 65, 5));
+        arenas.place(g, ArenaDefinitions.BON_BLOC_SPAWN, spot(2.5, 66, 2.5));
+        arenas.place(g, ArenaDefinitions.SPECTATEUR, spot(0, 70, 0));
+        arenas.place(g, ArenaDefinitions.plancherCorner(1), spot(100, 65, 0));
+        arenas.place(g, ArenaDefinitions.plancherCorner(1), spot(105, 65, 5));
+        assertTrue(arenas.isComplete(g));
+        // Un deuxième plancher plus petit : refusé, et dit pourquoi.
+        arenas.place(g, ArenaDefinitions.plancherCorner(2), spot(200, 65, 0));
+        arenas.place(g, ArenaDefinitions.plancherCorner(2), spot(203, 65, 3));
+        assertFalse(arenas.isComplete(g));
+        assertTrue(arenas.problems(g).get(0).contains("Plancher 2"), arenas.problems(g).toString());
+        assertTrue(arenas.line(g).detail().contains("⚠ Plancher 2"), arenas.line(g).detail());
+        arenas.removeNearest(g, ArenaDefinitions.plancherCorner(2), spot(203, 65, 3));
+        arenas.removeNearest(g, ArenaDefinitions.plancherCorner(2), spot(200, 65, 0));
+        assertTrue(arenas.isComplete(g));
+        // Un plancher posé dans l'arène la recouvrirait.
+        arenas.place(g, ArenaDefinitions.plancherCorner(3), spot(1, 65, 1));
+        arenas.place(g, ArenaDefinitions.plancherCorner(3), spot(6, 65, 6));
+        assertFalse(arenas.isComplete(g));
+        assertTrue(arenas.problems(g).get(0).contains("recouvre"), arenas.problems(g).toString());
     }
 }

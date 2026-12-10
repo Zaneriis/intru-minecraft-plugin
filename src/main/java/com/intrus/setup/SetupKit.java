@@ -16,9 +16,12 @@ public final class SetupKit {
 
     /** Chaque objet du kit et son emplacement dans la barre rapide. */
     public enum Tool {
-        /** Clic droit : poser un point ici. Clic gauche : retirer le plus proche. */
-        POINT(0, Material.BLAZE_ROD, "Poser / retirer un point", NamedTextColor.GOLD,
-                "Clic droit : poser un point à ta position", "Clic gauche : retirer le point le plus proche"),
+        /** Types de point qui désignent un bloc. Clic droit sur un bloc : poser. Clic gauche sur un bloc : retirer. */
+        POINT(0, Material.BLAZE_ROD, "Poser / retirer un point (bloc)", NamedTextColor.GOLD,
+                "Clic droit sur un bloc : pose le point sur ce bloc", "Clic gauche sur un bloc : retire le point le plus proche"),
+        /** Types de point qui sont la position du joueur. Même emplacement que la blaze rod : l'une remplace l'autre. */
+        POINT_PLAYER(0, Material.TOTEM_OF_UNDYING, "Poser / retirer un point (ta position)", NamedTextColor.GOLD,
+                "Clic droit : pose le point à ta position", "Clic gauche : retire le point le plus proche"),
         /** Clic droit : type suivant. Clic gauche : type précédent. */
         TYPE(1, Material.PAPER, "Type de point", NamedTextColor.AQUA,
                 "Clic droit : type suivant", "Clic gauche : type précédent"),
@@ -50,6 +53,11 @@ public final class SetupKit {
 
     public SetupKit(Plugin plugin) {
         this.marker = new NamespacedKey(plugin, "setup_tool");
+    }
+
+    /** L'objet de pose qui convient au type de point : blaze rod pour un bloc, totem pour la position du joueur. */
+    public ItemStack createPointTool(boolean onBlock) {
+        return create(onBlock ? Tool.POINT : Tool.POINT_PLAYER);
     }
 
     public ItemStack create(Tool tool) {

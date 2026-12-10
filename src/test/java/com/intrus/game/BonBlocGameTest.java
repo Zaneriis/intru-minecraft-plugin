@@ -37,7 +37,7 @@ class BonBlocGameTest {
         final List<String> spectateMaps = new ArrayList<>();
 
         @Override
-        public String pickMap(String previous, int players) {
+        public String pickFloor(String previous) {
             picks.add(String.valueOf(previous));
             return noMap ? null : (previous == null || previous.equals("m2") ? "m1" : "m2");
         }
@@ -327,7 +327,7 @@ class BonBlocGameTest {
         ticker.advance(1);
         assertEquals(1, finishes);
         assertEquals(1, result.size());
-        assertTrue(env.said("aucune map utilisable"));
+        assertTrue(env.said("aucun plancher utilisable"));
         assertTrue(field.entered.isEmpty());
     }
 

@@ -23,27 +23,42 @@ public final class ArenaDefinitions {
     public static final String SPECTATEUR = "spectateur";
     public static final String SPAWN = "spawn";
 
-    /** Le bon bloc : des maps (coins du sol et spawns), la première obligatoire, les suivantes facultatives. */
+    /**
+     * Le bon bloc : un sol d'arène (deux coins) où les joueurs jouent, un seul spawn, et des planchers (deux coins
+     * chacun) posés ailleurs, hors d'accès. À chaque round un plancher est copié dans l'arène.
+     */
     public static final String BON_BLOC = "bon_bloc";
 
-    public static final int BON_BLOC_MAPS = 3;
+    /** Nombre maximum de planchers ; seul le premier est obligatoire. */
+    public static final int BON_BLOC_FLOORS = 6;
 
-    public static String bonBlocCorner(int map) {
-        return "map" + map + "_coin";
-    }
+    public static final String ARENE_COIN = "arene_coin";
+    public static final String BON_BLOC_SPAWN = "bonbloc_spawn";
 
-    public static String bonBlocSpawn(int map) {
-        return "map" + map + "_spawn";
+    public static String plancherCorner(int floor) {
+        return "plancher" + floor + "_coin";
     }
 
     /**
      * Un type de point : combien en poser pour que l'épreuve soit complète (c'est aussi le maximum). Un type
      * {@code optional} ne bloque jamais l'épreuve : s'il est posé en entier il est utilisé, sinon il est ignoré.
      */
-    public record PointType(String id, String label, int needed, boolean optional) {
+    public record PointType(String id, String label, int needed, boolean optional, boolean onBlock) {
 
         public PointType(String id, String label, int needed) {
-            this(id, label, needed, false);
+            this(id, label, needed, false, false);
+        }
+
+        public PointType(String id, String label, int needed, boolean optional) {
+            this(id, label, needed, optional, false);
+        }
+
+        /**
+         * Un point qui désigne un bloc (clic de la blaze rod sur le bloc) plutôt que la position du joueur
+         * (totem). Le point est alors posé debout sur ce bloc.
+         */
+        public static PointType block(String id, String label, int needed, boolean optional) {
+            return new PointType(id, label, needed, optional, true);
         }
     }
 
@@ -56,10 +71,10 @@ public final class ArenaDefinitions {
         }
         if (BON_BLOC.equals(gameId)) {
             List<PointType> types = new java.util.ArrayList<>();
-            for (int map = 1; map <= BON_BLOC_MAPS; map++) {
-                boolean optional = map > 1;
-                types.add(new PointType(bonBlocCorner(map), "Map " + map + " : coin du sol", 2, optional));
-                types.add(new PointType(bonBlocSpawn(map), "Map " + map + " : spawn joueur", MAX_PLAYERS, optional));
+            types.add(PointType.block(ARENE_COIN, "Arène : coin du sol", 2, false));
+            types.add(new PointType(BON_BLOC_SPAWN, "Arène : spawn des joueurs", 1));
+            for (int floor = 1; floor <= BON_BLOC_FLOORS; floor++) {
+                types.add(PointType.block(plancherCorner(floor), "Plancher " + floor + " : coin", 2, floor > 1));
             }
             types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
             return types;

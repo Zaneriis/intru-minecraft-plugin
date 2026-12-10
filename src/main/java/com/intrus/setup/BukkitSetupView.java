@@ -67,7 +67,9 @@ public final class BukkitSetupView implements SetupManager.View {
         PlayerInventory inventory = player.getInventory();
         inventory.clear();
         for (Tool tool : Tool.values()) {
-            inventory.setItem(tool.slot(), kit.create(tool));
+            if (tool != Tool.POINT && tool != Tool.POINT_PLAYER) {
+                inventory.setItem(tool.slot(), kit.create(tool));
+            }
         }
         inventory.setHeldItemSlot(Tool.POINT.slot());
         sessions.put(admin, session);
@@ -144,6 +146,8 @@ public final class BukkitSetupView implements SetupManager.View {
     // ------------------------------------------------------------------ marqueurs
 
     private void redraw(Player admin, SetupSession session) {
+        // L'objet de pose suit le type choisi : blaze rod pour un bloc, totem pour la position du joueur.
+        admin.getInventory().setItem(Tool.POINT.slot(), kit.createPointTool(session.selectedType().onBlock()));
         clearMarkers(admin.getUniqueId());
         List<TextDisplay> created = new ArrayList<>();
         String selected = session.selectedType().id();

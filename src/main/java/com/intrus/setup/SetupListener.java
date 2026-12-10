@@ -8,6 +8,7 @@ import com.intrus.setup.SetupKit.Tool;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -56,9 +57,19 @@ public final class SetupListener implements Listener {
         }
         boolean right = event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK;
         Arenas.Result result = switch (tool) {
-            case POINT -> right
+            case POINT_PLAYER -> right
                     ? manager.place(player.getUniqueId(), here(player))
                     : manager.removeNearest(player.getUniqueId(), here(player));
+            case POINT -> {
+                Block clicked = event.getClickedBlock();
+                if (clicked == null) {
+                    yield new Arenas.Result(false, "Clique sur un bloc avec la blaze rod (le point se pose sur ce bloc).");
+                }
+                Spot onBlock = onTopOf(clicked);
+                yield right
+                        ? manager.place(player.getUniqueId(), onBlock)
+                        : manager.removeNearest(player.getUniqueId(), onBlock);
+            }
             case TYPE -> manager.cycleType(player.getUniqueId(), right ? 1 : -1);
             case STATUS -> manager.status(player.getUniqueId());
             case QUIT -> right ? manager.leave(player.getUniqueId()) : null;
@@ -66,6 +77,11 @@ public final class SetupListener implements Listener {
         if (result != null) {
             player.sendMessage(Style.chat(result.ok() ? MessageKind.SUCCESS : MessageKind.ERROR, result.message()));
         }
+    }
+
+    /** Le point d'un bloc : debout sur sa face du dessus, au centre. */
+    private static Spot onTopOf(Block block) {
+        return new Spot(block.getWorld().getName(), block.getX() + 0.5, block.getY() + 1, block.getZ() + 0.5, 0f, 0f);
     }
 
     private static Spot here(Player player) {

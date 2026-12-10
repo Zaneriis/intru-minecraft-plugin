@@ -34,6 +34,19 @@ public record Region(String world, int minX, int minY, int minZ, int maxX, int m
         return maxZ - minZ + 1;
     }
 
+    /** Vrai si les deux pavés se recouvrent (dans le même monde). */
+    public boolean intersects(Region other) {
+        return world.equals(other.world)
+                && minX <= other.maxX && other.minX <= maxX
+                && minY <= other.maxY && other.minY <= maxY
+                && minZ <= other.maxZ && other.minZ <= maxZ;
+    }
+
+    /** Vrai si les deux pavés ont les mêmes dimensions (condition pour copier l'un dans l'autre). */
+    public boolean sameSize(Region other) {
+        return sizeX() == other.sizeX() && sizeY() == other.sizeY() && sizeZ() == other.sizeZ();
+    }
+
     public long cells() {
         return (long) sizeX() * sizeY() * sizeZ();
     }

@@ -1,10 +1,12 @@
 package com.intrus.minigame.bonbloc;
 
-import com.intrus.arena.ArenaDefinitions;
 import com.intrus.arena.Arenas;
 import com.intrus.arena.Spot;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -25,66 +27,55 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Le monde du Bon bloc sur Paper. Chaque map est photographiée en mémoire la première fois qu'elle sert, puis remise
- * à neuf avant chaque passage et à la fin de l'épreuve. Sur de grandes maps cela lit une fois chaque bloc ; ensuite
- * seuls les blocs du sol qui ne sont pas du type annoncé sont touchés (liste gardée en mémoire par type).
+ * Le monde du Bon bloc sur Paper. L'arène est un seul sol ; à chaque round un plancher posé ailleurs (hors d'accès)
+ * y est copié. L'état d'origine de l'arène est gardé en mémoire et remis à la fin de l'épreuve. Pour la copie et la
+ * disparition, seuls les blocs qui diffèrent sont touchés ; la liste des blocs de chaque plancher est gardée par type.
  */
 public final class BukkitBonBlocField implements BonBlocField {
 
     private static final int HOTBAR = 9;
-    private static final long MAX_CELLS = 500_000;
+    private static final BlockData AIR = Material.AIR.createBlockData();
 
-    /** Une map posée par l'admin : sol et spawns. */
-    private record MapDef(String id, Region region, List<Spot> spawns) {}
-
-    /** L'état d'origine du sol d'une map. */
-    private static final class Snapshot {
-        final World world;
-        final Region region;
+    /** Le contenu d'un plancher, lu une fois par épreuve : un bloc par case, rangés comme l'arène (x, puis y, puis z). */
+    private static final class FloorData {
         final BlockData[] data;
-        final Map<Material, List<int[]>> positions = new LinkedHashMap<>();
+        final Map<Material, int[]> positions;
 
-        Snapshot(World world, Region region) {
-            this.world = world;
-            this.region = region;
+        FloorData(World world, Region region) {
             this.data = new BlockData[(int) region.cells()];
+            Map<Material, List<Integer>> found = new LinkedHashMap<>();
             int i = 0;
             for (int x = region.minX(); x <= region.maxX(); x++) {
                 for (int y = region.minY(); y <= region.maxY(); y++) {
                     for (int z = region.minZ(); z <= region.maxZ(); z++) {
                         Block block = world.getBlockAt(x, y, z);
-                        data[i++] = block.getBlockData();
+                        data[i] = block.getBlockData();
                         if (!block.getType().isAir()) {
-                            positions.computeIfAbsent(block.getType(), k -> new ArrayList<>()).add(new int[] {x, y, z});
-                        }
-                    }
-                }
-            }
-        }
-
-        /** Remet chaque bloc de la région dans son état d'origine. */
-        void restore() {
-            int i = 0;
-            for (int x = region.minX(); x <= region.maxX(); x++) {
-                for (int y = region.minY(); y <= region.maxY(); y++) {
-                    for (int z = region.minZ(); z <= region.maxZ(); z++) {
-                        Block block = world.getBlockAt(x, y, z);
-                        if (!block.getBlockData().equals(data[i])) {
-                            block.setBlockData(data[i], false);
+                            found.computeIfAbsent(block.getType(), k -> new ArrayList<>()).add(i);
                         }
                         i++;
                     }
                 }
             }
+            this.positions = new LinkedHashMap<>();
+            found.forEach((material, list) -> positions.put(material, list.stream().mapToInt(Integer::intValue).toArray()));
         }
     }
 
     private final Arenas arenas;
     private final Random random;
     private final BonBlocGuard guard;
-    private final Map<String, Snapshot> snapshots = new HashMap<>();
     private final Map<UUID, ItemStack[]> hotbars = new HashMap<>();
     private final Set<UUID> protectedPlayers = new HashSet<>();
+
+    // L'épreuve en cours (vidé par cleanup).
+    private BonBlocLayout.Layout layout;
+    private World world;
+    private BlockData[] original;
+    private BlockData[] current;
+    private final Map<String, FloorData> floors = new HashMap<>();
+    private final Deque<String> bag = new ArrayDeque<>();
+    private FloorData active;
 
     public BukkitBonBlocField(Arenas arenas, Random random, BonBlocGuard guard) {
         this.arenas = arenas;
@@ -93,92 +84,98 @@ public final class BukkitBonBlocField implements BonBlocField {
         guard.onQuit(this::release);
     }
 
-    // ---------------------------------------------------------------- maps
+    // ------------------------------------------------------------- planchers
 
-    private Optional<MapDef> map(int number) {
-        List<Spot> corners = arenas.spots(ArenaDefinitions.BON_BLOC, ArenaDefinitions.bonBlocCorner(number));
-        List<Spot> spawns = arenas.spots(ArenaDefinitions.BON_BLOC, ArenaDefinitions.bonBlocSpawn(number));
-        if (corners.size() < 2 || spawns.isEmpty() || !corners.get(0).world().equals(corners.get(1).world())) {
-            return Optional.empty();
+    /** Lit la pose de l'admin la première fois de l'épreuve ; rend faux si rien n'est jouable. */
+    private boolean load() {
+        if (layout != null) {
+            return true;
         }
-        Region region = Region.of(corners.get(0), corners.get(1));
-        if (region.cells() > MAX_CELLS || Bukkit.getWorld(region.world()) == null) {
-            return Optional.empty();
+        Optional<BonBlocLayout.Layout> read = BonBlocLayout.read(arenas);
+        if (read.isEmpty()) {
+            return false;
         }
-        return Optional.of(new MapDef("map" + number, region, spawns));
-    }
-
-    private Optional<MapDef> map(String id) {
-        try {
-            return map(Integer.parseInt(id.substring(3)));
-        } catch (RuntimeException e) {
-            return Optional.empty();
+        World w = Bukkit.getWorld(read.get().arena().world());
+        if (w == null || read.get().floors().stream().anyMatch(f -> Bukkit.getWorld(f.region().world()) == null)) {
+            return false;
         }
+        layout = read.get();
+        world = w;
+        return true;
     }
 
     @Override
-    public String pickMap(String previous, int players) {
-        List<String> usable = new ArrayList<>();
-        for (int n = 1; n <= ArenaDefinitions.BON_BLOC_MAPS; n++) {
-            Optional<MapDef> def = map(n);
-            if (def.isPresent() && def.get().spawns().size() >= players) {
-                usable.add(def.get().id());
+    public String pickFloor(String previous) {
+        if (!load()) {
+            return null;
+        }
+        if (bag.isEmpty()) {
+            List<String> ids = new ArrayList<>(layout.floors().stream().map(BonBlocLayout.Floor::id).toList());
+            Collections.shuffle(ids, random);
+            if (ids.size() > 1 && ids.get(0).equals(previous)) {
+                Collections.swap(ids, 0, 1);
             }
+            bag.addAll(ids);
         }
-        if (usable.size() > 1) {
-            usable.remove(previous);
-        }
-        return usable.isEmpty() ? null : usable.get(random.nextInt(usable.size()));
+        return bag.pollFirst();
     }
 
-    /** La photo de la map : prise la première fois, sinon la map est remise à neuf. */
-    private Snapshot snapshot(MapDef def) {
-        Snapshot existing = snapshots.get(def.id());
-        if (existing != null) {
-            existing.restore();
-            return existing;
+    private FloorData floor(String id) {
+        return floors.computeIfAbsent(id, k -> {
+            BonBlocLayout.Floor floor = layout.floors().stream().filter(f -> f.id().equals(k)).findFirst().orElseThrow();
+            return new FloorData(Bukkit.getWorld(floor.region().world()), floor.region());
+        });
+    }
+
+    /** Copie le plancher dans l'arène : seuls les blocs qui diffèrent de ce qui s'y trouve sont posés. */
+    private void paste(String floorId) {
+        Region arena = layout.arena();
+        if (original == null) {
+            original = new BlockData[(int) arena.cells()];
+            int i = 0;
+            for (int x = arena.minX(); x <= arena.maxX(); x++) {
+                for (int y = arena.minY(); y <= arena.maxY(); y++) {
+                    for (int z = arena.minZ(); z <= arena.maxZ(); z++) {
+                        original[i++] = world.getBlockAt(x, y, z).getBlockData();
+                    }
+                }
+            }
+            current = original.clone();
         }
-        Snapshot created = new Snapshot(Bukkit.getWorld(def.region().world()), def.region());
-        snapshots.put(def.id(), created);
-        return created;
+        active = floor(floorId);
+        int i = 0;
+        for (int x = arena.minX(); x <= arena.maxX(); x++) {
+            for (int y = arena.minY(); y <= arena.maxY(); y++) {
+                for (int z = arena.minZ(); z <= arena.maxZ(); z++) {
+                    if (!current[i].equals(active.data[i])) {
+                        world.getBlockAt(x, y, z).setBlockData(active.data[i], false);
+                        current[i] = active.data[i];
+                    }
+                    i++;
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------- le round
 
     @Override
-    public void enter(String mapId, List<UUID> players) {
-        MapDef def = map(mapId).orElseThrow(() -> new IllegalStateException("map introuvable : " + mapId));
-        Snapshot snap = snapshot(def);
-        List<Spot> spawns = safeSpawns(snap.world, def.spawns());
-        int next = 0;
+    public void enter(String floorId, List<UUID> players) {
+        if (!load()) {
+            throw new IllegalStateException("arène introuvable");
+        }
+        paste(floorId);
+        Location spawn = location(world, layout.spawn());
         for (UUID id : players) {
             Player player = Bukkit.getPlayer(id);
             if (player == null) {
                 continue;
             }
-            Spot spot = spawns.get(next % spawns.size());
-            next++;
-            player.teleport(location(snap.world, spot));
+            player.teleport(spawn);
             player.setInvulnerable(true);
             protectedPlayers.add(id);
             guard.lock(id);
         }
-    }
-
-    /**
-     * Les spawns utilisables (bloc solide sous les pieds, deux blocs d'air au-dessus), pour répartir les joueurs
-     * chacun sur le sien ; à défaut, tous les spawns de la map.
-     */
-    private static List<Spot> safeSpawns(World world, List<Spot> spawns) {
-        List<Spot> safe = new ArrayList<>();
-        for (Spot spot : spawns) {
-            Block feet = world.getBlockAt((int) Math.floor(spot.x()), (int) Math.floor(spot.y()), (int) Math.floor(spot.z()));
-            if (feet.getRelative(0, -1, 0).getType().isSolid() && feet.getType().isAir()
-                    && feet.getRelative(0, 1, 0).getType().isAir()) {
-                safe.add(spot);
-            }
-        }
-        return safe.isEmpty() ? spawns : safe;
     }
 
     private static Location location(World world, Spot spot) {
@@ -186,12 +183,11 @@ public final class BukkitBonBlocField implements BonBlocField {
     }
 
     @Override
-    public Target pickTarget(String mapId) {
-        Snapshot snap = snapshots.get(mapId);
-        if (snap == null) {
+    public Target pickTarget(String floorId) {
+        if (active == null) {
             return null;
         }
-        List<Material> kinds = snap.positions.keySet().stream().filter(Material::isItem).toList();
+        List<Material> kinds = active.positions.keySet().stream().filter(Material::isItem).toList();
         if (kinds.isEmpty()) {
             return null;
         }
@@ -222,37 +218,42 @@ public final class BukkitBonBlocField implements BonBlocField {
     }
 
     @Override
-    public void vanish(String mapId, Target target) {
-        Snapshot snap = snapshots.get(mapId);
-        if (snap == null) {
+    public void vanish(String floorId, Target target) {
+        if (active == null) {
             return;
         }
+        Region arena = layout.arena();
+        int sy = arena.sizeY();
+        int sz = arena.sizeZ();
         Material keep = Material.valueOf(target.key());
         int removed = 0;
-        for (Map.Entry<Material, List<int[]>> entry : snap.positions.entrySet()) {
+        for (Map.Entry<Material, int[]> entry : active.positions.entrySet()) {
             if (entry.getKey() == keep) {
                 continue;
             }
-            for (int[] p : entry.getValue()) {
-                Block block = snap.world.getBlockAt(p[0], p[1], p[2]);
+            for (int i : entry.getValue()) {
+                int x = arena.minX() + i / (sy * sz);
+                int y = arena.minY() + (i / sz) % sy;
+                int z = arena.minZ() + i % sz;
+                Block block = world.getBlockAt(x, y, z);
                 // Un bloc retiré sur 7 envoie des éclats : l'effet sans faire ramer.
                 if (removed++ % 7 == 0) {
-                    snap.world.spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.5, 0.5), 8, 0.3, 0.3, 0.3, block.getBlockData());
+                    world.spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.5, 0.5), 8, 0.3, 0.3, 0.3, block.getBlockData());
                 }
                 block.setType(Material.AIR, false);
+                current[i] = AIR;
             }
         }
     }
 
     @Override
-    public Set<UUID> fallen(String mapId, Collection<UUID> alive) {
-        Snapshot snap = snapshots.get(mapId);
+    public Set<UUID> fallen(String floorId, Collection<UUID> alive) {
         Set<UUID> out = new HashSet<>();
         for (UUID id : alive) {
             Player player = Bukkit.getPlayer(id);
             if (player == null) {
                 out.add(id);
-            } else if (snap != null && player.getLocation().getY() < snap.region.eliminationY()) {
+            } else if (layout != null && player.getLocation().getY() < layout.arena().eliminationY()) {
                 out.add(id);
             }
         }
@@ -260,12 +261,10 @@ public final class BukkitBonBlocField implements BonBlocField {
     }
 
     @Override
-    public void spectate(UUID id, String mapId) {
+    public void spectate(UUID id, String floorId) {
         Player player = Bukkit.getPlayer(id);
-        Optional<MapDef> def = map(mapId);
-        Snapshot snap = snapshots.get(mapId);
-        if (player != null && def.isPresent() && snap != null) {
-            player.teleport(location(snap.world, def.get().spawns().get(0)));
+        if (player != null && layout != null) {
+            player.teleport(location(world, layout.spawn()));
         }
     }
 
@@ -273,8 +272,27 @@ public final class BukkitBonBlocField implements BonBlocField {
 
     @Override
     public void cleanup() {
-        snapshots.values().forEach(Snapshot::restore);
-        snapshots.clear();
+        if (original != null) {
+            Region arena = layout.arena();
+            int i = 0;
+            for (int x = arena.minX(); x <= arena.maxX(); x++) {
+                for (int y = arena.minY(); y <= arena.maxY(); y++) {
+                    for (int z = arena.minZ(); z <= arena.maxZ(); z++) {
+                        if (!current[i].equals(original[i])) {
+                            world.getBlockAt(x, y, z).setBlockData(original[i], false);
+                        }
+                        i++;
+                    }
+                }
+            }
+        }
+        layout = null;
+        world = null;
+        original = null;
+        current = null;
+        active = null;
+        floors.clear();
+        bag.clear();
         for (UUID id : new ArrayList<>(protectedPlayers)) {
             release(id);
         }

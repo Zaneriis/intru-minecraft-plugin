@@ -42,7 +42,7 @@ module.exports = {
 
     // Épreuve inconnue refusée.
     assert.match((await ctx.cmd('setup nimporte-quoi')).join(' | '), /Épreuve inconnue/);
-    assert.notEqual(admin.hotbar(0), 'blaze_rod', 'pas de kit après un refus');
+    assert.notEqual(admin.hotbar(0), 'totem_of_undying', 'pas de kit après un refus');
 
     // Tout le monde se retrouve sur les spawns de test-c : l'admin y voit les marqueurs, les autres rien.
     await ctx.raw(`/tp @a 201.5 ${Y} 201.5`, 800);
@@ -51,7 +51,7 @@ module.exports = {
     assert.match(entered, /Mode setup/, entered);
 
     // Le kit remplace la barre rapide, l'inventaire est sauvegardé sur disque.
-    await admin.waitUntil(() => admin.hotbar(0) === 'blaze_rod', { label: 'outil de pose' });
+    await admin.waitUntil(() => admin.hotbar(0) === 'totem_of_undying', { label: 'outil de pose' });
     assert.equal(admin.hotbar(1), 'paper');
     assert.equal(admin.hotbar(2), 'book');
     assert.equal(admin.hotbar(8), 'barrier');
@@ -73,7 +73,7 @@ module.exports = {
     await admin.bot.tossStack(admin.bot.inventory.slots[36]).catch(() => {});
     await admin.bot.moveSlotItem(36, 9).catch(() => {});
     await sleep(800);
-    assert.equal(admin.hotbar(0), 'blaze_rod', "l'outil ne doit pas pouvoir être jeté ni déplacé");
+    assert.equal(admin.hotbar(0), 'totem_of_undying', "l'outil ne doit pas pouvoir être jeté ni déplacé");
     assert.equal(admin.bot.inventory.slots[9], null, 'rien ne doit atterrir dans l\'inventaire');
 
     // Clic droit : un point posé à ma position ; clic gauche : le plus proche retiré.
@@ -110,13 +110,13 @@ module.exports = {
     await click(admin, 8, { right: true });
     await admin.waitFor('chat', (e) => e.text.includes('Mode setup quitté'), { since: mark, label: 'sortie par l\'objet' });
     await admin.waitUntil(() => diamonds(admin) === before, { label: 'diamants rendus' });
-    assert.notEqual(admin.hotbar(0), 'blaze_rod', 'le kit doit avoir disparu');
+    assert.notEqual(admin.hotbar(0), 'totem_of_undying', 'le kit doit avoir disparu');
     assert.ok(!fs.existsSync(savedInventory(ctx)), 'la sauvegarde doit être supprimée une fois rendue');
     await admin.waitUntil(() => admin.marksVisible() === 0, { label: 'marqueurs retirés' });
 
     // Même chose par la commande, et sortir sans être en setup est refusé.
     assert.match((await ctx.cmd('setup test-c', 700)).join(' | '), /Mode setup/);
-    await admin.waitUntil(() => admin.hotbar(0) === 'blaze_rod', { label: 'kit de nouveau là' });
+    await admin.waitUntil(() => admin.hotbar(0) === 'totem_of_undying', { label: 'kit de nouveau là' });
     assert.match((await ctx.cmd('setup quitter', 700)).join(' | '), /Mode setup quitté/);
     await admin.waitUntil(() => diamonds(admin) === before, { label: 'diamants rendus (commande)' });
     assert.match((await ctx.cmd('setup quitter', 300)).join(' | '), /pas en mode setup/);
