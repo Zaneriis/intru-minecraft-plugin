@@ -42,6 +42,18 @@ public final class BonBlocLayout {
         if (arena.isPresent() && arena.get().cells() > MAX_CELLS) {
             issues.add("Arène trop grande : " + arena.get().cells() + " blocs (maximum " + MAX_CELLS + ").");
         }
+        Optional<Spot> spawn = arenas.first(ArenaDefinitions.BON_BLOC, ArenaDefinitions.BON_BLOC_SPAWN);
+        if (spawn.isPresent() && arena.isPresent()) {
+            Spot sp = spawn.get();
+            Region a = arena.get();
+            int x = (int) Math.floor(sp.x());
+            int z = (int) Math.floor(sp.z());
+            if (!sp.world().equals(a.world()) || x < a.minX() || x > a.maxX() || z < a.minZ() || z > a.maxZ()) {
+                issues.add("Spawn des joueurs : hors de l'arène, il doit être posé au-dessus de son sol.");
+            } else if (sp.y() < a.eliminationY()) {
+                issues.add("Spawn des joueurs : sous le sol de l'arène, les joueurs seraient éliminés aussitôt.");
+            }
+        }
         for (int n = 1; n <= ArenaDefinitions.BON_BLOC_FLOORS; n++) {
             String label = "Plancher " + n;
             int placed = arenas.count(ArenaDefinitions.BON_BLOC, ArenaDefinitions.plancherCorner(n));
@@ -55,7 +67,9 @@ public final class BonBlocLayout {
             }
             Region f = floor.get();
             Region a = arena.get();
-            if (!f.sameSize(a)) {
+            if (!f.world().equals(a.world())) {
+                issues.add(label + " : dans un autre monde que l'arène (la copie se fait dans un seul monde).");
+            } else if (!f.sameSize(a)) {
                 issues.add(label + " : " + f.sizeX() + "×" + f.sizeY() + "×" + f.sizeZ() + " blocs, l'arène fait "
                         + a.sizeX() + "×" + a.sizeY() + "×" + a.sizeZ() + ".");
             } else if (f.intersects(a)) {

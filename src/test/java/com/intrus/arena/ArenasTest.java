@@ -174,4 +174,24 @@ class ArenasTest {
         assertFalse(arenas.isComplete(g));
         assertTrue(arenas.problems(g).get(0).contains("recouvre"), arenas.problems(g).toString());
     }
+
+    @Test
+    void aSpawnOutsideTheArenaOrBelowItsFloorMakesTheBonBlocUnplayable() {
+        String g = ArenaDefinitions.BON_BLOC;
+        arenas.place(g, ArenaDefinitions.ARENE_COIN, spot(0, 65, 0));
+        arenas.place(g, ArenaDefinitions.ARENE_COIN, spot(5, 65, 5));
+        arenas.place(g, ArenaDefinitions.plancherCorner(1), spot(100, 65, 0));
+        arenas.place(g, ArenaDefinitions.plancherCorner(1), spot(105, 65, 5));
+        arenas.place(g, ArenaDefinitions.SPECTATEUR, spot(0, 70, 0));
+        arenas.place(g, ArenaDefinitions.BON_BLOC_SPAWN, spot(50, 66, 50));
+        assertFalse(arenas.isComplete(g));
+        assertTrue(arenas.problems(g).get(0).contains("hors de l'arène"), arenas.problems(g).toString());
+        arenas.removeNearest(g, ArenaDefinitions.BON_BLOC_SPAWN, spot(50, 66, 50));
+        arenas.place(g, ArenaDefinitions.BON_BLOC_SPAWN, spot(2.5, 40, 2.5));
+        assertFalse(arenas.isComplete(g));
+        assertTrue(arenas.problems(g).get(0).contains("sous le sol"), arenas.problems(g).toString());
+        arenas.removeNearest(g, ArenaDefinitions.BON_BLOC_SPAWN, spot(2.5, 40, 2.5));
+        arenas.place(g, ArenaDefinitions.BON_BLOC_SPAWN, spot(2.5, 66, 2.5));
+        assertTrue(arenas.isComplete(g));
+    }
 }
