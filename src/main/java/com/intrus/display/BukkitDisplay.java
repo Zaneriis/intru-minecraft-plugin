@@ -18,7 +18,9 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import org.bukkit.Location;
 import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
@@ -268,19 +270,28 @@ public final class BukkitDisplay implements GameDisplay {
         final int trail = 8;
         List<UUID> targets = List.copyOf(to);
         Particle.DustOptions yellow = new Particle.DustOptions(Color.YELLOW, 1.3f);
+        Player origin = Bukkit.getPlayer(fromId);
+        if (origin == null) {
+            return;
+        }
+        World world = origin.getWorld();
+        double[][] last = {eye(origin)}; // dernière position connue : l'animation finit même si l'intrus se déconnecte
         BukkitTask[] task = new BukkitTask[1];
         int[] tick = {0};
         task[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            Player from = Bukkit.getPlayer(fromId);
             int step = tick[0]++;
-            if (from == null || step > duration + trail) {
+            if (step > duration + trail / 2) {
                 task[0].cancel();
                 return;
             }
-            double[] a = eye(from);
+            Player from = Bukkit.getPlayer(fromId);
+            if (from != null && from.getWorld().equals(world)) {
+                last[0] = eye(from);
+            }
+            double[] a = last[0];
             for (UUID id : targets) {
                 Player target = Bukkit.getPlayer(id);
-                if (target == null || !target.getWorld().equals(from.getWorld())) {
+                if (target == null || !target.getWorld().equals(world)) {
                     continue;
                 }
                 double[] b = eye(target);
@@ -291,14 +302,15 @@ public final class BukkitDisplay implements GameDisplay {
                         continue;
                     }
                     double[] p = BeamPath.point(a, b, t);
-                    from.getWorld().spawnParticle(Particle.DUST, p[0], p[1], p[2], 1, 0.03, 0.03, 0.03, 0, yellow);
+                    // force : visible de loin, y compris dans une grande arène.
+                    world.spawnParticle(Particle.DUST, p[0], p[1], p[2], 1, 0.03, 0.03, 0.03, 0, yellow, true);
                 }
             }
         }, 0L, 1L);
     }
 
     private static double[] eye(Player p) {
-        org.bukkit.Location l = p.getEyeLocation();
+        Location l = p.getEyeLocation();
         return new double[] {l.getX(), l.getY(), l.getZ()};
     }
 

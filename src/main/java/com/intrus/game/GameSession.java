@@ -688,10 +688,10 @@ public final class GameSession {
 
     /** Un faisceau jaune de la tête de l'intrus désigné vers la tête de chaque joueur qui l'a bien trouvé. */
     private void showBeams(Map<UUID, UUID> votes) {
-        Map<UUID, List<UUID>> byIntrus = new java.util.LinkedHashMap<>();
+        Map<UUID, List<UUID>> byIntrus = new LinkedHashMap<>();
         votes.forEach((voter, target) -> {
             if (intrus.contains(target) && !intrus.contains(voter) && !absent.contains(target)) {
-                byIntrus.computeIfAbsent(target, k -> new java.util.ArrayList<>()).add(voter);
+                byIntrus.computeIfAbsent(target, k -> new ArrayList<>()).add(voter);
             }
         });
         byIntrus.forEach(display::beams);
