@@ -35,12 +35,11 @@ public final class Sounds {
     }
     // Sons propres au bon bloc : annonce, pop et notification ont leur fichier ; le tic garde un repli vanilla.
     public static final String BONBLOC_ANNOUNCE = "dulia:bonbloc.announce";
-    public static final String BONBLOC_VANISH = "minecraft:block.lava.extinguish";
     /** Un tic par seconde entre l'annonce du bloc et la disparition du sol (note block « hat »). */
     public static final String BONBLOC_TICK = "dulia:bonbloc.tick";
     /** Notification positive, 2 s après la disparition du sol. */
     public static final String BONBLOC_NOTIF = "dulia:bonbloc.notif";
-    /** Disparition du sol : joué avec {@link #BONBLOC_VANISH}. */
+    /** Disparition du sol (seul son : le bruit de lave a été retiré). */
     public static final String BONBLOC_POP = "dulia:bonbloc.pop";
     public static final String BONBLOC_FALL = "dulia:bonbloc.fall";
 }
