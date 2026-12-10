@@ -24,7 +24,10 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 
 /**
  * Le monde du Bon bloc sur Paper. L'arène est un seul sol ; à chaque round un plancher posé ailleurs (hors d'accès)
@@ -62,6 +65,7 @@ public final class BukkitBonBlocField implements BonBlocField {
         }
     }
 
+    private final Plugin plugin;
     private final Arenas arenas;
     private final Random random;
     private final BonBlocGuard guard;
@@ -76,12 +80,39 @@ public final class BukkitBonBlocField implements BonBlocField {
     private final Map<String, FloorData> floors = new HashMap<>();
     private final Deque<String> bag = new ArrayDeque<>();
     private FloorData active;
+    private BukkitTask hideTask;
 
-    public BukkitBonBlocField(Arenas arenas, Random random, BonBlocGuard guard) {
+    public BukkitBonBlocField(Plugin plugin, Arenas arenas, Random random, BonBlocGuard guard) {
+        this.plugin = plugin;
         this.arenas = arenas;
         this.random = random;
         this.guard = guard;
         guard.onQuit(this::release);
+        // Le serveur diffuse l'objet en main à chaque changement d'emplacement : on le recache aussitôt après.
+        guard.onHeld(id -> Bukkit.getScheduler().runTask(plugin, () -> hideHeldItem(id)));
+    }
+
+    /**
+     * Le bloc annoncé est en main de chaque joueur : l'intrus le reçoit avant les autres, donc un bloc en main le
+     * trahirait. Les autres joueurs voient une main vide (le joueur, lui, voit son bloc).
+     */
+    private void hideHeldItem(UUID id) {
+        Player holder = Bukkit.getPlayer(id);
+        if (holder == null || holder.getInventory().getItemInMainHand().getType().isAir()) {
+            return;
+        }
+        ItemStack none = new ItemStack(Material.AIR);
+        for (Player viewer : holder.getWorld().getPlayers()) {
+            if (!viewer.getUniqueId().equals(id)) {
+                viewer.sendEquipmentChange(holder, EquipmentSlot.HAND, none);
+            }
+        }
+    }
+
+    private void startHiding() {
+        if (hideTask == null) {
+            hideTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> new ArrayList<>(hotbars.keySet()).forEach(this::hideHeldItem), 1L, 4L);
+        }
     }
 
     // ------------------------------------------------------------- planchers
@@ -219,6 +250,7 @@ public final class BukkitBonBlocField implements BonBlocField {
             for (int i = 0; i < HOTBAR; i++) {
                 player.getInventory().setItem(i, new ItemStack(material, 1));
             }
+            startHiding();
         }
     }
 
@@ -290,6 +322,10 @@ public final class BukkitBonBlocField implements BonBlocField {
 
     @Override
     public void cleanup() {
+        if (hideTask != null) {
+            hideTask.cancel();
+            hideTask = null;
+        }
         if (original != null) {
             Region arena = layout.arena();
             int i = 0;
