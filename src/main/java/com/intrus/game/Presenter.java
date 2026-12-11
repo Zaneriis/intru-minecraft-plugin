@@ -24,8 +24,8 @@ final class Presenter {
     /** Durée du son de parole (1,85 s) arrondie : les images « parle » tournent pendant ce temps. */
     static final long TALK_TICKS = 38;
 
-    /** Une pose « parle » dure 7 ticks : environ 3 changements d'image par seconde. */
-    static final long POSE_TICKS = 7;
+    /** Une pose « parle » dure 4 ticks : 5 changements d'image par seconde (contre ~3 avant). */
+    static final long POSE_TICKS = 4;
 
     /** Temps de lecture minimum après le son, et en plus par caractère de la phrase. */
     static final long MIN_READ_TICKS = 20;
