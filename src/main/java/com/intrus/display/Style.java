@@ -103,7 +103,8 @@ public final class Style {
         for (int i = 1; i < rows.length; i++) {
             line.append(Component.newline()).append(Component.text("  ")).append(render(kind, rows[i]));
         }
-        return line.build();
+        Component built = line.build();
+        return kind == MessageKind.PRESENTER_NEXT ? built.decorate(TextDecoration.ITALIC) : built;
     }
 
     /** Couleur d'un titre ou d'une barre d'action : l'information neutre reste blanche pour bien se lire. */

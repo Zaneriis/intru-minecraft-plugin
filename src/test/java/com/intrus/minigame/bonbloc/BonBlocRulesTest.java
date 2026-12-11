@@ -44,4 +44,14 @@ class BonBlocRulesTest {
         assertEquals(9L * 3 * 6, region.cells());
         assertEquals(-62, region.eliminationY());
     }
+
+    @Test
+    void fuseTicksFollowTheWholeSecondsOfTheBossBar() {
+        assertEquals(List.of(0L, 20L, 40L, 60L, 80L), BonBlocRules.fuseTickOffsets(100));
+        // 94 ticks : la barre passe à 4 s quand il en reste 80, soit au tick 14.
+        assertEquals(List.of(0L, 14L, 34L, 54L, 74L), BonBlocRules.fuseTickOffsets(94));
+        // Délai impair : la barre ne bouge que les ticks pairs, le tic suit.
+        assertEquals(List.of(0L, 14L, 34L, 54L, 74L), BonBlocRules.fuseTickOffsets(93));
+        assertEquals(List.of(0L), BonBlocRules.fuseTickOffsets(20));
+    }
 }

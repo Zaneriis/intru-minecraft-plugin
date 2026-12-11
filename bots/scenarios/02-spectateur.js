@@ -19,9 +19,9 @@ module.exports = {
     for (const c of [ctx.admin, ctx.players.Alice, ctx.players.Bob]) {
       assert.equal(c.gameMode(), 'survival', `${c.name} doit rester en survie`);
     }
-    await carol.waitFor('bossbar_add', (e) => e.text.includes('Présentation du mode'), {
+    await carol.waitFor('chat', (e) => e.text.includes('Présentateur : Bienvenue'), {
       since: from,
-      label: 'boss bar de présentation vue par le spectateur',
+      label: 'présentateur vu par le spectateur',
     });
 
     // Il est téléporté au point spectateur de la salle du conseil, pas à une place de joueur.

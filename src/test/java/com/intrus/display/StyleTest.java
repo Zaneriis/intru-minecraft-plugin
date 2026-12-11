@@ -51,6 +51,14 @@ class StyleTest {
     }
 
     @Test
+    void followingPresenterLinesAreGrayItalicWithoutPrefix() {
+        Component c = Style.chat(MessageKind.PRESENTER_NEXT, "Vous allez jouer");
+        assertEquals("  Vous allez jouer", plain(c));
+        assertEquals(TextDecoration.State.TRUE, c.decoration(TextDecoration.ITALIC));
+        assertFalse(MessageKind.PRESENTER_NEXT.prefixed());
+    }
+
+    @Test
     void rankLinesHaveNoPrefix() {
         assertEquals("  1. Alice", plain(Style.chat(MessageKind.rank(1), "1. Alice")));
         assertEquals(MessageKind.RANK_1, MessageKind.rank(1));

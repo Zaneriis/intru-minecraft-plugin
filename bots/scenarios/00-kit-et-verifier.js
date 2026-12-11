@@ -52,9 +52,10 @@ module.exports = {
     // Tout est posé : verifier est content, et le lancement n'est plus refusé pour la salle du conseil.
     lines = (await ctx.cmd('verifier')).join(' | ');
     assert.match(lines, /✔ Salle du conseil/, lines);
-    // Les vraies épreuves (Le bon bloc, Infection) n'ont pas d'arène posée ici : elles restent à compléter.
+    // Les vraies épreuves (Le bon bloc, Tir réflexe, Infection) n'ont pas d'arène posée ici : seules elles restent à compléter.
     assert.match(lines, /✘ Le bon bloc/, lines);
+    assert.match(lines, /✘ Tir réflexe/, lines);
     assert.match(lines, /✘ Infection/, lines);
-    assert.match(lines, /2 élément\(s\) à compléter/, lines);
+    assert.match(lines, /3 élément\(s\) à compléter/, lines);
   },
 };

@@ -25,6 +25,8 @@ public final class Sounds {
     /** Fin de l'épreuve : l'effet et la voix se jouent ensemble. */
     public static final String END_SFX = "dulia:epreuve.end_sfx";
     public static final String END_VOICE = "dulia:epreuve.end_voice";
+    /** Le présentateur qui parle (une phrase, environ 1,85 s). */
+    public static final String PRESENTER_TALK = "dulia:presenter.talk";
 
     /** Voix qui dit le chiffre {@code n} (de 1 à 10), pour chaque seconde d'un chrono. */
     public static String voice(int n) {
@@ -35,12 +37,11 @@ public final class Sounds {
     }
     // Sons propres au bon bloc : annonce, pop et notification ont leur fichier ; le tic garde un repli vanilla.
     public static final String BONBLOC_ANNOUNCE = "dulia:bonbloc.announce";
-    public static final String BONBLOC_VANISH = "minecraft:block.lava.extinguish";
     /** Un tic par seconde entre l'annonce du bloc et la disparition du sol (note block « hat »). */
     public static final String BONBLOC_TICK = "dulia:bonbloc.tick";
     /** Notification positive, 2 s après la disparition du sol. */
     public static final String BONBLOC_NOTIF = "dulia:bonbloc.notif";
-    /** Disparition du sol : joué avec {@link #BONBLOC_VANISH}. */
+    /** Disparition du sol (seul son : le bruit de lave a été retiré). */
     public static final String BONBLOC_POP = "dulia:bonbloc.pop";
     public static final String BONBLOC_FALL = "dulia:bonbloc.fall";
 
@@ -49,4 +50,13 @@ public final class Sounds {
     public static final String INFECTION_HEARTBEAT = "dulia:infection.heartbeat";
     /** Un joueur vient d'être infecté : conversion d'un villageois zombie. */
     public static final String INFECTION_CONVERT = "minecraft:entity.zombie_villager.converted";
+
+    // Sons de Tir réflexe : l'alerte de l'intrus est dans le pack, le pop réutilise celui du bon bloc, le reste est vanilla.
+    public static final String TIR_WARNING = "dulia:tir.warning";
+    /** Une cible sort de sa capsule : le même pop que Le bon bloc. */
+    public static final String TIR_POP = BONBLOC_POP;
+    public static final String TIR_TRAP = "minecraft:block.wooden_trapdoor.open";
+    public static final String TIR_HIT = "minecraft:entity.arrow.hit_player";
+    public static final String TIR_VILLAGER_HURT = "minecraft:entity.villager.hurt";
+    public static final String TIR_MISS = "minecraft:block.note_block.basedrum";
 }

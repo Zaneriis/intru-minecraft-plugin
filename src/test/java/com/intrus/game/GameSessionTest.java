@@ -50,7 +50,7 @@ class GameSessionTest {
     }
 
     private static GameSettings settings(int rounds, boolean redraw) {
-        return new GameSettings(rounds, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, redraw, 30, 30, false);
+        return new GameSettings(rounds, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, redraw, 30, false);
     }
 
     private GameSession session(GameSettings s, List<String> plan, VotePhase vote, int min) {
@@ -116,8 +116,8 @@ class GameSessionTest {
     void firstRoundWaitsForThePresentationThenRunsTheWheelBriefingAndGame() {
         GameSession s = session(2);
         s.start();
-        // Fondu au noir (2 × 10 ticks) puis 30 s de présentation.
-        ticker.advance(2 * GameSession.FADE_TICKS + 30 * 20 - 1);
+        // Fondu au noir (2 × 10 ticks) puis le discours du présentateur.
+        ticker.advance(2 * GameSession.FADE_TICKS + Presenter.totalTicks() - 1);
         assertEquals(Phase.COUNCIL, s.phase());
         ticker.advance(1);
         // Le rôle de l'intrus reste seul à l'écran un moment avant la roue.

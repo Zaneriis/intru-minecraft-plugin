@@ -22,6 +22,16 @@ public final class Glyphs {
     public static final String WHEEL_ARROW = "";
     public static final String LOGO = "";
 
+    /** Image du présentateur (police {@code dulia:hud}, \uE014 à \uE017). */
+    public static String presenter(PresenterPose pose) {
+        return switch (pose) {
+            case QUIET -> "\uE014";
+            case TALK_1 -> "\uE015";
+            case TALK_2 -> "\uE016";
+            case TALK_3 -> "\uE017";
+        };
+    }
+
     /** Vignette de la roue de chaque épreuve, par identifiant d'épreuve. */
     private static final Map<String, String> WHEEL = Map.ofEntries(
             Map.entry("infection", ""),

@@ -46,6 +46,18 @@ public final class ArenaDefinitions {
     }
 
     /**
+     * Tir réflexe : 15 places du pas de tir (type « spawn »), puis des emplacements de cibles. Chaque emplacement a
+     * un point d'apparition (dans la capsule), un point de sortie (le trou, où la cible devient visible) et le bloc de
+     * trappe sous le point de chute ; les trois se correspondent dans l'ordre de pose.
+     */
+    public static final String TIR_REFLEXE = "tir_reflexe";
+
+    public static final int TIR_SLOTS = 4;
+    public static final String TIR_CIBLE_SPAWN = "cible_spawn";
+    public static final String TIR_CIBLE_SORTIE = "cible_sortie";
+    public static final String TIR_CIBLE_TRAPPE = "cible_trappe";
+
+    /**
      * Un type de point : combien en poser pour que l'épreuve soit complète (c'est aussi le maximum). Un type
      * {@code optional} ne bloque jamais l'épreuve : s'il est posé en entier il est utilisé, sinon il est ignoré.
      */
@@ -85,6 +97,14 @@ public final class ArenaDefinitions {
             types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
             return types;
         }
+        if (TIR_REFLEXE.equals(gameId)) {
+            return List.of(
+                    new PointType(SPAWN, "Place du pas de tir", MAX_PLAYERS),
+                    new PointType(TIR_CIBLE_SPAWN, "Cible : apparition (dans la capsule)", TIR_SLOTS),
+                    new PointType(TIR_CIBLE_SORTIE, "Cible : sortie (le trou)", TIR_SLOTS),
+                    PointType.block(TIR_CIBLE_TRAPPE, "Cible : trappe", TIR_SLOTS, false),
+                    new PointType(SPECTATEUR, "Point spectateur", 1));
+        }
         return List.of(new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS), new PointType(SPECTATEUR, "Point spectateur", 1));
     }
 
@@ -98,6 +118,9 @@ public final class ArenaDefinitions {
         }
         if (INFECTION.equals(gameId)) {
             return "Infection";
+        }
+        if (TIR_REFLEXE.equals(gameId)) {
+            return "Tir réflexe";
         }
         return COMMUN.equals(gameId) ? "Salle du conseil" : gameId;
     }

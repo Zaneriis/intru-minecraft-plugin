@@ -83,6 +83,15 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new InfectionGame(infectionField, display, new Random())));
         getServer().getPluginManager().registerEvents(infectionField, this);
+        com.intrus.minigame.tirreflexe.BukkitTirReflexeField tirField =
+                new com.intrus.minigame.tirreflexe.BukkitTirReflexeField(this, arenas, new Random());
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.TIR_REFLEXE,
+                "Tir réflexe",
+                "Zombies : tire à l'arbalète, le plus vite possible. Villageois : ne tire pas ! Rater coûte des points.",
+                false,
+                () -> new com.intrus.minigame.tirreflexe.TirReflexeGame(tirField, display, new Random())));
+        getServer().getPluginManager().registerEvents(tirField, this);
         gameManager.setSetup(new ArenaChecker(registry, arenas));
         gameManager.setTeleporter(new ArenaTeleporter(arenas));
         HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());
