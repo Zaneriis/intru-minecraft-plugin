@@ -12,6 +12,7 @@ module.exports = {
     await ctx.cmd('force test-a', 400);
     await ctx.waitPhase('COUNCIL');
     await ctx.cmd('skip', 400); // rôle puis roue : la roue tourne ensuite toute seule
+    await ctx.cmd('skip', 400); // attribution de l'intrus : /skip ne la saute plus, un 2e passe à la roue
     await ctx.waitPhase('BRIEFING', 20000);
     const stop = alice.find('sound', (e) => e.desc.includes('dulia:wheel.stop'), from);
     assert.ok(stop, 'la roue s\'est arrêtée');

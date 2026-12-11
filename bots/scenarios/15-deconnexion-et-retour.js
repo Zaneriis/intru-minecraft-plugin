@@ -11,6 +11,7 @@ module.exports = {
     await ctx.cmd('start', 300);
     await ctx.waitPhase('COUNCIL');
     await ctx.cmd('skip', 400); // rôle puis roue
+    await ctx.cmd('skip', 400); // attribution de l'intrus : /skip ne la saute plus, un 2e passe à la roue
     await ctx.cmd('skip', 400); // arrivée sur l'épreuve
     await ctx.waitPhase('BRIEFING', 10000);
 
