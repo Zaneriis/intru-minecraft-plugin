@@ -219,7 +219,7 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
         mob.setInvulnerable(true);
         mob.setSilent(true);
         mob.setAware(false);
-        mob.setPersistent(true);
+        mob.setPersistent(false); // un plantage ne laisse pas de cibles : elles ne survivent pas au redémarrage
         mob.setRemoveWhenFarAway(false);
         mob.setCanPickupItems(false);
     }

@@ -309,7 +309,7 @@ class TirReflexeGameTest {
         // Alice +10, Bob 0, Carol −5 (le reste de l'épreuve ne rapporte rien : personne ne tire).
         assertEquals(List.of(List.of(alice), List.of(bob), List.of(carol)), result);
         assertTrue(display.titles.stream().anyMatch(t -> t.to().equals(Set.of(alice)) && t.title().equals("Fin !") && t.subtitle().equals("Ton score : 10 points")));
-        assertTrue(display.titles.stream().anyMatch(t -> t.to().equals(Set.of(carol)) && t.subtitle().equals("Ton score : -5 points")));
+        assertTrue(display.titles.stream().anyMatch(t -> t.to().equals(Set.of(carol)) && t.subtitle().equals("Ton score : −5 points")));
     }
 
     @Test

@@ -246,6 +246,11 @@ public final class TirReflexeGame implements MiniGame, TirReflexeField.Events {
         }
     }
 
+    /** Le vrai signe moins (U+2212), comme les titres de tir. */
+    private static String signed(int value) {
+        return value < 0 ? "−" + -value : String.valueOf(value);
+    }
+
     private void endGame() {
         if (over) {
             return;
@@ -253,7 +258,7 @@ public final class TirReflexeGame implements MiniGame, TirReflexeField.Events {
         display.sound(audience(), Sounds.END_SFX);
         display.sound(audience(), Sounds.END_VOICE);
         for (UUID id : players) {
-            display.title(List.of(id), "Fin !", "Ton score : " + totals.getOrDefault(id, 0) + " points");
+            display.title(List.of(id), "Fin !", "Ton score : " + signed(totals.getOrDefault(id, 0)) + " points");
         }
         List<List<UUID>> groups = ranking();
         int place = 1;
