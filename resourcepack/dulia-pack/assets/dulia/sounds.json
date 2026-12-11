@@ -303,5 +303,13 @@
         "stream": true
       }
     ]
+  },
+  "trouvebloc.hint": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event"
+      }
+    ]
   }
 }

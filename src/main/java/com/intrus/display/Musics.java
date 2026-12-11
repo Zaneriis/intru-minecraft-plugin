@@ -23,7 +23,7 @@ public final class Musics {
 
     private static final Map<String, Music> BY_GAME =
             Map.of(ArenaDefinitions.BON_BLOC, SPOT_THE_SNEAK, ArenaDefinitions.TIR_REFLEXE, TIME_BOMB,
-                    ArenaDefinitions.COFFRES, SPOT_THE_SNEAK);
+                    ArenaDefinitions.COFFRES, SPOT_THE_SNEAK, ArenaDefinitions.TROUVE_BLOC, SPOT_THE_SNEAK);
 
     /** La musique de l'épreuve {@code gameId}, s'il y en a une. */
     public static Optional<Music> forGame(String gameId) {

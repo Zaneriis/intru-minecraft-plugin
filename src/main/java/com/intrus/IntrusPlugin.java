@@ -103,6 +103,15 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new CoffresGame(coffresField, display, new Random())));
         getServer().getPluginManager().registerEvents(coffresField, this);
+        com.intrus.minigame.trouvebloc.BukkitTrouveBlocField trouveField =
+                new com.intrus.minigame.trouvebloc.BukkitTrouveBlocField(arenas);
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.TROUVE_BLOC,
+                "Trouve ton bloc",
+                "Chacun son tour, casse un bloc de la rangée pour retrouver le tien (ta tête et ta couleur) : tu passes à la rangée suivante. Une erreur te renvoie à la première rangée. Retiens ce que tu vois : le dernier à finir perd.",
+                false,
+                () -> new com.intrus.minigame.trouvebloc.TrouveBlocGame(trouveField, display, new Random())));
+        getServer().getPluginManager().registerEvents(trouveField, this);
         gameManager.setSetup(new ArenaChecker(registry, arenas));
         gameManager.setTeleporter(new ArenaTeleporter(arenas));
         HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());

@@ -50,6 +50,28 @@ public final class ArenaDefinitions {
     public static final String COFFRE = "coffre";
     public static final int COFFRES_MAX = 60;
 
+    /**
+     * Trouve ton bloc : jusqu'à 5 rangées de 15 blocs. Chaque rangée a un premier bloc, un dernier bloc (le sens et la
+     * longueur s'en déduisent) et la place du joueur actif devant elle. Les joueurs attendent sur leurs spawns.
+     * Les 3 premières rangées sont obligatoires, les rangées 4 et 5 s'ajoutent si elles sont posées en entier.
+     */
+    public static final String TROUVE_BLOC = "trouve_bloc";
+
+    public static final int TROUVE_BLOC_ROWS = 5;
+    public static final int TROUVE_BLOC_REQUIRED_ROWS = 3;
+
+    public static String rowStart(int row) {
+        return "rangee" + row + "_debut";
+    }
+
+    public static String rowEnd(int row) {
+        return "rangee" + row + "_fin";
+    }
+
+    public static String rowPlace(int row) {
+        return "rangee" + row + "_place";
+    }
+
     public static String plancherCorner(int floor) {
         return "plancher" + floor + "_coin";
     }
@@ -119,6 +141,18 @@ public final class ArenaDefinitions {
                     PointType.block(COFFRE, "Coffre", COFFRES_MAX, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
+        if (TROUVE_BLOC.equals(gameId)) {
+            List<PointType> types = new java.util.ArrayList<>();
+            types.add(new PointType(SPAWN, "Spawn joueur (attente)", MAX_PLAYERS));
+            for (int row = 1; row <= TROUVE_BLOC_ROWS; row++) {
+                boolean optional = row > TROUVE_BLOC_REQUIRED_ROWS;
+                types.add(PointType.block(rowStart(row), "Rangée " + row + " : premier bloc", 1, optional));
+                types.add(PointType.block(rowEnd(row), "Rangée " + row + " : dernier bloc", 1, optional));
+                types.add(new PointType(rowPlace(row), "Rangée " + row + " : place du joueur", 1, optional));
+            }
+            types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
+            return types;
+        }
         return List.of(new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS), new PointType(SPECTATEUR, "Point spectateur", 1));
     }
 
@@ -138,6 +172,9 @@ public final class ArenaDefinitions {
         }
         if (COFFRES.equals(gameId)) {
             return "Les coffres de mémoire";
+        }
+        if (TROUVE_BLOC.equals(gameId)) {
+            return "Trouve ton bloc";
         }
         return COMMUN.equals(gameId) ? "Salle du conseil" : gameId;
     }
