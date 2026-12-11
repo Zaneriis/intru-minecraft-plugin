@@ -102,9 +102,6 @@ public final class Arenas {
 
     /** Ce qui est posé mais ne convient pas (dimensions des planchers du bon bloc par exemple). */
     public List<String> problems(String gameId) {
-        if (ArenaDefinitions.TIR_REFLEXE.equals(gameId)) {
-            return com.intrus.minigame.tirreflexe.TirReflexeLayout.issues(this);
-        }
         return ArenaDefinitions.BON_BLOC.equals(gameId)
                 ? com.intrus.minigame.bonbloc.BonBlocLayout.issues(this)
                 : List.of();
