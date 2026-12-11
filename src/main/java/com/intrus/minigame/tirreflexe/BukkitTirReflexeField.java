@@ -183,18 +183,22 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
         World world = Bukkit.getWorld(spot.world());
         Location at = location(world, spot);
         Entity entity = good
-                ? world.spawn(at, ZombieVillager.class, z -> {
+                ? world.spawn(at, ZombieVillager.class, false, z -> {
                     z.setShouldBurnInDay(false);
                     z.setBaby(false);
                     z.setVillagerType(randomOf(Registry.VILLAGER_TYPE.stream().toList()));
                     z.setVillagerProfession(randomOf(Registry.VILLAGER_PROFESSION.stream().toList()));
                     calm(z);
                 })
-                : world.spawn(at, Villager.class, v -> {
+                : world.spawn(at, Villager.class, false, v -> {
                     v.setVillagerType(randomOf(Registry.VILLAGER_TYPE.stream().toList()));
                     v.setProfession(randomOf(Registry.VILLAGER_PROFESSION.stream().toList()));
                     calm(v);
                 });
+        // randomizeData = false : pas de tirage du jeu (zombie sur poulet, bébé, équipement) ; au cas où, on descend de toute monture.
+        if (entity.getVehicle() != null) {
+            entity.getVehicle().remove();
+        }
         int id = nextId++;
         targets.put(id, new Target(entity, trapBlock(world)));
         targetByEntity.put(entity.getUniqueId(), id);

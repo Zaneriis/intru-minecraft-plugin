@@ -11,8 +11,8 @@ public final class TirReflexeRules {
     /** Part approximative de mauvaises cibles (villageois). */
     public static final double BAD_RATIO = 0.3;
 
-    /** Durée de présence d'une cible, à partir de son apparition en hauteur : 3 s. */
-    public static final long LIFETIME_TICKS = 60;
+    /** Durée de présence d'une cible, à partir de son apparition en hauteur : 4 s (3 s du document + 1 s demandée par Léo). */
+    public static final long LIFETIME_TICKS = 80;
 
     /** Délai aléatoire entre deux cibles : de 1 à 3 s. */
     public static final long MIN_GAP_TICKS = 20;

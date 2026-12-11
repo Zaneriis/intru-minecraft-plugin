@@ -260,7 +260,7 @@ class TirReflexeGameTest {
     }
 
     @Test
-    void theTargetStaysThreeSecondsThenTheTrapOpensAndItIsRemovedOneSecondLater() {
+    void theTargetStaysFourSecondsThenTheTrapOpensAndItIsRemovedOneSecondLater() {
         startAll(Set.of());
         int guard = 0;
         while (guard++ < 5000 && field.spawned.isEmpty()) {
