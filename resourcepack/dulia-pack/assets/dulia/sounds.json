@@ -118,14 +118,6 @@
       }
     ]
   },
-  "tir.warning": {
-    "sounds": [
-      {
-        "name": "minecraft:block.note_block.bass",
-        "type": "event"
-      }
-    ]
-  },
   "bonbloc.announce": {
     "sounds": [
       "dulia:epreuve/ping_montant"

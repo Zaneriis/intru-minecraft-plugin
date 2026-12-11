@@ -21,7 +21,7 @@ public interface TirReflexeField {
     /** La position de la cible est-elle posée et utilisable ? */
     boolean hasTarget();
 
-    /** Arrivée : arbalètes chargées en main, protections, tirs interdits tant que {@link #setShooting} n'est pas vrai. */
+    /** Arrivée : protections et inventaire gardé, tirs interdits. L'arbalète n'est donnée qu'au départ ({@link #setShooting} vrai), après le « prêt ». */
     void equip(List<UUID> players);
 
     /** Autorise ou interdit les tirs. */
