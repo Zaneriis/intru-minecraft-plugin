@@ -73,6 +73,12 @@ public final class CoffresRules {
         };
     }
 
+    /** Une durée en ticks écrite en secondes pour les textes (« 3 », « 2,5 »). */
+    public static String seconds(long ticks) {
+        long tenths = Math.round(ticks / 2.0);
+        return tenths % 10 == 0 ? String.valueOf(tenths / 10) : (tenths / 10) + "," + (tenths % 10);
+    }
+
     /** Jauge de 10 cases : {@code done} pleines sur {@code total}. */
     public static String bar(int done, int total) {
         StringBuilder sb = new StringBuilder();

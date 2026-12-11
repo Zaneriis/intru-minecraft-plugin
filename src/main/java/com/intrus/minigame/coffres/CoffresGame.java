@@ -84,12 +84,19 @@ public final class CoffresGame implements MiniGame {
         contents = CoffresRules.draw(count, random);
         taken = new boolean[count];
         field.prepare(new ArrayList<>(players));
-        field.load(contents);
+        int usable = field.load(contents);
+        if (usable <= 0) {
+            env().broadcast(MessageKind.ERROR, "Les coffres de mémoire : aucun coffre utilisable (/intrus verifier), l'épreuve est annulée.");
+            finish(List.of(new ArrayList<>(players)), "");
+            return;
+        }
+        contents = contents.subList(0, usable);
+        taken = new boolean[usable];
         field.onChestClick(this::onClick);
         if (!context.intrus().isEmpty()) {
             display.actionBar(context.intrus(), MessageKind.ROLE, "Ton pouvoir : vise un coffre, la note monte avec le nombre de pommes");
         }
-        display.title(audience(), MessageKind.RULES, "Mémorise les coffres", "Ils se referment dans 3 secondes");
+        display.title(audience(), MessageKind.RULES, "Mémorise les coffres", "Ils se referment dans " + CoffresRules.seconds(CoffresRules.MEMORIZE_TICKS) + " secondes");
         display.sound(audience(), Sounds.BONBLOC_ANNOUNCE);
         field.showAll();
         later(CoffresRules.MEMORIZE_TICKS, this::beginPlay);
@@ -109,7 +116,7 @@ public final class CoffresGame implements MiniGame {
     private void beginPlay() {
         field.hideAll();
         playing = true;
-        display.title(audience(), MessageKind.INFO, "Ouvre les coffres", "Un clic droit, puis reste immobile 2,5 s");
+        display.title(audience(), MessageKind.INFO, "Ouvre les coffres", "Un clic droit, puis reste immobile " + CoffresRules.seconds(CoffresRules.UNLOCK_TICKS) + " s");
         display.countdown(audience(), MessageKind.COUNTDOWN, "Temps restant", CoffresRules.PLAY_TICKS);
         for (int s = 10; s >= 1; s--) {
             int seconds = s;
@@ -164,7 +171,6 @@ public final class CoffresGame implements MiniGame {
         Content content = contents.get(unlock.chest);
         field.reveal(unlock.chest);
         scores.merge(id, content.points(), Integer::sum);
-        display.sound(audience(), Sounds.COFFRES_OPEN);
         if (content.rotten()) {
             display.sound(List.of(id), Sounds.COFFRES_LOSS);
             display.actionBar(List.of(id), MessageKind.LOSS, "Chair putréfiée : " + CoffresRules.ROTTEN_POINTS + " points (total " + scores.get(id) + ")");

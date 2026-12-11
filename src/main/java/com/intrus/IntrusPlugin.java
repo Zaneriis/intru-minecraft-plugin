@@ -98,7 +98,8 @@ public class IntrusPlugin extends JavaPlugin {
         registry.register(new MiniGameRegistry.Entry(
                 ArenaDefinitions.COFFRES,
                 "Les coffres de mémoire",
-                "Mémorise le contenu des coffres : 1 à 4 pommes (+1 par pomme) ou de la chair putréfiée (−5). Tu as 1 minute pour en déverrouiller autant que tu veux, mais chaque ouverture t'immobilise 2,5 secondes.",
+                "Mémorise le contenu des coffres : 1 à 4 pommes (+1 par pomme) ou de la chair putréfiée (−5). Tu as 1 minute pour en déverrouiller autant que tu veux, mais chaque ouverture t'immobilise "
+                        + com.intrus.minigame.coffres.CoffresRules.seconds(com.intrus.minigame.coffres.CoffresRules.UNLOCK_TICKS) + " secondes.",
                 false,
                 () -> new CoffresGame(coffresField, display, new Random())));
         getServer().getPluginManager().registerEvents(coffresField, this);

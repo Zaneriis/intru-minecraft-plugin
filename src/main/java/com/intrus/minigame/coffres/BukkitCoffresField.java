@@ -101,18 +101,31 @@ public final class BukkitCoffresField implements CoffresField, Listener {
     }
 
     @Override
-    public void load(List<Content> contents) {
+    public int load(List<Content> contents) {
         closeAll();
         List<Spot> all = new ArrayList<>(arenas.spots(ArenaDefinitions.COFFRES, ArenaDefinitions.COFFRE));
         Collections.shuffle(all, random);
-        this.contents = List.copyOf(contents);
-        this.chosen = new ArrayList<>(all.subList(0, Math.min(all.size(), contents.size())));
+        // Un point dont le bloc n'est plus un coffre (retiré ou cassé sans retirer le point) n'est jamais tiré.
+        all.removeIf(spot -> !isChest(spot));
+        int count = Math.min(all.size(), contents.size());
+        this.contents = List.copyOf(contents.subList(0, count));
+        this.chosen = new ArrayList<>(all.subList(0, count));
         this.world = chosen.isEmpty() ? null : Bukkit.getWorld(chosen.get(0).world());
         indexByBlock.clear();
         for (int i = 0; i < chosen.size(); i++) {
             indexByBlock.put(blockOf(chosen.get(i)), i);
             setLid(i, false);
         }
+        return count;
+    }
+
+    private static boolean isChest(Spot spot) {
+        World w = Bukkit.getWorld(spot.world());
+        if (w == null) {
+            return false;
+        }
+        Pos p = blockOf(spot);
+        return w.getBlockAt(p.x(), p.y(), p.z()).getState(false) instanceof Lidded;
     }
 
     private void setLid(int chest, boolean open) {
@@ -192,6 +205,9 @@ public final class BukkitCoffresField implements CoffresField, Listener {
         }
         spawnContent(chest);
         setLid(chest, true);
+        // Le son d'ouverture vient du coffre : il s'atténue avec la distance.
+        Spot spot = chosen.get(chest);
+        world.playSound(new Location(world, spot.x(), spot.y(), spot.z()), Sounds.COFFRES_OPEN, org.bukkit.SoundCategory.WEATHER, 1f, 1f);
     }
 
     @Override
@@ -341,7 +357,10 @@ public final class BukkitCoffresField implements CoffresField, Listener {
         }
     }
 
-    /** Un joueur qui part rend ses vitesses avant de quitter, pour qu'elles ne soient pas sauvegardées à 0. */
+    /**
+     * Un joueur qui part rend ses vitesses avant de quitter, pour qu'elles ne soient pas sauvegardées à 0. S'il revient
+     * en cours d'épreuve il est spectateur (règle commune) : il n'est donc ni protégé ni verrouillé de nouveau.
+     */
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();

@@ -25,6 +25,7 @@ class CoffresGameTest {
     /** Monde simulé : note ce qu'on lui demande, et laisse le test cliquer et viser. */
     private static final class FakeField implements CoffresField {
         int available = 60;
+        int usable = 1000;
         List<Content> loaded = List.of();
         boolean shown;
         int showAlls;
@@ -49,8 +50,9 @@ class CoffresGameTest {
         }
 
         @Override
-        public void load(List<Content> contents) {
-            loaded = new ArrayList<>(contents);
+        public int load(List<Content> contents) {
+            loaded = new ArrayList<>(contents.subList(0, Math.min(contents.size(), usable)));
+            return loaded.size();
         }
 
         @Override
@@ -240,7 +242,6 @@ class CoffresGameTest {
         ticker.advance(1);
         assertFalse(field.frozen.contains(alice));
         assertEquals(List.of(apples), field.revealed);
-        assertEquals(1, display.soundCount(Sounds.COFFRES_OPEN));
         assertEquals(1, display.soundCount(Sounds.COFFRES_GAIN));
     }
 
@@ -338,6 +339,31 @@ class CoffresGameTest {
         assertTrue(field.revealed.isEmpty(), "le déverrouillage interrompu n'ouvre rien");
         field.handler.accept(bob, chest);
         assertTrue(field.frozen.contains(bob), "le coffre est de nouveau libre");
+    }
+
+    @Test
+    void chestsThatAreNoLongerChestsAreSkippedAndTheGameUsesWhatRemains() {
+        field.usable = 5;
+        play(Set.of());
+        assertEquals(5, field.loaded.size());
+        field.handler.accept(alice, 7);
+        assertTrue(field.frozen.isEmpty(), "un numéro hors des coffres retenus est ignoré");
+        field.handler.accept(alice, 4);
+        assertTrue(field.frozen.contains(alice));
+    }
+
+    @Test
+    void noUsableChestCancelsTheGame() {
+        field.usable = 0;
+        start(Set.of());
+        ticker.advance(1);
+        assertEquals(1, finishes);
+    }
+
+    @Test
+    void secondsAreWrittenFromTheTicks() {
+        assertEquals("3", CoffresRules.seconds(60));
+        assertEquals("2,5", CoffresRules.seconds(50));
     }
 
     @Test

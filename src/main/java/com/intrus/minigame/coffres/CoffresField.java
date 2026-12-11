@@ -17,8 +17,12 @@ public interface CoffresField {
     /** Protège les joueurs de l'épreuve (invulnérables, rien à casser ni poser). Peut être appelé plusieurs fois. */
     void prepare(List<UUID> players);
 
-    /** Choisit au hasard {@code contents.size()} des coffres posés, leur donne ce contenu et ferme leurs couvercles. */
-    void load(List<Content> contents);
+    /**
+     * Choisit au hasard au plus {@code contents.size()} des coffres posés, leur donne ce contenu (dans l'ordre) et ferme
+     * leurs couvercles. Un point dont le bloc n'est plus un coffre est ignoré. Rend le nombre de coffres retenus ; le
+     * jeu ne garde que les premiers contenus.
+     */
+    int load(List<Content> contents);
 
     /** Ouvre tous les coffres choisis et fait flotter leur contenu (phase de mémorisation). */
     void showAll();
