@@ -253,7 +253,7 @@ public final class InfectionGame implements MiniGame, InfectionField.Events {
             }
         }
         if (patientZero != null && alive.contains(patientZero)) {
-            groups.add(groups.size() / 2, new ArrayList<>(List.of(patientZero)));
+            groups.add(Math.max(survivors.isEmpty() ? 0 : 1, groups.size() / 2), new ArrayList<>(List.of(patientZero)));
         }
         over = true;
         cancelAll();
