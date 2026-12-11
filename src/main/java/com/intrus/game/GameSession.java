@@ -237,7 +237,9 @@ public final class GameSession {
     private void skipStep() {
         clearHighlight();
         display.clearCountdown();
-        stopPresenter();
+        if (phase == Phase.COUNCIL) {
+            stopPresenter(); // le présentateur ne parle qu'en salle du conseil : ailleurs la barre d'action n'est pas à lui
+        }
         display.black(audience(), false);
         if (finishing) {
             end();
