@@ -435,7 +435,12 @@ public final class GameSession {
             revealThenWheel();
             return;
         }
-        env.broadcast(MessageKind.INFO, "Présentateur : " + Presenter.LINES.get(index));
+        // « Présentateur : » seulement sur la première phrase ; ensuite gris et italique, sans rappel du nom.
+        if (index == 0) {
+            env.broadcast(MessageKind.INFO, "Présentateur : " + Presenter.LINES.get(index));
+        } else {
+            env.broadcast(MessageKind.PRESENTER_NEXT, Presenter.LINES.get(index));
+        }
         display.sound(audience(), Sounds.PRESENTER_TALK);
         presenterTalk(index, 0);
     }

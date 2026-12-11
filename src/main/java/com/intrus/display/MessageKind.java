@@ -32,6 +32,8 @@ public enum MessageKind {
     RESULT(NamedTextColor.GOLD, "", true),
     /** Compte à rebours de départ (titre 3-2-1, boss bar). */
     COUNTDOWN(NamedTextColor.YELLOW, "", true),
+    /** Phrases du présentateur après la première : sans préfixe, grises et en italique. */
+    PRESENTER_NEXT(NamedTextColor.GRAY, "", false),
     /** Lignes de classement, sans préfixe : premier en or, deuxième en gris clair, troisième en bronze. */
     RANK_1(NamedTextColor.GOLD, "", false),
     RANK_2(NamedTextColor.GRAY, "", false),
