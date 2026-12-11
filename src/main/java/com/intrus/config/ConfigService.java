@@ -17,7 +17,8 @@ public final class ConfigService {
         POSITIVE_INT,
         RATIO,
         BOOLEAN,
-        MODE
+        MODE,
+        GAMES
     }
 
     private static final Map<String, Type> KEYS = new LinkedHashMap<>();
@@ -34,12 +35,37 @@ public final class ConfigService {
         KEYS.put("intrus.count", Type.POSITIVE_INT);
         KEYS.put("intrus.ratio", Type.RATIO);
         KEYS.put("intrus.redraw-each-round", Type.BOOLEAN);
+        KEYS.put("games", Type.GAMES);
         KEYS.put("timing.vote-seconds", Type.POSITIVE_INT);
         KEYS.put("resource-pack.required", Type.BOOLEAN);
     }
 
     private final FileConfiguration config;
     private final Runnable save;
+    private java.util.function.Supplier<java.util.Collection<String>> knownGames = List::of;
+
+    /** Les identifiants d'épreuves acceptés par la clé {@code games} (fournis par le registre). */
+    public void setKnownGames(java.util.function.Supplier<java.util.Collection<String>> known) {
+        this.knownGames = known;
+    }
+
+    /** Épreuves autorisées à être tirées (clé {@code games}) ; vide = toutes. */
+    public java.util.Set<String> enabledGames() {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        Object raw = config.get("games");
+        if (raw instanceof java.util.Collection<?> c) {
+            c.forEach(o -> out.add(String.valueOf(o).trim().toLowerCase(Locale.ROOT)));
+        } else if (raw instanceof String str) {
+            for (String part : str.split("[,;\\s]+")) {
+                if (!part.isBlank()) {
+                    out.add(part.trim().toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        out.remove("all");
+        out.remove("");
+        return out;
+    }
 
     public ConfigService(FileConfiguration config, Runnable save) {
         this.config = config;
@@ -59,6 +85,10 @@ public final class ConfigService {
         if (!KEYS.containsKey(key)) {
             return Optional.empty();
         }
+        if (key.equals("games")) {
+            java.util.Set<String> on = enabledGames();
+            return Optional.of(on.isEmpty() ? "toutes" : String.join(", ", on));
+        }
         Object value = config.get(key);
         return Optional.of(value != null ? String.valueOf(value) : defaultOf(key));
     }
@@ -77,6 +107,7 @@ public final class ConfigService {
             case "intrus.count" -> String.valueOf(s.intrusCount());
             case "intrus.ratio" -> String.valueOf(s.intrusRatio());
             case "intrus.redraw-each-round" -> String.valueOf(s.redrawEachRound());
+            case "games" -> "toutes";
             case "timing.vote-seconds" -> String.valueOf(s.voteSeconds());
             case "resource-pack.required" -> String.valueOf(s.resourcePackRequired());
             default -> throw new IllegalStateException("clé sans valeur par défaut : " + key);
@@ -93,13 +124,35 @@ public final class ConfigService {
         }
         Object value;
         try {
-            value = parse(type, raw);
+            value = type == Type.GAMES ? parseGames(raw) : parse(type, raw);
         } catch (IllegalArgumentException e) {
             return new Result(false, e.getMessage());
         }
         config.set(key, value);
         save.run();
+        if (type == Type.GAMES && value instanceof List<?> l && l.isEmpty()) {
+            return new Result(true, key + " = toutes les épreuves");
+        }
         return new Result(true, key + " = " + value);
+    }
+
+    /** Liste d'identifiants séparés par des virgules ; « all » (ou rien) = toutes les épreuves. */
+    private List<String> parseGames(String raw) {
+        List<String> ids = new ArrayList<>();
+        for (String part : raw.trim().split("[,;\\s]+")) {
+            String id = part.trim().toLowerCase(Locale.ROOT);
+            if (id.isEmpty() || id.equals("all") || id.equals("toutes") || id.equals("tout")) {
+                continue;
+            }
+            if (!knownGames.get().contains(id)) {
+                throw new IllegalArgumentException(
+                        "Épreuve inconnue : " + id + " (disponibles : " + String.join(", ", knownGames.get()) + ")");
+            }
+            if (!ids.contains(id)) {
+                ids.add(id);
+            }
+        }
+        return ids;
     }
 
     private static Object parse(Type type, String raw) {

@@ -127,7 +127,18 @@ public final class GameManager {
             String hint = report.blockers().isEmpty() ? " (/intrus start force pour passer outre)" : "";
             return new Result(false, "Lancement refusé : " + String.join(" ", all) + hint);
         }
-        List<String> plan = registry.draw(random, config.settings().rounds(), setup::isPlayable);
+        java.util.Set<String> enabled = config.enabledGames();
+        if (!enabled.isEmpty()) {
+            List<String> unknown = enabled.stream().filter(id -> registry.get(id).isEmpty()).toList();
+            boolean anyPlayable = enabled.stream().anyMatch(id -> registry.get(id).isPresent() && setup.isPlayable(id));
+            if (!anyPlayable) {
+                return new Result(false, "Aucune épreuve activée n'est jouable (clé games : "
+                        + String.join(", ", enabled) + (unknown.isEmpty() ? "" : " ; inconnues : " + String.join(", ", unknown))
+                        + "). /intrus verifier ou /intrus config games all.");
+            }
+        }
+        List<String> plan = registry.draw(random, config.settings().rounds(),
+                id -> setup.isPlayable(id) && (enabled.isEmpty() || enabled.contains(id)));
         if (plan.isEmpty()) {
             return new Result(false, "Aucune épreuve complète : /intrus verifier.");
         }
