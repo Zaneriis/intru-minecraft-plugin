@@ -88,6 +88,9 @@ public final class Style {
 
     /** Une ligne de chat : {@code [Intrus]} en or gras, symbole, puis le texte (sans préfixe pour un classement). */
     public static Component chat(MessageKind kind, String text) {
+        if (kind == MessageKind.PRESENTER_FIRST) {
+            return presenterFirst(text);
+        }
         TextComponent.Builder line = Component.text();
         if (kind.prefixed()) {
             line.append(Component.text("[Intrus] ", NamedTextColor.GOLD, TextDecoration.BOLD));
@@ -105,6 +108,18 @@ public final class Style {
         }
         Component built = line.build();
         return kind == MessageKind.PRESENTER_NEXT ? built.decorate(TextDecoration.ITALIC) : built;
+    }
+
+    private static final String PRESENTER_LABEL = "Présentateur : ";
+
+    /** « Présentateur : » en bleu cyan, puis la phrase en blanc et en italique. */
+    private static Component presenterFirst(String text) {
+        String spoken = text.startsWith(PRESENTER_LABEL) ? text.substring(PRESENTER_LABEL.length()) : text;
+        return Component.text()
+                .append(Component.text("[Intrus] ", NamedTextColor.GOLD, TextDecoration.BOLD))
+                .append(Component.text(PRESENTER_LABEL, MessageKind.PRESENTER_FIRST.color()))
+                .append(Component.text(spoken, NamedTextColor.WHITE, TextDecoration.ITALIC))
+                .build();
     }
 
     /** Couleur d'un titre ou d'une barre d'action : l'information neutre reste blanche pour bien se lire. */

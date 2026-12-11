@@ -51,11 +51,23 @@ class StyleTest {
     }
 
     @Test
-    void followingPresenterLinesAreGrayItalicWithoutPrefix() {
+    void followingPresenterLinesAreWhiteItalicWithoutPrefix() {
         Component c = Style.chat(MessageKind.PRESENTER_NEXT, "Vous allez jouer");
         assertEquals("  Vous allez jouer", plain(c));
         assertEquals(TextDecoration.State.TRUE, c.decoration(TextDecoration.ITALIC));
         assertFalse(MessageKind.PRESENTER_NEXT.prefixed());
+        assertEquals(NamedTextColor.WHITE, MessageKind.PRESENTER_NEXT.color());
+    }
+
+    @Test
+    void firstPresenterLineHasCyanLabelThenWhiteItalicText() {
+        Component c = Style.chat(MessageKind.PRESENTER_FIRST, "Présentateur : Bienvenue");
+        assertEquals("[Intrus] Présentateur : Bienvenue", plain(c));
+        Component label = c.children().get(1);
+        Component spoken = c.children().get(2);
+        assertEquals(NamedTextColor.DARK_AQUA, label.color());
+        assertEquals(NamedTextColor.WHITE, spoken.color());
+        assertEquals(TextDecoration.State.TRUE, spoken.decoration(TextDecoration.ITALIC));
     }
 
     @Test
