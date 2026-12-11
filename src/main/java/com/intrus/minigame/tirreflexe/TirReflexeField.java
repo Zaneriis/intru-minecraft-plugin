@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Tout ce que Tir réflexe demande au monde : arbalètes, cible qui apparaît et disparaît. {@link
+ * Tout ce que Tir réflexe demande au monde : arbalètes, cible qui tombe et trappe. {@link
  * BukkitTirReflexeField} l'adapte à Paper ; les tests utilisent une version simulée.
  */
 public interface TirReflexeField {
@@ -30,13 +30,16 @@ public interface TirReflexeField {
     /** Où l'épreuve est avertie des tirs. */
     void listen(Events events);
 
-    /** Fait apparaître une cible (particules comprises) à la position de la cible ; rend son identifiant. */
+    /** Fait apparaître une cible dans sa capsule, au point d'apparition ; rend son identifiant. */
     int spawn(boolean good);
 
     /** Étincelles de coup critique sur la cible touchée. */
     void sparkle(int targetId);
 
-    /** La cible disparaît (particules comprises). */
+    /** Ouvre la trappe sous la cible : elle tombe hors de vue. */
+    void openTrap(int targetId);
+
+    /** Supprime la cible tombée et referme la trappe. */
     void discard(int targetId);
 
     /** Fin : cibles supprimées, flèches retirées, inventaires et protections rendus. */

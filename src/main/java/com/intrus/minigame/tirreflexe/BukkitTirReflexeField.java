@@ -18,6 +18,8 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Entity;
@@ -44,8 +46,8 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 /**
- * Le monde de Tir réflexe sur Paper. L'admin pose une seule position de cible : les cibles y apparaissent et y
- * disparaissent. Les joueurs ont une arbalète chargée en case 1 et une
+ * Le monde de Tir réflexe sur Paper. L'admin pose une seule position de cible : un point d'apparition en hauteur, où la cible tombe, et la trappe qui
+ * la reçoit puis s'ouvre. Les joueurs ont une arbalète chargée en case 1 et une
  * pile de flèches en main secondaire (rendue après chaque tir) ; leurs tirs sont suivis flèche par flèche.
  */
 public final class BukkitTirReflexeField implements TirReflexeField, Listener {
@@ -56,6 +58,8 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     private static final int QUICK_CHARGE_LEVEL = 1;
 
     private record Target(Entity entity) {}
+
+    private final Map<Block, Boolean> trapOriginal = new HashMap<>();
 
     private final Plugin plugin;
     private final Arenas arenas;
@@ -87,8 +91,17 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     // ------------------------------------------------------------ position
 
     private Spot position() {
-        Spot spot = arenas.first(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE).orElse(null);
-        return spot != null && Bukkit.getWorld(spot.world()) != null ? spot : null;
+        Spot spot = arenas.first(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE_SPAWN).orElse(null);
+        return spot != null && Bukkit.getWorld(spot.world()) != null && trapSpot() != null ? spot : null;
+    }
+
+    private Spot trapSpot() {
+        return arenas.first(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE_TRAPPE).orElse(null);
+    }
+
+    private Block trapBlock(World world) {
+        Spot trap = trapSpot();
+        return world.getBlockAt((int) Math.floor(trap.x()), (int) Math.floor(trap.y()) - 1, (int) Math.floor(trap.z()));
     }
 
     @Override
@@ -180,7 +193,6 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
                     v.setProfession(randomOf(Registry.VILLAGER_PROFESSION.stream().toList()));
                     calm(v);
                 });
-        world.spawnParticle(Particle.CLOUD, at.clone().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0.02);
         int id = nextId++;
         targets.put(id, new Target(entity));
         targetByEntity.put(entity.getUniqueId(), id);
@@ -210,14 +222,38 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     }
 
     @Override
+    public void openTrap(int targetId) {
+        Target target = targets.get(targetId);
+        if (target == null) {
+            return;
+        }
+        Block block = trapBlock(target.entity.getWorld());
+        if (block.getBlockData() instanceof TrapDoor door) {
+            trapOriginal.putIfAbsent(block, door.isOpen());
+            door.setOpen(true);
+            block.setBlockData(door, false);
+            block.getWorld().playSound(block.getLocation(), org.bukkit.Sound.BLOCK_WOODEN_TRAPDOOR_OPEN, 1f, 1f);
+        }
+    }
+
+    @Override
     public void discard(int targetId) {
         Target target = targets.remove(targetId);
         if (target == null) {
             return;
         }
         targetByEntity.remove(target.entity.getUniqueId());
-        target.entity.getWorld().spawnParticle(Particle.POOF, target.entity.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.05);
+        Block block = trapBlock(target.entity.getWorld());
         target.entity.remove();
+        closeTrap(block);
+    }
+
+    private void closeTrap(Block block) {
+        Boolean original = trapOriginal.remove(block);
+        if (original != null && block.getBlockData() instanceof TrapDoor door) {
+            door.setOpen(original);
+            block.setBlockData(door, false);
+        }
     }
 
     // ------------------------------------------------------------------- tirs
@@ -354,6 +390,9 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
         }
         targets.clear();
         targetByEntity.clear();
+        for (Block block : new ArrayList<>(trapOriginal.keySet())) {
+            closeTrap(block);
+        }
         for (UUID arrowId : arrows.keySet()) {
             Entity arrow = Bukkit.getEntity(arrowId);
             if (arrow != null) {

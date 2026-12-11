@@ -23,6 +23,7 @@ class TirReflexeGameTest {
     private static final class FakeField implements TirReflexeField {
         boolean hasTarget = true;
         final List<Boolean> spawned = new ArrayList<>();
+        final List<Integer> traps = new ArrayList<>();
         final List<Integer> discarded = new ArrayList<>();
         final List<List<UUID>> equipped = new ArrayList<>();
         boolean shooting;
@@ -59,6 +60,11 @@ class TirReflexeGameTest {
         @Override
         public void sparkle(int targetId) {
             sparkles++;
+        }
+
+        @Override
+        public void openTrap(int targetId) {
+            traps.add(targetId);
         }
 
         @Override
@@ -167,6 +173,7 @@ class TirReflexeGameTest {
         assertTrue(total >= TirReflexeRules.MIN_TARGETS && total <= TirReflexeRules.MAX_TARGETS, "cibles : " + total);
         long bad = field.spawned.stream().filter(good -> !good).count();
         assertEquals(TirReflexeRules.badCount(total), bad);
+        assertEquals(total, field.traps.size());
         assertEquals(total, field.discarded.size());
         assertFalse(field.shooting, "plus de tir à la fin");
         assertEquals(1, finishes);
@@ -190,7 +197,7 @@ class TirReflexeGameTest {
     private boolean targetInPlay() {
         return !field.spawned.isEmpty()
                 && display.soundCount(Sounds.TIR_POP) == field.spawned.size()
-                && field.discarded.size() < field.spawned.size();
+                && field.traps.size() < field.spawned.size();
     }
 
     private void advanceToFirstGood() {
@@ -254,18 +261,21 @@ class TirReflexeGameTest {
     }
 
     @Test
-    void theTargetStaysThreeSecondsThenVanishesAtOnce() {
+    void theTargetStaysThreeSecondsThenTheTrapOpensAndItIsRemovedOneSecondLater() {
         startAll(Set.of());
         int guard = 0;
         while (guard++ < 5000 && display.soundCount(Sounds.TIR_POP) == 0) {
             ticker.advance(1);
         }
-        assertTrue(field.discarded.isEmpty());
+        assertTrue(field.traps.isEmpty());
         ticker.advance(TirReflexeRules.LIFETIME_TICKS - 1);
-        assertTrue(field.discarded.isEmpty());
+        assertTrue(field.traps.isEmpty());
         ticker.advance(1);
+        assertEquals(List.of(1), field.traps);
+        assertEquals(1, display.soundCount(Sounds.TIR_TRAP));
+        assertTrue(field.discarded.isEmpty());
+        ticker.advance(TirReflexeRules.DISCARD_AFTER_TRAP_TICKS);
         assertEquals(List.of(1), field.discarded);
-        assertEquals(1, display.soundCount(Sounds.TIR_VANISH));
     }
 
     @Test

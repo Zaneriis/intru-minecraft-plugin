@@ -1,16 +1,17 @@
 'use strict';
-// Tir réflexe : on pose l'arène (15 places du pas de tir, la position de la cible, un spectateur), puis on lance l'épreuve avec Bob intrus. Vérifie : arène complète,
+// Tir réflexe : on pose l'arène (15 places du pas de tir, l'apparition de la cible en hauteur, sa trappe au sol, un spectateur), puis on lance l'épreuve avec Bob intrus. Vérifie : arène complète,
 // arbalète en case 1 pour tous, barre d'action du rang, avertissement de l'intrus, cibles qui apparaissent (zombie villageois
-// ou villageois) qui apparaît puis disparaît, un tir d'Alice qui rapporte ou coûte des points, puis tout remis à neuf.
+// ou villageois) qui tombe puis disparaît par la trappe, un tir d'Alice qui rapporte ou coûte des points, puis tout remis à neuf.
 // Les bots n'envoient aucun mouvement : Alice est placée et orientée par /tp ... facing.
 const assert = require('node:assert/strict');
 const { sleep } = require('../lib/client');
 
 const Y = -60;
-const SPAWN = [210.5, Y, 210.5]; // la position de la cible
+const SPAWN = [210.5, Y + 4, 210.5]; // l'apparition, en hauteur
+const TRAP = [210.5, Y, 210.5]; // la trappe, au sol : la cible atterrit dessus
 
 module.exports = {
-  name: 'Tir réflexe : arbalète, cibles, tir d\'Alice, tout remis à neuf',
+  name: 'Tir réflexe : arbalète, cibles, trappe, tir d\'Alice, tout remis à neuf',
   timeout: 240000,
   async run(ctx) {
     const game = 'tir_reflexe';
@@ -20,7 +21,9 @@ module.exports = {
     for (let i = 0; i < 15; i++) await ctx.placeAt(200.5 + i, Y, 200.5, `point poser ${game} spawn`);
     let lines = (await ctx.cmd('verifier')).join(' | ');
     assert.match(lines, /✘ Tir réflexe/, lines);
-    await ctx.placeAt(...SPAWN, `point poser ${game} cible`);
+    await ctx.raw('/setblock 210 -61 210 minecraft:oak_trapdoor[half=bottom,open=false]', 500);
+    await ctx.placeAt(...SPAWN, `point poser ${game} cible_apparition`);
+    await ctx.placeAt(...TRAP, `point poser ${game} cible_trappe`);
     await ctx.placeAt(230.5, Y, 200.5, `point poser ${game} spectateur`);
     lines = (await ctx.cmd('verifier')).join(' | ');
     assert.match(lines, /✔ Tir réflexe/, lines);
@@ -40,15 +43,16 @@ module.exports = {
     await ctx.waitPhase('RUNNING', 10000);
     await alice.waitFor('actionbar', (e) => /1er \/ 4 · 0 points/.test(e.text), { label: 'rang et points d\'Alice', timeout: 15000 });
 
-    // 4. Une cible apparaît (zombie villageois ou villageois), puis elle disparaît.
+    // 4. Une cible apparaît (zombie villageois ou villageois), puis la trappe s'ouvre.
     const exists = async (selector, word) => (await ctx.raw(`/execute if entity @e[type=${selector}] run tellraw Admin {\"text\":\"${word}\"}`, 450)).some((t) => t.includes(word));
     let seen = false;
     for (let i = 0; i < 40 && !seen; i++) seen = (await exists('minecraft:zombie_villager', 'ZV_HERE')) || (await exists('minecraft:villager', 'V_HERE'));
     assert.ok(seen, 'une cible est apparue');
-    // La cible disparaît après 3 s : plus aucune cible un instant plus tard (la suivante arrive 1 à 3 s après).
-    let gone = false;
-    for (let i = 0; i < 30 && !gone; i++) gone = !(await exists('minecraft:zombie_villager', 'ZV_GONE')) && !(await exists('minecraft:villager', 'V_GONE'));
-    assert.ok(gone, 'la cible disparaît au bout de 3 s');
+    // Au bout de 3 s la trappe s'ouvre, la cible disparaît une seconde plus tard.
+    const trapOpen = async () => (await ctx.raw('/execute if block 210 -61 210 minecraft:oak_trapdoor[open=true] run tellraw Admin {\"text\":\"TRAP_OPEN\"}', 450)).some((t) => t.includes('TRAP_OPEN'));
+    let opened = false;
+    for (let i = 0; i < 20 && !opened; i++) opened = await trapOpen();
+    assert.ok(opened, "la trappe s'ouvre à la fin de la présence de la cible");
 
     // 5. Alice tire : placée à 10 blocs de la cible, orientée vers elle. Que la flèche touche ou rate, ses points changent.
     await ctx.raw(`/tp Alice 210.5 -60 200.5 facing 210.5 -59.2 210.5`, 400);
@@ -64,12 +68,16 @@ module.exports = {
     await ctx.waitPhase('VOTE', 15000);
     for (const c of ctx.everyone) await c.waitUntil(() => c.hotbar(0) === before.get(c), { label: `barre de ${c.name} rendue`, timeout: 15000 });
     await sleep(500);
+    assert.ok(!(await trapOpen()), 'trappe refermée');
+    await sleep(500);
     assert.ok(!(await exists('minecraft:zombie_villager', 'ZV_LEFT')) && !(await exists('minecraft:villager', 'V_LEFT')), 'plus aucune cible');
     await ctx.cmd('stop', 500);
 
     // 7. Pas de trace.
     for (let i = 0; i < 15; i++) await ctx.placeAt(200.5 + i, Y, 200.5, `point retirer ${game} spawn`);
-    await ctx.placeAt(...SPAWN, `point retirer ${game} cible`);
+    await ctx.placeAt(...SPAWN, `point retirer ${game} cible_apparition`);
+    await ctx.placeAt(...TRAP, `point retirer ${game} cible_trappe`);
+    await ctx.raw('/setblock 210 -61 210 minecraft:grass_block', 500);
     await ctx.placeAt(230.5, Y, 200.5, `point retirer ${game} spectateur`);
     lines = (await ctx.cmd(`point liste ${game}`)).join(' | ');
     assert.match(lines, /Place du pas de tir 0\/15/, lines);

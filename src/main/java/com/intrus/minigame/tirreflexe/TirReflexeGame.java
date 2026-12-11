@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Tir réflexe (document : « Épreuve 7 »). Des cibles apparaissent une à une à la même position : zombies villageois (à
+ * Tir réflexe (document : « Épreuve 7 »). Des cibles tombent une à une du même point d'apparition : zombies villageois (à
  * toucher, plus tôt = plus de points) et villageois (à éviter). Un tir perdu coûte 5 points. L'intrus entend un son
  * 0,2 s avant chaque villageois. Le classement suit le total de points internes.
  *
@@ -150,8 +150,10 @@ public final class TirReflexeGame implements MiniGame, TirReflexeField.Events {
         }
         int id = active.id;
         active = null;
-        field.discard(id);
-        display.sound(audience(), Sounds.TIR_VANISH);
+        field.openTrap(id);
+        display.sound(audience(), Sounds.TIR_TRAP);
+        // Pas dans `handles` : la cible tombée est supprimée même si l'épreuve se termine entre-temps (stop nettoie le reste).
+        ctx.ticker().schedule(TirReflexeRules.DISCARD_AFTER_TRAP_TICKS, () -> field.discard(id));
         scheduleNext();
     }
 

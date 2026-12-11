@@ -49,8 +49,7 @@ public final class Sounds {
     public static final String TIR_WARNING = "dulia:tir.warning";
     /** Une cible apparaît : le même pop que Le bon bloc. */
     public static final String TIR_POP = BONBLOC_POP;
-    /** La cible disparaît. */
-    public static final String TIR_VANISH = "minecraft:entity.enderman.teleport";
+    public static final String TIR_TRAP = "minecraft:block.wooden_trapdoor.open";
     public static final String TIR_HIT = "minecraft:entity.arrow.hit_player";
     public static final String TIR_VILLAGER_HURT = "minecraft:entity.villager.hurt";
     public static final String TIR_MISS = "minecraft:block.note_block.basedrum";
