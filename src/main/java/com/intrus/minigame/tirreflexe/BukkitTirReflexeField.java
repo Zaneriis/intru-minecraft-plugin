@@ -171,6 +171,15 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     @Override
     public void setShooting(boolean on) {
         shooting = on;
+        if (on) {
+            // Le système « prêt » a pu changer la case tenue : chacun reprend l'arbalète en main.
+            for (UUID id : protectedPlayers) {
+                Player player = Bukkit.getPlayer(id);
+                if (player != null) {
+                    player.getInventory().setHeldItemSlot(0);
+                }
+            }
+        }
     }
 
     @Override

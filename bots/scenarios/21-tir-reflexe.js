@@ -56,6 +56,8 @@ module.exports = {
 
     // 5. Alice tire : placée à 10 blocs de la cible, orientée vers elle. Que la flèche touche ou rate, ses points changent.
     await ctx.raw(`/tp Alice 210.5 -60 200.5 facing 210.5 -59.2 210.5`, 400);
+    alice.bot.setQuickBarSlot(0);
+    await sleep(300);
     const mark = alice.mark();
     alice.bot.activateItem();
     const shot = await alice.waitFor('title', (e) => /^[+−]\d+$/.test(e.text), { since: mark, timeout: 15000, label: 'titre de points après le tir d\'Alice' });
