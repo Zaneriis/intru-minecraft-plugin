@@ -48,7 +48,7 @@ class GameSessionStyleTest {
     void onlyTheFirstPresenterLineCarriesTheNameThenTheRestIsWhiteItalic() {
         session.start();
         ticker.advance(100_000);
-        assertEquals(MessageKind.PRESENTER_FIRST, env.kindOf("Présentateur : " + Presenter.LINES.get(0)));
+        assertEquals(MessageKind.PRESENTER_FIRST, env.kindOf(Presenter.LINES.get(0)));
         for (String line : Presenter.LINES.subList(1, Presenter.LINES.size())) {
             assertEquals(MessageKind.PRESENTER_NEXT, env.kindOf(line));
         }

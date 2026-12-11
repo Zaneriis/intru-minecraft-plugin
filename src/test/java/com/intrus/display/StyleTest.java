@@ -61,12 +61,12 @@ class StyleTest {
 
     @Test
     void firstPresenterLineHasCyanLabelThenWhiteItalicText() {
-        Component c = Style.chat(MessageKind.PRESENTER_FIRST, "Présentateur : Bienvenue");
+        Component c = Style.chat(MessageKind.PRESENTER_FIRST, "Bienvenue");
         assertEquals("[Intrus] Présentateur : Bienvenue", plain(c));
         Component label = c.children().get(1);
         Component spoken = c.children().get(2);
         assertEquals(NamedTextColor.DARK_AQUA, label.color());
-        assertEquals(NamedTextColor.WHITE, spoken.color());
+        assertEquals(NamedTextColor.WHITE, spoken.children().get(0).color());
         assertEquals(TextDecoration.State.TRUE, spoken.decoration(TextDecoration.ITALIC));
     }
 

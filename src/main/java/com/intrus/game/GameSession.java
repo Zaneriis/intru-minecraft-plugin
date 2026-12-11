@@ -437,7 +437,7 @@ public final class GameSession {
         }
         // « Présentateur : » seulement sur la première phrase ; ensuite blanc et italique, sans rappel du nom.
         if (index == 0) {
-            env.broadcast(MessageKind.PRESENTER_FIRST, "Présentateur : " + Presenter.LINES.get(index));
+            env.broadcast(MessageKind.PRESENTER_FIRST, Presenter.LINES.get(index));
         } else {
             env.broadcast(MessageKind.PRESENTER_NEXT, Presenter.LINES.get(index));
         }
