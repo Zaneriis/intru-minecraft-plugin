@@ -51,10 +51,10 @@ public final class Sounds {
     /** Un joueur vient d'être infecté : conversion d'un villageois zombie. */
     public static final String INFECTION_CONVERT = "minecraft:entity.zombie_villager.converted";
 
-    // Sons de Tir réflexe : l'alerte de l'intrus est dans le pack, le pop réutilise celui du bon bloc, le reste est vanilla.
-    public static final String TIR_WARNING = "dulia:tir.warning";
-    /** Une cible sort de sa capsule : le même pop que Le bon bloc. */
-    public static final String TIR_POP = BONBLOC_POP;
+
+    // Son de Tir réflexe : l'alerte de l'intrus est un son vanilla joué directement (pas de clé du pack).
+    /** Le « non » d'un villageois : l'intrus l'entend 0,2 s avant chaque villageois. */
+    public static final String TIR_WARNING = "minecraft:entity.villager.no";
     public static final String TIR_TRAP = "minecraft:block.wooden_trapdoor.open";
     public static final String TIR_HIT = "minecraft:entity.arrow.hit_player";
     public static final String TIR_VILLAGER_HURT = "minecraft:entity.villager.hurt";

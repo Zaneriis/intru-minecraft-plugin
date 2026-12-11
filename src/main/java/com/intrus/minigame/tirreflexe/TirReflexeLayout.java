@@ -3,46 +3,31 @@ package com.intrus.minigame.tirreflexe;
 import com.intrus.arena.ArenaDefinitions;
 import com.intrus.arena.Arenas;
 import com.intrus.arena.Spot;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/**
- * Cohérence des emplacements de cibles de Tir réflexe : apparition, sortie et trappe se correspondent par leur rang de
- * pose ; retirer puis reposer un seul des trois décalerait l'ordre. On vérifie donc que les trois points du même rang
- * sont proches et que la sortie est sous l'apparition.
- */
+/** Cohérence de la position de la cible de Tir réflexe : l'apparition est au-dessus de la trappe, pas loin d'elle. */
 public final class TirReflexeLayout {
 
     private TirReflexeLayout() {}
 
-    /** Distance horizontale maximale entre l'apparition et la sortie ou la trappe du même emplacement. */
+    /** Distance horizontale maximale entre l'apparition et la trappe. */
     public static final double MAX_DISTANCE = 4.0;
 
     public static List<String> issues(Arenas arenas) {
-        List<Spot> spawns = arenas.spots(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE_SPAWN);
-        List<Spot> exits = arenas.spots(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE_SORTIE);
-        List<Spot> traps = arenas.spots(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE_TRAPPE);
-        List<String> issues = new ArrayList<>();
-        int n = Math.min(spawns.size(), Math.min(exits.size(), traps.size()));
-        for (int i = 0; i < n; i++) {
-            Spot spawn = spawns.get(i);
-            Spot exit = exits.get(i);
-            Spot trap = traps.get(i);
-            String label = "Emplacement de cible " + (i + 1);
-            if (horizontal(spawn, exit) > MAX_DISTANCE || horizontal(spawn, trap) > MAX_DISTANCE) {
-                issues.add(label + " : apparition, sortie et trappe ne sont pas au même endroit. Les trois se correspondent par leur ordre de pose :"
-                        + " si tu en as retiré un, retire et repose les trois de cet emplacement.");
-            } else if (exit.y() > spawn.y() + 0.01 || trap.y() > exit.y() + 0.01) {
-                issues.add(label + " : la sortie doit être sous l'apparition, et la trappe sous la sortie.");
-            }
+        Optional<Spot> spawn = arenas.first(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE_SPAWN);
+        Optional<Spot> trap = arenas.first(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE_TRAPPE);
+        if (spawn.isEmpty() || trap.isEmpty()) {
+            return List.of();
         }
-        return issues;
-    }
-
-    private static double horizontal(Spot a, Spot b) {
-        if (!a.world().equals(b.world())) {
-            return Double.MAX_VALUE;
+        Spot a = spawn.get();
+        Spot t = trap.get();
+        if (!a.world().equals(t.world()) || Math.hypot(a.x() - t.x(), a.z() - t.z()) > MAX_DISTANCE) {
+            return List.of("Cible : l'apparition doit être au-dessus de la trappe (à moins de " + (int) MAX_DISTANCE + " blocs à l'horizontale).");
         }
-        return Math.hypot(a.x() - b.x(), a.z() - b.z());
+        if (a.y() <= t.y()) {
+            return List.of("Cible : l'apparition doit être plus haute que la trappe, la cible tombe de l'une vers l'autre.");
+        }
+        return List.of();
     }
 }

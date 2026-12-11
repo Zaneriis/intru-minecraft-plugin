@@ -18,7 +18,7 @@ module.exports = {
     // L'arrivée = la téléportation sur les spawns de test-a (x ≈ 200), reçue après la roue.
     const arrival = await alice.waitFor('teleport', (e) => e.t >= stop.t && e.x >= 199 && e.x <= 205, { since: from, label: 'téléportation sur l\'épreuve', timeout: 10000 });
     const gap = arrival.t - stop.t;
-    assert.ok(gap >= 2800 && gap <= 6000, `3 s d'attente entre l'arrêt de la roue et la téléportation (mesuré ${gap} ms)`);
+    assert.ok(gap >= 5800 && gap <= 9000, `6 s d'attente entre l'arrêt de la roue et la téléportation (mesuré ${gap} ms)`);
     // Pas de compte à rebours de départ avant d'être arrivé.
     const early = alice.all('bossbar_add', from).filter((e) => e.text.includes("L'épreuve démarre") && e.t < arrival.t);
     assert.equal(early.length, 0, 'aucun compte à rebours avant la téléportation');

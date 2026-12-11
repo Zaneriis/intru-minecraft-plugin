@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Tout ce que Tir réflexe demande au monde : arbalètes, cibles qui tombent des capsules, trappes. {@link
+ * Tout ce que Tir réflexe demande au monde : arbalètes, cible qui tombe et trappe. {@link
  * BukkitTirReflexeField} l'adapte à Paper ; les tests utilisent une version simulée.
  */
 public interface TirReflexeField {
@@ -18,10 +18,10 @@ public interface TirReflexeField {
         void miss(UUID shooter);
     }
 
-    /** Nombre d'emplacements de cibles utilisables (0 si l'arène est vide). */
-    int slots();
+    /** La position de la cible est-elle posée et utilisable ? */
+    boolean hasTarget();
 
-    /** Arrivée : arbalètes chargées en main, protections, tirs interdits tant que {@link #setShooting} n'est pas vrai. */
+    /** Arrivée : protections et inventaire gardé, tirs interdits. L'arbalète n'est donnée qu'au départ ({@link #setShooting} vrai), après le « prêt ». */
     void equip(List<UUID> players);
 
     /** Autorise ou interdit les tirs. */
@@ -30,11 +30,8 @@ public interface TirReflexeField {
     /** Où l'épreuve est avertie des tirs. */
     void listen(Events events);
 
-    /** Fait apparaître une cible dans la capsule de {@code slot} ; rend son identifiant. */
-    int spawn(int slot, boolean good);
-
-    /** La cible est-elle sortie de sa capsule (visible des joueurs) ? */
-    boolean emerged(int targetId);
+    /** Fait apparaître une cible au point d'apparition (en hauteur : elle tombe sur la trappe) ; rend son identifiant. */
+    int spawn(boolean good);
 
     /** Étincelles de coup critique sur la cible touchée. */
     void sparkle(int targetId);
@@ -45,7 +42,7 @@ public interface TirReflexeField {
     /** Supprime la cible tombée et referme la trappe. */
     void discard(int targetId);
 
-    /** Fin : cibles supprimées, trappes refermées, flèches retirées, inventaires et protections rendus. */
+    /** Fin : cibles supprimées, flèches retirées, inventaires et protections rendus. */
     void cleanup();
 
     /** Rend à ces joueurs leur inventaire (ils partent ou l'épreuve est finie). */

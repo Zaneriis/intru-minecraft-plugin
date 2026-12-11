@@ -11,8 +11,8 @@ public final class TirReflexeRules {
     /** Part approximative de mauvaises cibles (villageois). */
     public static final double BAD_RATIO = 0.3;
 
-    /** Durée de présence d'une cible, à partir de sa sortie de la capsule : 3 s. */
-    public static final long LIFETIME_TICKS = 60;
+    /** Durée de présence d'une cible, à partir de son apparition en hauteur : 4 s (3 s du document + 1 s demandée par Léo). */
+    public static final long LIFETIME_TICKS = 80;
 
     /** Délai aléatoire entre deux cibles : de 1 à 3 s. */
     public static final long MIN_GAP_TICKS = 20;
@@ -21,14 +21,8 @@ public final class TirReflexeRules {
     /** Le son d'alerte de l'intrus précède l'apparition d'une mauvaise cible de 0,2 s. */
     public static final long WARNING_LEAD_TICKS = 4;
 
-    /** On regarde toutes les 2 ticks si la cible est sortie de sa capsule. */
-    public static final long EMERGE_POLL_TICKS = 2;
-
-    /** Une cible qui n'est pas sortie au bout de ce délai est comptée sortie (cible coincée). */
-    public static final long EMERGE_TIMEOUT_TICKS = 100;
-
-    /** Entre l'ouverture de la trappe et la suppression de la cible tombée. */
-    public static final long DISCARD_AFTER_TRAP_TICKS = 40;
+    /** La cible disparaît 0,75 s après l'ouverture de la trappe (le temps de tomber ; toujours inférieur à MIN_GAP_TICKS : la cible précédente a disparu avant la suivante). */
+    public static final long DISCARD_AFTER_TRAP_TICKS = 15;
 
     /** Pause après la disparition de la dernière cible avant « Fin ! » : 1,5 s. */
     public static final long END_DELAY_TICKS = 30;

@@ -117,12 +117,12 @@ class GameSessionTest {
         GameSession s = session(2);
         s.start();
         // Fondu au noir (2 × 10 ticks) puis le discours du présentateur.
-        ticker.advance(2 * GameSession.FADE_TICKS + Presenter.totalTicks() - 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks() - 1);
         assertEquals(Phase.COUNCIL, s.phase());
         ticker.advance(1);
         // Le rôle de l'intrus reste seul à l'écran un moment avant la roue.
         assertEquals(Phase.COUNCIL, s.phase());
-        ticker.advance(GameSession.ROLE_TICKS - 1);
+        ticker.advance(GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS - 1);
         assertEquals(Phase.COUNCIL, s.phase());
         ticker.advance(1);
         assertEquals(Phase.WHEEL, s.phase());

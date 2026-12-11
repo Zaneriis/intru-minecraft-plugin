@@ -118,14 +118,6 @@
       }
     ]
   },
-  "tir.warning": {
-    "sounds": [
-      {
-        "name": "minecraft:block.note_block.bass",
-        "type": "event"
-      }
-    ]
-  },
   "bonbloc.announce": {
     "sounds": [
       "dulia:epreuve/ping_montant"
@@ -255,6 +247,14 @@
     "sounds": [
       {
         "name": "dulia:music/spot_the_sneak",
+        "stream": true
+      }
+    ]
+  },
+  "music.time_bomb": {
+    "sounds": [
+      {
+        "name": "dulia:music/time_bomb",
         "stream": true
       }
     ]

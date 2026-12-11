@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Tir réflexe (document : « Épreuve 7 »). Des cibles tombent une à une de leur capsule : zombies villageois (à
+ * Tir réflexe (document : « Épreuve 7 »). Des cibles tombent une à une du même point d'apparition : zombies villageois (à
  * toucher, plus tôt = plus de points) et villageois (à éviter). Un tir perdu coûte 5 points. L'intrus entend un son
  * 0,2 s avant chaque villageois. Le classement suit le total de points internes.
  *
@@ -46,7 +46,6 @@ public final class TirReflexeGame implements MiniGame, TirReflexeField.Events {
     private final List<Ticker.Handle> handles = new ArrayList<>();
     private List<Boolean> plan = new ArrayList<>();
     private int next;
-    private int lastSlot = -1;
     private Active active;
     private boolean over;
     private boolean finished;
@@ -73,8 +72,8 @@ public final class TirReflexeGame implements MiniGame, TirReflexeField.Events {
         field.listen(this);
         players = new ArrayList<>(context.participants());
         players.forEach(id -> totals.put(id, 0));
-        if (field.slots() <= 0) {
-            env().broadcast(MessageKind.ERROR, "Tir réflexe : aucun emplacement de cible posé (/intrus verifier), l'épreuve est annulée.");
+        if (!field.hasTarget()) {
+            env().broadcast(MessageKind.ERROR, "Tir réflexe : la position de la cible n'est pas posée (/intrus verifier), l'épreuve est annulée.");
             finish(ranking());
             return;
         }
@@ -139,27 +138,9 @@ public final class TirReflexeGame implements MiniGame, TirReflexeField.Events {
     }
 
     private void spawn(boolean good) {
-        int slots = field.slots();
-        int slot = random.nextInt(slots);
-        if (slots > 1 && slot == lastSlot) {
-            slot = (slot + 1 + random.nextInt(slots - 1)) % slots;
-        }
-        lastSlot = slot;
-        int id = field.spawn(slot, good);
-        waitForExit(id, good, 0);
-    }
-
-    private void waitForExit(int id, boolean good, long waited) {
-        if (over) {
-            return;
-        }
-        if (field.emerged(id) || waited >= TirReflexeRules.EMERGE_TIMEOUT_TICKS) {
-            display.sound(audience(), Sounds.TIR_POP);
-            active = new Active(id, good);
-            later(TirReflexeRules.LIFETIME_TICKS, this::vanish);
-            return;
-        }
-        later(TirReflexeRules.EMERGE_POLL_TICKS, () -> waitForExit(id, good, waited + TirReflexeRules.EMERGE_POLL_TICKS));
+        int id = field.spawn(good);
+        active = new Active(id, good);
+        later(TirReflexeRules.LIFETIME_TICKS, this::vanish);
     }
 
     private void vanish() {
