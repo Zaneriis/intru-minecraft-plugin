@@ -142,7 +142,7 @@ Rien : les animations (golem, enclume, piston, explosion) utilisent des entités
 
 | Statut | Clé | Ce que je voudrais | Utilisé pour | Priorité | En attendant |
 |---|---|---|---|---|---|
-| ✅ | `tir.warning` (son) | « Non » d'un villageois | Pouvoir : 0,2 s avant un villageois, pour l'intrus seul | Livré | vanilla `entity.villager.no`, joué directement (clé du pack inutilisée) |
+| ✅ | `tir.warning` (son) | « Non » d'un villageois | Pouvoir : 0,2 s avant un villageois, pour l'intrus seul | Livré | vanilla `entity.villager.no`, joué directement (clé du pack retirée) |
 
 ### Les coffres de mémoire
 

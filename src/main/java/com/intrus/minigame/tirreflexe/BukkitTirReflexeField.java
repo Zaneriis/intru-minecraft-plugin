@@ -196,8 +196,10 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
                     calm(v);
                 });
         // randomizeData = false : pas de tirage du jeu (zombie sur poulet, bébé, équipement) ; au cas où, on descend de toute monture.
-        if (entity.getVehicle() != null) {
-            entity.getVehicle().remove();
+        Entity vehicle = entity.getVehicle();
+        if (vehicle != null) {
+            entity.leaveVehicle();
+            vehicle.remove();
         }
         int id = nextId++;
         targets.put(id, new Target(entity, trapBlock(world)));
