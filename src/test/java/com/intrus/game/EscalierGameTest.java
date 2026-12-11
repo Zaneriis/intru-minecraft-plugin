@@ -211,6 +211,7 @@ class EscalierGameTest {
     void aWallTooSmallCancelsTheGameWithEveryoneTied() {
         field.capacity = 2;
         start(Set.of());
+        ticker.advance(1);
         assertEquals(1, finishes);
         assertEquals(1, result.size());
         assertEquals(3, result.get(0).size());
@@ -222,6 +223,7 @@ class EscalierGameTest {
     void aMissingWallExplainsWhy() {
         field.capacity = 0;
         start(Set.of());
+        ticker.advance(1);
         assertEquals(1, finishes);
         assertTrue(env.kinded.stream().anyMatch(s -> s.contains("le panneau n'est pas posé")), env.kinded.toString());
     }

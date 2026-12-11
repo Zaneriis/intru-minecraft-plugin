@@ -68,6 +68,9 @@ public final class BukkitEscalierField implements EscalierField, Listener {
     private record Column(int index, int along, EscalierRules.Hue hue) {}
 
     private static final int[] CHOICE_SLOTS = {3, 4, 5};
+    /** Modèles d'objet du pack pour 1, 3 et 5 (écrits en entier : le test du pack les cherche). */
+    private static final Map<Integer, String> CHOICE_MODELS =
+            Map.of(1, "dulia:escalier.choice_1", 3, "dulia:escalier.choice_3", 5, "dulia:escalier.choice_5");
     private static final float HEAD_SCALE = 1.5f;
     private static final float HEAD_BIG = 2.2f;
 
@@ -225,7 +228,7 @@ public final class BukkitEscalierField implements EscalierField, Listener {
         meta.displayName(Component.text(EscalierRules.stepsLabel(value), NamedTextColor.GOLD)
                 .decoration(TextDecoration.ITALIC, false));
         meta.lore(List.of(Component.text("Clic droit pour choisir", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
-        meta.setItemModel(NamespacedKey.fromString("dulia:escalier.choice_" + value));
+        meta.setItemModel(NamespacedKey.fromString(CHOICE_MODELS.get(value)));
         meta.getPersistentDataContainer().set(choiceKey, PersistentDataType.INTEGER, value);
         item.setItemMeta(meta);
         return item;
