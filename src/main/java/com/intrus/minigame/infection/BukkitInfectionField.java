@@ -33,6 +33,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -361,6 +362,19 @@ public final class BukkitInfectionField implements InfectionField, Listener {
     public void onInventoryDrag(InventoryDragEvent event) {
         if (event.getWhoClicked() instanceof Player player && playing(player)) {
             event.setCancelled(true);
+        }
+    }
+
+    /** Filet de sécurité (crash en pleine épreuve) : à la connexion, un bonus de vitesse oublié est retiré. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (protectedPlayers.contains(player.getUniqueId())) {
+            return;
+        }
+        AttributeInstance attribute = player.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (attribute != null) {
+            removeSpeedModifier(attribute);
         }
     }
 

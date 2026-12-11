@@ -264,7 +264,8 @@ public final class InfectionGame implements MiniGame, InfectionField.Events {
         if (!names.isEmpty()) {
             display.title(audience(), survivors.size() > 1 ? "Survivants :" : "Survivant :", names);
         }
-        UUID averaged = patientZero;
+        // Un patient zéro parti n'est pas dans le classement : pas de joueur « moyenné » dans ce cas.
+        UUID averaged = patientZero != null && alive.contains(patientZero) ? patientZero : null;
         // La partie nous arrêtera (stop) en recevant le classement : on le rend après la pause du titre.
         ctx.ticker().schedule(names.isEmpty() ? 0 : InfectionRules.END_TITLE_TICKS, () -> {
             if (averaged == null) {
@@ -286,11 +287,15 @@ public final class InfectionGame implements MiniGame, InfectionField.Events {
     }
 
     private void later(long ticks, Runnable task) {
-        handles.add(ctx.ticker().schedule(ticks, () -> {
+        // Les tâches déjà exécutées sont retirées : les boucles (infos, battements) n'empilent pas de poignées.
+        Ticker.Handle[] self = new Ticker.Handle[1];
+        self[0] = ctx.ticker().schedule(ticks, () -> {
+            handles.remove(self[0]);
             if (!over) {
                 task.run();
             }
-        }));
+        });
+        handles.add(self[0]);
     }
 
     private void cancelAll() {
