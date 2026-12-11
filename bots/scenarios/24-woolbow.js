@@ -56,11 +56,22 @@ module.exports = {
     await ctx.raw(`/tp Alice 311 ${Y} 303 facing ${CENTER[0]} ${CENTER[1] + 0.3} ${CENTER[2]}`, 400);
     alice.bot.setQuickBarSlot(0);
     await sleep(300);
-    const mark = alice.mark();
-    alice.bot.activateItem();
-    await sleep(1300); // tension complète de l'arc
-    alice.bot.deactivateItem();
-    const shot = await alice.waitFor('title', (e) => /^(\+\d+|Malus)$/.test(e.text), { since: mark, timeout: 15000, label: 'titre de points après le tir d\'Alice' });
+    // Trois essais : tension complète de l'arc (1,3 s), relâchement, puis on attend le titre de points.
+    const arrowsInFlight = async () => (await ctx.raw('/execute if entity @e[type=minecraft:arrow] run tellraw Admin {\"text\":\"ARROW_HERE\"}', 300)).some((t) => t.includes('ARROW_HERE'));
+    let shot = null;
+    for (let attempt = 1; attempt <= 3 && !shot; attempt++) {
+      const mark = alice.mark();
+      alice.bot.activateItem();
+      await sleep(1300);
+      alice.bot.deactivateItem();
+      const flying = await arrowsInFlight();
+      console.log(`    essai ${attempt} : flèche en l'air juste après le relâchement : ${flying}`);
+      try {
+        shot = await alice.waitFor('title', (e) => /^(\+\d+|Malus)$/.test(e.text), { since: mark, timeout: 5000, label: 'titre de points après le tir d\'Alice' });
+      } catch (e) {
+        if (attempt === 3) throw e;
+      }
+    }
     assert.match(shot.text, /^(\+(1|2|3|4|5)|Malus)$/, `le tir d'Alice : ${shot.text}`);
 
     // 6. On arrête : arc rendu, ballons retirés.
