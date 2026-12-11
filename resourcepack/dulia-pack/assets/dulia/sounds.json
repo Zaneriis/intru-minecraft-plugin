@@ -303,5 +303,13 @@
     "sounds": [
       "dulia:epreuve/presenter_talk"
     ]
+  },
+  "music.time_bomb": {
+    "sounds": [
+      {
+        "name": "dulia:music/time_bomb",
+        "stream": true
+      }
+    ]
   }
 }
