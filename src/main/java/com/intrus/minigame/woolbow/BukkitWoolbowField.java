@@ -65,7 +65,6 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
     /** Distance minimale entre deux ballons, pour qu'ils ne se superposent pas. */
     private static final double MIN_SPACING = 1.3;
     private static final int PLACE_ATTEMPTS = 12;
-    private static final String MODEL_PREFIX = "dulia:woolbow.balloon_";
 
     /** Un ballon (ou sa silhouette tant qu'il n'est pas apparu). */
     private static final class Balloon {
@@ -237,7 +236,7 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
     private ItemDisplay display(Balloon balloon, boolean visibleByDefault) {
         ItemStack stack = new ItemStack(wool(balloon.color));
         ItemMeta meta = stack.getItemMeta();
-        meta.setItemModel(NamespacedKey.fromString(MODEL_PREFIX + balloon.color.key()));
+        meta.setItemModel(NamespacedKey.fromString(model(balloon.color)));
         stack.setItemMeta(meta);
         return balloon.center.getWorld().spawn(balloon.center, ItemDisplay.class, d -> {
             d.setVisibleByDefault(visibleByDefault);
@@ -247,6 +246,20 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
             d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(BALLOON_SCALE), new Quaternionf()));
             d.addScoreboardTag("intrus_ballon");
         });
+    }
+
+    /** Le modèle 3D du ballon dans le pack (un littéral par couleur : le test du pack vérifie chacun). */
+    private static String model(WoolbowColor color) {
+        return switch (color) {
+            case LIME -> "dulia:woolbow.balloon_lime";
+            case YELLOW -> "dulia:woolbow.balloon_yellow";
+            case ORANGE -> "dulia:woolbow.balloon_orange";
+            case RED -> "dulia:woolbow.balloon_red";
+            case PURPLE -> "dulia:woolbow.balloon_purple";
+            case LIGHT_GRAY -> "dulia:woolbow.balloon_light_gray";
+            case GRAY -> "dulia:woolbow.balloon_gray";
+            case BLACK -> "dulia:woolbow.balloon_black";
+        };
     }
 
     /** La laine de la couleur : ce qu'on voit sans le pack de ressources. */
