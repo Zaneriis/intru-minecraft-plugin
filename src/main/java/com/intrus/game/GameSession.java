@@ -4,6 +4,7 @@ import com.intrus.config.GameSettings;
 import com.intrus.display.GameDisplay;
 import com.intrus.display.MessageKind;
 import com.intrus.display.Musics;
+import com.intrus.display.PresenterPose;
 import com.intrus.display.Sounds;
 import com.intrus.display.WheelAnimation;
 import com.intrus.draw.IntrusDraw;
@@ -211,6 +212,7 @@ public final class GameSession {
         runToken++;
         voteToken++;
         display.clearCountdown();
+        stopPresenter();
         display.clearReady();
         display.clearMarks();
         clearHighlight();
@@ -235,6 +237,9 @@ public final class GameSession {
     private void skipStep() {
         clearHighlight();
         display.clearCountdown();
+        if (phase == Phase.COUNCIL) {
+            stopPresenter(); // le présentateur ne parle qu'en salle du conseil : ailleurs la barre d'action n'est pas à lui
+        }
         display.black(audience(), false);
         if (finishing) {
             end();
@@ -363,13 +368,7 @@ public final class GameSession {
         if (round == 1) {
             // Étape 2 : fondu au noir, salle du conseil, présentation, puis l'intrus apprend son rôle.
             transition(() -> teleporter.toCouncil(onlinePlayers(), spectatorsOnline()), () -> {
-                env.broadcast("Salle du conseil : présentation du mode (" + settings.councilSeconds() + " s).");
-                long ticks = settings.councilSeconds() * 20L;
-                display.countdown(audience(), "Présentation du mode", ticks);
-                later(ticks, () -> {
-                    display.clearCountdown();
-                    revealThenWheel();
-                });
+                presenterLine(0);
             });
         } else {
             // Étape 9 : retour dans la salle du conseil, nouvel intrus, nouvelle roue.
@@ -425,6 +424,46 @@ public final class GameSession {
         wheelAnnounced = false;
         List<WheelAnimation.Frame> frames = WheelAnimation.frames(registry.wheelIds(entry.id()), entry.id(), random);
         playWheel(frames, 0);
+    }
+
+    // ---------------------------------------------- le présentateur (salle du conseil, manche 1)
+
+    /** Le présentateur dit la phrase {@code index} : chat, son, puis ses poses « parle » ; après la dernière, la roue. */
+    private void presenterLine(int index) {
+        if (index >= Presenter.LINES.size()) {
+            display.clearPresenter(audience());
+            revealThenWheel();
+            return;
+        }
+        env.broadcast(MessageKind.INFO, "Présentateur : " + Presenter.LINES.get(index));
+        display.sound(audience(), Sounds.PRESENTER_TALK);
+        presenterTalk(index, 0);
+    }
+
+    /** Pose « parle » numéro {@code step} ; une fois le son fini, le présentateur se tait. */
+    private void presenterTalk(int index, long step) {
+        if (step * Presenter.POSE_TICKS >= Presenter.TALK_TICKS) {
+            presenterQuiet(index, Presenter.quietTicks(Presenter.LINES.get(index)));
+            return;
+        }
+        display.presenter(audience(), PresenterPose.talking((int) step));
+        later(Presenter.POSE_TICKS, () -> presenterTalk(index, step + 1));
+    }
+
+    /** Le présentateur se tait {@code remaining} ticks encore (lecture puis pause), puis la phrase suivante. */
+    private void presenterQuiet(int index, long remaining) {
+        if (remaining <= 0) {
+            presenterLine(index + 1);
+            return;
+        }
+        display.presenter(audience(), PresenterPose.QUIET);
+        long wait = Math.min(remaining, Presenter.REFRESH_TICKS);
+        later(wait, () -> presenterQuiet(index, remaining - wait));
+    }
+
+    private void stopPresenter() {
+        display.clearPresenter(audience());
+        display.stopSound(audience(), Sounds.PRESENTER_TALK);
     }
 
     /** Joue l'image {@code index} de la roue, puis programme la suivante ; après la dernière, passe aux règles. */

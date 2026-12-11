@@ -25,6 +25,8 @@ public final class Sounds {
     /** Fin de l'épreuve : l'effet et la voix se jouent ensemble. */
     public static final String END_SFX = "dulia:epreuve.end_sfx";
     public static final String END_VOICE = "dulia:epreuve.end_voice";
+    /** Le présentateur qui parle (une phrase, environ 1,85 s). */
+    public static final String PRESENTER_TALK = "dulia:presenter.talk";
 
     /** Voix qui dit le chiffre {@code n} (de 1 à 10), pour chaque seconde d'un chrono. */
     public static String voice(int n) {

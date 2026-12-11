@@ -52,7 +52,7 @@ class GameSessionDisconnectTest {
 
     private GameSession session(VotePhase vote) {
         GameSettings settings =
-                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, 30, false);
+                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, false);
         return new GameSession(settings, env, ticker, registry, vote, new Random(7), List.of(alice, bob, carol),
                 List.of("capture"), 2, new AtomicInteger()::incrementAndGet);
     }
@@ -151,7 +151,7 @@ class GameSessionDisconnectTest {
     void aPlayerWhoLeftBeforeTheDrawAndComesBackPlaysTheNextGameNormally() {
         // Départ pendant le vote de la manche 1 : la manche 2 est tirée sans lui, il revient pendant ses règles.
         GameSettings two =
-                new GameSettings(2, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, 30, false);
+                new GameSettings(2, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, false);
         VotePhase endless = (voters, intrus, environment, t, done) -> {};
         GameSession s = new GameSession(two, env, ticker, registry, endless, new Random(7),
                 List.of(alice, bob, carol), List.of("capture", "capture"), 2, new AtomicInteger()::incrementAndGet);

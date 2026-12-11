@@ -61,6 +61,14 @@ Pour livrer un vrai asset, il suffit de remplacer le fichier au même chemin.
 | `icon.unlock` | `\uE011` |
 | `icon.bar_empty` | `\uE012` |
 | `icon.bar_full` | `\uE013` |
+| `presenter.quiet` | `\uE014` |
+| `presenter.talk1` | `\uE015` |
+| `presenter.talk2` | `\uE016` |
+| `presenter.talk3` | `\uE017` |
+
+  Les images du présentateur (256×256) sont affichées dans la barre d'action : `height` 64, `ascent` 23, ce qui pose
+  leur bas juste au-dessus de la barre d'objets. Pour les monter ou les descendre, changer `ascent` dans `hud.json`
+  (plus grand = plus haut) ; pour les agrandir, changer `height` (et `ascent` du même écart).
 
   Le provider `space` (espaces négatifs) reste à ajouter dans `hud.json` par le plugin.
 - **Objets** : `dulia:ready_off` / `ready_on` → béton rouge/vert vanilla, `dulia:start_game` → étoile

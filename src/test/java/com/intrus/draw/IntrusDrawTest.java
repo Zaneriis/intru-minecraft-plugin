@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class IntrusDrawTest {
 
     private static GameSettings settings(IntrusMode mode, int count, double ratio) {
-        return new GameSettings(10, 100, 10, 20, 0, 20, 200, mode, count, ratio, true, 30, 30, false);
+        return new GameSettings(10, 100, 10, 20, 0, 20, 200, mode, count, ratio, true, 30, false);
     }
 
     @Test

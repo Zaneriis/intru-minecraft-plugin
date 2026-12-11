@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.intrus.config.GameSettings;
 import com.intrus.config.GameSettings.IntrusMode;
+import com.intrus.display.PresenterPose;
 import com.intrus.display.Sounds;
 import com.intrus.minigame.DummyMiniGame;
 import com.intrus.minigame.MiniGameRegistry;
@@ -47,7 +48,7 @@ class GameSessionDisplayTest {
 
     private GameSession session(int rounds) {
         GameSettings settings =
-                new GameSettings(rounds, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, 30, false);
+                new GameSettings(rounds, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, false);
         Teleporter teleporter = new Teleporter() {
             @Override
             public void toCouncil(Collection<UUID> everyone) {
@@ -125,20 +126,44 @@ class GameSessionDisplayTest {
     }
 
     @Test
-    void presentationShowsACountdownInTheBossBar() {
+    void presenterSpeaksEachLineWithTheTalkSoundThenHandsOverToTheWheel() {
         GameSession s = session(1);
         s.start();
         ticker.advance(2 * GameSession.FADE_TICKS + 1);
-        assertEquals(List.of("Présentation du mode:600"), display.countdowns);
-        ticker.advance(100_000);
-        assertTrue(display.cleared >= 1);
+        assertTrue(display.countdowns.isEmpty(), "plus de boss bar d'attente");
+        // Première phrase : son joué tout de suite, poses « parle » dans l'ordre, puis repos.
+        assertEquals(1, display.sounds.stream().filter(x -> x.key().equals(Sounds.PRESENTER_TALK)).count());
+        assertEquals(PresenterPose.TALK_1, display.presenterPoses.get(0));
+        ticker.advance(Presenter.POSE_TICKS);
+        assertEquals(PresenterPose.TALK_2, display.presenterPoses.get(1));
+        ticker.advance(Presenter.POSE_TICKS);
+        assertEquals(PresenterPose.TALK_3, display.presenterPoses.get(2));
+        ticker.advance(Presenter.POSE_TICKS * 4);
+        assertEquals(PresenterPose.QUIET, display.presenterPoses.get(display.presenterPoses.size() - 1));
+        // Toutes les phrases passent par le chat, et la roue prend la suite.
+        ticker.advance(Presenter.totalTicks() + GameSession.ROLE_TICKS);
+        assertEquals(Presenter.LINES.size(),
+                display.sounds.stream().filter(x -> x.key().equals(Sounds.PRESENTER_TALK)).count());
+        assertTrue(display.presenterCleared >= 1);
+        assertEquals(GameSession.Phase.WHEEL, s.phase());
+    }
+
+    @Test
+    void skippingThePresentationStopsThePresenter() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + 1);
+        int before = display.presenterCleared;
+        s.skip();
+        assertTrue(display.presenterCleared > before);
+        assertTrue(display.stoppedSounds.contains(Sounds.PRESENTER_TALK));
     }
 
     @Test
     void onlyTheIntrusGetsTheRoleTitleAndSound() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(2 * GameSession.FADE_TICKS + 30 * 20 + 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + Presenter.totalTicks() + 1);
         UUID intrus = s.intrus().iterator().next();
         RecordingDisplay.Title role = display.titles.stream()
                 .filter(t -> t.title().contains("l'intrus"))
@@ -156,7 +181,7 @@ class GameSessionDisplayTest {
     void theRoleTitleStaysAloneOnScreenBeforeTheWheelStarts() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(2 * GameSession.FADE_TICKS + 30 * 20 + 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + Presenter.totalTicks() + 1);
         assertTrue(display.titles.stream().anyMatch(t -> t.title().contains("l'intrus")));
         assertTrue(display.wheels.isEmpty());
         ticker.advance(GameSession.ROLE_TICKS - 2);

@@ -12,7 +12,7 @@ module.exports = {
   async run(ctx) {
     // Toutes les clés sont listées avec leur valeur.
     let lines = (await ctx.cmd('config', 900)).join(' | ');
-    for (const key of ['rounds', 'start-score', 'placement.step', 'vote.good', 'intrus.mode', 'timing.council-seconds', 'resource-pack.required']) {
+    for (const key of ['rounds', 'start-score', 'placement.step', 'vote.good', 'intrus.mode', 'resource-pack.required']) {
       assert.ok(lines.includes(`${key} = `), `clé ${key} absente de /intrus config : ${lines}`);
     }
     assert.match(lines, /rounds = 1/, lines); // valeur de la config de test

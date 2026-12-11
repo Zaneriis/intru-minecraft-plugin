@@ -224,7 +224,7 @@ class HitVoteTest {
         MiniGameRegistry registry = new MiniGameRegistry();
         DummyMiniGame.registerIn(registry);
         GameSettings settings =
-                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 3, 30, false);
+                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, false);
         return new GameSession(
                 settings, env, ticker, registry, hitVote, display, Teleporter.NONE, new Random(5),
                 List.of(alice, bob, carol), registry.draw(new Random(1), 1), 2, () -> {});
