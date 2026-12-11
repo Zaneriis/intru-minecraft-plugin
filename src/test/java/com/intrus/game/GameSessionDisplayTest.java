@@ -138,7 +138,7 @@ class GameSessionDisplayTest {
         assertEquals(PresenterPose.TALK_2, display.presenterPoses.get(1));
         ticker.advance(Presenter.POSE_TICKS);
         assertEquals(PresenterPose.TALK_3, display.presenterPoses.get(2));
-        ticker.advance(Presenter.POSE_TICKS * 4);
+        ticker.advance(Presenter.TALK_TICKS); // le son est fini : retour au repos
         assertEquals(PresenterPose.QUIET, display.presenterPoses.get(display.presenterPoses.size() - 1));
         // Toutes les phrases passent par le chat, et la roue prend la suite.
         ticker.advance(Presenter.totalTicks() + GameSession.COUNCIL_PAUSE_TICKS + GameSession.ATTRIBUTION_TITLE_TICKS
