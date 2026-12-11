@@ -54,14 +54,22 @@ module.exports = {
     }
     await bob.waitFor('actionbar', (e) => /Ton pouvoir : vise un coffre/.test(e.text), { timeout: 5000, label: "pouvoir de l'intrus" });
 
-    // 4. Alice se place à côté du premier coffre et fait un clic droit dessus : crochetage, puis contenu.
-    const [cx, cz] = CHESTS[0];
-    await ctx.raw(`/tp Alice ${cx + 1.5} ${Y} ${cz + 0.5}`, 600);
+    // 4. Seuls joueurs × 4 coffres (16 sur 60) sont en jeu, tirés au hasard : Alice essaie les coffres un à un, debout à
+    // côté de chacun, jusqu'à en trouver un qui se laisse crocheter (barre d'action « Crochetage »), puis le contenu arrive.
     const mark = alice.mark();
-    const target = () => alice.bot.blockAt(alice.bot.entity.position.offset(-1, -1, 0));
-    await alice.waitUntil(() => target()?.name === 'chest', { label: 'Alice voit le coffre', timeout: 15000 });
-    await alice.bot.activateBlock(target());
-    await alice.waitFor('actionbar', (e) => /Crochetage/.test(e.text), { since: mark, timeout: 8000, label: 'barre de crochetage' });
+    let hooked = false;
+    for (const [cx, cz] of CHESTS) {
+      await ctx.raw(`/tp Alice ${cx + 1.5} ${Y} ${cz + 0.5}`, 400);
+      const target = () => alice.bot.blockAt(alice.bot.entity.position.offset(-1, -1, 0));
+      await alice.waitUntil(() => target()?.name === 'chest', { label: 'Alice voit le coffre', timeout: 15000 });
+      await alice.bot.activateBlock(target());
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      if (alice.find('actionbar', (e) => /Crochetage/.test(e.text), mark)) {
+        hooked = true;
+        break;
+      }
+    }
+    assert.ok(hooked, 'un des coffres en jeu s\'est laissé crocheter');
     await alice.waitFor('actionbar', (e) => /(pomme|Chair putréfiée)/.test(e.text), { since: mark, timeout: 8000, label: 'contenu du coffre' });
 
     // 5. On termine l'épreuve : retour au conseil.
