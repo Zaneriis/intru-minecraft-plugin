@@ -1,0 +1,111 @@
+package com.intrus.minigame.couloir;
+
+import com.intrus.arena.ArenaDefinitions;
+import com.intrus.arena.Arenas;
+import com.intrus.arena.Spot;
+import com.intrus.minigame.bonbloc.Region;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Ce que l'admin a posé pour Le couloir des portes, lu et vérifié sans toucher au monde : pour chaque rangée, trois
+ * portes et le sol de la section qui la précède. Une rangée est utilisable quand ses portes et son sol sont posés en
+ * entier et que toutes les rangées avant elle le sont aussi.
+ */
+public final class CouloirLayout {
+
+    private CouloirLayout() {}
+
+    /** Le sol de l'ensemble des sections ne doit pas dépasser ce nombre de blocs (copie et effondrement sur le thread principal). */
+    public static final long MAX_CELLS = 500_000;
+
+    public record Row(int number, List<Spot> doors, Region section) {}
+
+    public record Layout(List<Row> rows, Spot arrival) {}
+
+    private static boolean complete(Arenas arenas, int row) {
+        return arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)) >= CouloirRules.DOORS_PER_ROW
+                && arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirSection(row)) >= 2;
+    }
+
+    /** Nombre de rangées utilisables : la suite de rangées complètes qui commence à la première. */
+    public static int usableRows(Arenas arenas) {
+        int n = 0;
+        while (n < ArenaDefinitions.COULOIR_ROWS && complete(arenas, n + 1)) {
+            n++;
+        }
+        return n;
+    }
+
+    /** Ce qui empêche de jouer, parmi ce qui est déjà posé (ce qui manque encore est dit par le résumé des points). */
+    public static List<String> issues(Arenas arenas) {
+        List<String> issues = new ArrayList<>();
+        long cells = 0;
+        for (int row = 1; row <= ArenaDefinitions.COULOIR_ROWS; row++) {
+            String label = "Rangée " + row;
+            int doors = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row));
+            int corners = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirSection(row));
+            if (row > ArenaDefinitions.COULOIR_REQUIRED_ROWS && doors == 0 && corners == 0) {
+                continue;
+            }
+            if (doors > 0 && doors < CouloirRules.DOORS_PER_ROW) {
+                issues.add(label + " : " + doors + "/" + CouloirRules.DOORS_PER_ROW + " portes posées, la rangée est ignorée.");
+            }
+            if (corners == 1) {
+                issues.add("Section " + row + " : un seul coin posé, il en faut deux.");
+            }
+            List<Spot> spots = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row));
+            for (int i = 0; i < spots.size(); i++) {
+                for (int j = i + 1; j < spots.size(); j++) {
+                    if (spots.get(i).distanceSquared(spots.get(j)) < CouloirRules.MIN_DOOR_SPACING * CouloirRules.MIN_DOOR_SPACING) {
+                        issues.add(label + " : portes " + (i + 1) + " et " + (j + 1) + " à moins de " + CouloirRules.MIN_DOOR_SPACING + " blocs l'une de l'autre.");
+                    }
+                }
+            }
+            Optional<Region> section = section(arenas, row);
+            if (corners >= 2 && section.isEmpty()) {
+                issues.add("Section " + row + " : les deux coins ne sont pas dans le même monde.");
+            } else if (section.isPresent()) {
+                cells += section.get().cells();
+            }
+        }
+        if (cells > MAX_CELLS) {
+            issues.add("Sol des sections trop grand : " + cells + " blocs (maximum " + MAX_CELLS + ").");
+        }
+        int usable = usableRows(arenas);
+        for (int row = usable + 2; row <= ArenaDefinitions.COULOIR_ROWS; row++) {
+            if (complete(arenas, row)) {
+                issues.add("Rangée " + row + " : posée, mais la rangée " + (usable + 1) + " est incomplète : elle ne servira pas.");
+                break;
+            }
+        }
+        return issues;
+    }
+
+    private static Optional<Region> section(Arenas arenas, int row) {
+        List<Spot> corners = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirSection(row));
+        if (corners.size() < 2 || !corners.get(0).world().equals(corners.get(1).world())) {
+            return Optional.empty();
+        }
+        return Optional.of(Region.of(corners.get(0), corners.get(1)));
+    }
+
+    /** L'arène prête à jouer pour au plus {@code maxRows} rangées, ou vide si rien n'est jouable. */
+    public static Optional<Layout> read(Arenas arenas, int maxRows) {
+        Optional<Spot> arrival = arenas.first(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE);
+        int usable = Math.min(maxRows, usableRows(arenas));
+        if (arrival.isEmpty() || usable <= 0) {
+            return Optional.empty();
+        }
+        List<Row> rows = new ArrayList<>();
+        for (int row = 1; row <= usable; row++) {
+            Optional<Region> section = section(arenas, row);
+            if (section.isEmpty()) {
+                return Optional.empty();
+            }
+            rows.add(new Row(row, arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)), section.get()));
+        }
+        return Optional.of(new Layout(rows, arrival.get()));
+    }
+}

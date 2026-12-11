@@ -67,6 +67,30 @@ public final class ArenaDefinitions {
     public static final String TIR_CIBLE_TRAPPE = "cible_trappe";
 
     /**
+     * Le couloir des portes : une plateforme de départ (les spawns) puis, pour chaque rangée, trois portes (un point
+     * posé sur le bloc au centre de chaque embrasure) et le sol de la section qui précède la rangée (deux coins,
+     * debout sur le sol à chaque coin ; la section 1 est la plateforme de départ). Un point d'arrivée récupère ceux qui
+     * ont traversé la dernière rangée. Seules les trois premières rangées sont obligatoires : les suivantes servent
+     * quand elles sont posées en entier (document : 10 rangées au plus, selon le nombre de joueurs).
+     */
+    public static final String COULOIR = "couloir";
+
+    public static final String COULOIR_ARRIVEE = "arrivee";
+    public static final int COULOIR_ROWS = 10;
+    public static final int COULOIR_REQUIRED_ROWS = 3;
+    public static final int COULOIR_DOORS = 3;
+
+    /** Les trois portes de la rangée {@code row} (de 1 à 10). */
+    public static String couloirDoor(int row) {
+        return "porte" + row;
+    }
+
+    /** Les deux coins du sol de la section {@code row}, celle qu'on traverse avant la rangée {@code row}. */
+    public static String couloirSection(int row) {
+        return "section" + row + "_coin";
+    }
+
+    /**
      * Un type de point : combien en poser pour que l'épreuve soit complète (c'est aussi le maximum). Un type
      * {@code optional} ne bloque jamais l'épreuve : s'il est posé en entier il est utilisé, sinon il est ignoré.
      */
@@ -119,6 +143,18 @@ public final class ArenaDefinitions {
                     PointType.block(COFFRE, "Coffre", COFFRES_MAX, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
+        if (COULOIR.equals(gameId)) {
+            List<PointType> types = new java.util.ArrayList<>();
+            types.add(new PointType(SPAWN, "Spawn joueur (plateforme de départ)", MAX_PLAYERS));
+            types.add(PointType.block(COULOIR_ARRIVEE, "Arrivée (bloc)", 1, false));
+            for (int row = 1; row <= COULOIR_ROWS; row++) {
+                boolean optional = row > COULOIR_REQUIRED_ROWS;
+                types.add(PointType.block(couloirDoor(row), "Rangée " + row + " : porte (bloc au centre de l'embrasure)", COULOIR_DOORS, optional));
+                types.add(PointType.block(couloirSection(row), "Section " + row + " : coin du sol", 2, optional));
+            }
+            types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
+            return types;
+        }
         return List.of(new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS), new PointType(SPECTATEUR, "Point spectateur", 1));
     }
 
@@ -138,6 +174,9 @@ public final class ArenaDefinitions {
         }
         if (COFFRES.equals(gameId)) {
             return "Les coffres de mémoire";
+        }
+        if (COULOIR.equals(gameId)) {
+            return "Le couloir des portes";
         }
         return COMMUN.equals(gameId) ? "Salle du conseil" : gameId;
     }

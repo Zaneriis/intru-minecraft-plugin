@@ -103,6 +103,15 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new CoffresGame(coffresField, display, new Random())));
         getServer().getPluginManager().registerEvents(coffresField, this);
+        com.intrus.minigame.couloir.BukkitCouloirField couloirField =
+                new com.intrus.minigame.couloir.BukkitCouloirField(this, arenas, new Random());
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.COULOIR,
+                "Le couloir des portes",
+                "Chaque rangée a une seule bonne porte. Les autres sont piégées. Le sol s'effondre derrière vous : avancez !",
+                false,
+                () -> new com.intrus.minigame.couloir.CouloirGame(couloirField, display, new Random())));
+        getServer().getPluginManager().registerEvents(couloirField, this);
         gameManager.setSetup(new ArenaChecker(registry, arenas));
         gameManager.setTeleporter(new ArenaTeleporter(arenas));
         HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());
