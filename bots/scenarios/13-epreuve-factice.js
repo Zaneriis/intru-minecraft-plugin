@@ -17,6 +17,7 @@ module.exports = {
     for (let round = 1; round <= ROUNDS; round++) {
       await ctx.waitStatus(new RegExp(`Manche ${round}/${ROUNDS}, étape COUNCIL`), 30000);
       await ctx.cmd('skip', 300); // rôle puis roue
+      await ctx.cmd('skip', 300); // attribution de l'intrus : /skip ne la saute plus, un 2e passe à la roue
       await ctx.waitStatus(/étape WHEEL/, 5000);
       await ctx.cmd('skip', 300); // arrivée sur l'épreuve (le tirage est annoncé à l'arrêt de la roue, ou au skip)
       await ctx.waitPhase('BRIEFING', 10000);

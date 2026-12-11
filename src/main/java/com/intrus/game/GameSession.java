@@ -61,6 +61,9 @@ public final class GameSession {
     /** Pause (3 s) entre l'annonce de l'intrus et le départ de la roue. */
     static final long PRE_WHEEL_TICKS = 60;
 
+    /** Durée du titre « Attribution de l'intrus : » avant que chacun apprenne son rôle. */
+    static final long ATTRIBUTION_TITLE_TICKS = 40;
+
     /** Pause (1 s) après l'arrivée sur l'épreuve, avant les règles et le bloc « prêt ». */
     static final long ARRIVAL_PAUSE_TICKS = 20;
 
@@ -110,6 +113,8 @@ public final class GameSession {
     private boolean instant;
     /** L'intrus a déjà appris son rôle pour cette manche. */
     private boolean roleRevealed;
+    /** La phase d'attribution de l'intrus (titres) a commencé : /skip ne la saute plus, il passe à la roue. */
+    private boolean attributing;
     /** Étape 4 : les joueurs qui ont cliqué « Prêt », tant que {@code readyOpen} est vrai. */
     private final Set<UUID> ready = new LinkedHashSet<>();
     private boolean readyOpen;
@@ -256,10 +261,12 @@ public final class GameSession {
         }
         switch (phase) {
             case COUNCIL -> {
-                if (!roleRevealed) {
-                    revealToIntrus();
+                if (!attributing) {
+                    // /skip coupe la présentation (ou la pause avant), jamais l'attribution de l'intrus.
+                    startAttribution();
+                } else {
+                    startWheel();
                 }
-                startWheel();
             }
             case WHEEL -> startBriefing();
             case BRIEFING -> startRunning();
@@ -372,6 +379,7 @@ public final class GameSession {
         round++;
         phase = Phase.COUNCIL;
         roleRevealed = false;
+        attributing = false;
         droppedThisRound.clear();
         drawIntrus();
         if (round == 1) {
@@ -388,7 +396,7 @@ public final class GameSession {
             env.broadcast("Manche " + round + "/" + plan.size() + " : nouvel intrus tiré au sort.");
             later(BETWEEN_ROUNDS_TICKS + COUNCIL_PAUSE_TICKS, () -> {
                 clearHighlight();
-                revealThenWheel();
+                startAttribution();
             });
         }
     }
@@ -413,22 +421,25 @@ public final class GameSession {
         intrus.forEach(id -> env.send(id, MessageKind.ROLE, "Tu es l'intrus !"));
     }
 
-    /** Titre et son réservés aux intrus ; les autres joueurs ne voient et n'entendent rien. */
-    private void revealToIntrus() {
+    /**
+     * Phase d'attribution de l'intrus : tout le monde voit « Attribution de l'intrus : », puis chacun apprend son
+     * rôle (« Tu es l'intrus » ou « Tu n'es pas l'intrus »), et la roue démarre 3 s plus tard.
+     */
+    private void startAttribution() {
+        cancelPending();
+        attributing = true;
         roleRevealed = true;
         announceIntrus();
-        display.title(intrus, MessageKind.ROLE, "Tu es l'intrus", "Sois discret");
-        display.sound(intrus, Sounds.ROLE);
+        display.title(audience(), MessageKind.ROLE, "Attribution de l'intrus :", "");
+        later(ATTRIBUTION_TITLE_TICKS, this::revealRoles);
     }
 
-    /** Le titre de rôle reste seul à l'écran le temps d'être lu ; la roue démarre ensuite (tout de suite en skip). */
-    private void revealThenWheel() {
-        revealToIntrus();
-        if (instant) {
-            startWheel();
-        } else {
-            later(ROLE_TICKS + PRE_WHEEL_TICKS, this::startWheel);
-        }
+    private void revealRoles() {
+        List<UUID> others = audience().stream().filter(players::contains).filter(id -> !intrus.contains(id)).toList();
+        display.title(intrus, MessageKind.ROLE, "Tu es l'intrus", "Sois discret");
+        display.sound(intrus, Sounds.ROLE);
+        display.title(others, MessageKind.ROLE, "Tu n'es pas l'intrus", "");
+        later(ROLE_TICKS + PRE_WHEEL_TICKS, this::startWheel);
     }
 
     private void startWheel() {
@@ -445,7 +456,7 @@ public final class GameSession {
     private void presenterLine(int index) {
         if (index >= Presenter.LINES.size()) {
             display.clearPresenter(audience());
-            revealThenWheel();
+            later(COUNCIL_PAUSE_TICKS, this::startAttribution);
             return;
         }
         // « Présentateur : » seulement sur la première phrase ; ensuite blanc et italique, sans rappel du nom.
