@@ -257,12 +257,9 @@ public final class GameSession {
         switch (phase) {
             case COUNCIL -> {
                 if (!roleRevealed) {
-                    // /skip coupe le discours du présentateur, pas l'annonce de l'intrus.
                     revealToIntrus();
-                    later(ROLE_TICKS + PRE_WHEEL_TICKS, this::startWheel);
-                } else {
-                    startWheel();
                 }
+                startWheel();
             }
             case WHEEL -> startBriefing();
             case BRIEFING -> startRunning();
