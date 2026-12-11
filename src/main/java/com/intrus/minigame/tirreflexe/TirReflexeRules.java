@@ -21,8 +21,8 @@ public final class TirReflexeRules {
     /** Le son d'alerte de l'intrus précède l'apparition d'une mauvaise cible de 0,2 s. */
     public static final long WARNING_LEAD_TICKS = 4;
 
-    /** La cible disparaît 1 s après l'ouverture de la trappe (le temps de tomber). */
-    public static final long DISCARD_AFTER_TRAP_TICKS = 20;
+    /** La cible disparaît 0,75 s après l'ouverture de la trappe (le temps de tomber ; toujours inférieur à MIN_GAP_TICKS : la cible précédente a disparu avant la suivante). */
+    public static final long DISCARD_AFTER_TRAP_TICKS = 15;
 
     /** Pause après la disparition de la dernière cible avant « Fin ! » : 1,5 s. */
     public static final long END_DELAY_TICKS = 30;
