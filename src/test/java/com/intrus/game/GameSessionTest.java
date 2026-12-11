@@ -472,6 +472,7 @@ class GameSessionTest {
                 List.of(alice, bob, carol), List.of("capture", "test-a"), 2, () -> {});
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         // Bob (patient zéro) est classé au milieu pour l'affichage : Alice et Carol suivent le barème à 2 joueurs
