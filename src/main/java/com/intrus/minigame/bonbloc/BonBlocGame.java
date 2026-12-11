@@ -161,24 +161,20 @@ public final class BonBlocGame implements MiniGame {
     /** Le chrono de disparition part de l'annonce aux autres joueurs. */
     private void startFuse(Target target, long delay) {
         display.countdown(audience(), MessageKind.COUNTDOWN, "Le sol va disparaître", delay);
-        tick(0, delay);
-        later(delay, () -> vanish(target));
-    }
-
-    /** Un tic à l'annonce puis chaque seconde, tant que le sol n'a pas disparu. */
-    private void tick(long elapsed, long delay) {
-        if (elapsed >= delay) {
-            return;
+        for (long at : BonBlocRules.fuseTickOffsets(delay)) {
+            if (at == 0) {
+                display.sound(audience(), Sounds.BONBLOC_TICK);
+            } else {
+                later(at, () -> display.sound(audience(), Sounds.BONBLOC_TICK));
+            }
         }
-        display.sound(audience(), Sounds.BONBLOC_TICK);
-        later(BonBlocRules.FUSE_TICK_INTERVAL, () -> tick(elapsed + BonBlocRules.FUSE_TICK_INTERVAL, delay));
+        later(delay, () -> vanish(target));
     }
 
     private void vanish(Target target) {
         display.clearCountdown();
         field.vanish(floor, target);
         display.sound(audience(), Sounds.BONBLOC_POP);
-        display.sound(audience(), Sounds.BONBLOC_VANISH);
         later(BonBlocRules.NOTIF_AFTER_VANISH_TICKS, () -> display.sound(audience(), Sounds.BONBLOC_NOTIF));
         later(BonBlocRules.AFTER_VANISH_TICKS, this::endRound);
     }
