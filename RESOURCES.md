@@ -92,21 +92,15 @@ entités et sons vanilla.
 
 ### Woolbow
 
-Les ballons sont de vrais objets 3D : ils passent par des modèles d'objet du pack, affichés par une
-entité d'affichage d'objet (`ItemDisplay`) avec le composant `item_model`. Les clés sont à renommer
-dans le namespace `dulia` (pas de reprise des clés Celestia ni Champi). Je n'ai pas encore vu les
-modèles actuels : dis-moi comment ils sont nommés pour que je cale les clés ci-dessous dessus.
+Les ballons sont de vrais objets 3D du pack (livrés), affichés par une entité d'affichage d'objet (`ItemDisplay`) avec le
+composant `item_model` `dulia:woolbow.balloon_<couleur>`. Le jeu reprend les 8 couleurs de Celestia : `lime` (+1), `yellow` (+2),
+`orange` (+3), `red` (+4), `purple` (+5), et les malus `light_gray` (−1), `gray` (−2), `black` (−3), qui retirent leurs points à tous les autres joueurs.
+Les 4 autres modèles du pack (`white`, `green`, `blue`, `gold`) ne sont pas utilisés. La silhouette de l'intrus utilise le même modèle, avec l'effet lumineux.
 
 | Statut | Clé | Ce que je voudrais | Utilisé pour | Priorité | En attendant |
 |---|---|---|---|---|---|
-| ⬜ | `woolbow.balloon_white` (objet, modèle 3D) | Ballon blanc (1 point) | Ballons à abattre | Requis | Bloc de laine blanche |
-| ⬜ | `woolbow.balloon_green` (objet, modèle 3D) | Ballon vert (3 points) | idem | Requis | Laine verte |
-| ⬜ | `woolbow.balloon_blue` (objet, modèle 3D) | Ballon bleu (5 points) | idem | Requis | Laine bleue |
-| ⬜ | `woolbow.balloon_gold` (objet, modèle 3D) | Ballon or (10 points) | idem | Requis | Bloc d'or |
-| ⬜ | `woolbow.pop` (son) | Éclatement de ballon | Ballon touché, entendu de tous | Optionnel | `entity.puffer_fish.blow_out` |
-
-La silhouette du pouvoir de l'intrus utilise ces mêmes modèles (même `item_model`, avec l'effet
-lumineux), visible par lui seul.
+| ✅ | `woolbow.balloon_<couleur>` (objet, modèle 3D) | 8 modèles livrés dans le pack | Ballons à éclater, silhouette de l'intrus | Requis | Laine de la couleur |
+| ⬜ | `woolbow.pop` (son) | Éclatement de ballon | Ballon éclaté, entendu de tous | Optionnel | `entity.puffer_fish.blow_out` |
 
 ### L'escalier de la minorité
 

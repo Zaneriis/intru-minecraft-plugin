@@ -71,4 +71,12 @@ public final class Sounds {
     public static final String COFFRES_LOSS = "dulia:coffres.loss";
     /** Note de l'intrus quand il vise un coffre de pommes ; la hauteur donne le nombre de pommes. */
     public static final String COFFRES_HINT = "dulia:coffres.hint";
+
+    // Sons de Woolbow.
+    /** Un ballon éclate : entendu de tous (fichier du pack : repli vanilla du poisson-globe). */
+    public static final String WOOLBOW_POP = "dulia:woolbow.pop";
+    /** Le tireur éclate un bonne couleur : entendu de lui seul. */
+    public static final String WOOLBOW_HIT = "minecraft:entity.arrow.hit_player";
+    /** Le tireur éclate un ballon malus : entendu de lui seul. */
+    public static final String WOOLBOW_MALUS = "minecraft:block.note_block.bass";
 }

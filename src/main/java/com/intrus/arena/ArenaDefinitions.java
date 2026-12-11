@@ -67,6 +67,14 @@ public final class ArenaDefinitions {
     public static final String TIR_CIBLE_TRAPPE = "cible_trappe";
 
     /**
+     * Woolbow : les joueurs sont placés sur leurs spawns, face à une zone d'apparition des ballons posée avec deux coins
+     * (debout à deux coins opposés du volume : les ballons y apparaissent à des positions aléatoires).
+     */
+    public static final String WOOLBOW = "woolbow";
+
+    public static final String WOOLBOW_COIN = "ballons_coin";
+
+    /**
      * Un type de point : combien en poser pour que l'épreuve soit complète (c'est aussi le maximum). Un type
      * {@code optional} ne bloque jamais l'épreuve : s'il est posé en entier il est utilisé, sinon il est ignoré.
      */
@@ -113,6 +121,12 @@ public final class ArenaDefinitions {
                     PointType.block(TIR_CIBLE_TRAPPE, "Cible : trappe (où elle atterrit)", 1, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
+        if (WOOLBOW.equals(gameId)) {
+            return List.of(
+                    new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
+                    new PointType(WOOLBOW_COIN, "Zone des ballons : coin", 2),
+                    new PointType(SPECTATEUR, "Point spectateur", 1));
+        }
         if (COFFRES.equals(gameId)) {
             return List.of(
                     new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
@@ -135,6 +149,9 @@ public final class ArenaDefinitions {
         }
         if (TIR_REFLEXE.equals(gameId)) {
             return "Tir réflexe";
+        }
+        if (WOOLBOW.equals(gameId)) {
+            return "Woolbow";
         }
         if (COFFRES.equals(gameId)) {
             return "Les coffres de mémoire";
