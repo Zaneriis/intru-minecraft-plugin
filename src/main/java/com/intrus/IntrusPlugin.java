@@ -111,6 +111,8 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new com.intrus.minigame.chrono.ChronoGame(chronoField, display, new Random())));
         getServer().getPluginManager().registerEvents(chronoField, this);
+        configService.setKnownGames(registry::realIds);
+        registry.setEnabledFilter(configService::enabledGames);
         gameManager.setSetup(new ArenaChecker(registry, arenas));
         gameManager.setTeleporter(new ArenaTeleporter(arenas));
         HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());

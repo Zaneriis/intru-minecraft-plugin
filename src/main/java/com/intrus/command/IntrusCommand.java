@@ -266,7 +266,11 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
                     config.get(args[1]).map(v -> args[1] + " = " + v).orElse("Clé inconnue : " + args[1]),
                     config.get(args[1]).isPresent() ? MessageKind.INFO : MessageKind.ERROR);
             default -> {
-                ConfigService.Result result = config.set(args[1], args[2]);
+                // Seule la liste games peut contenir des espaces : ses arguments restants forment la valeur.
+                String value = args[1].equals("games")
+                        ? String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length))
+                        : args[2];
+                ConfigService.Result result = config.set(args[1], value);
                 reply(sender, result.message(), result.ok() ? MessageKind.SUCCESS : MessageKind.ERROR);
             }
         }
@@ -291,6 +295,11 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
             SUBCOMMANDS.stream().filter(s -> s.startsWith(typed)).forEach(out::add);
         } else if (args[0].equalsIgnoreCase("config") && args.length == 2) {
             config.keys().stream().filter(k -> k.startsWith(typed)).forEach(out::add);
+        } else if (args[0].equalsIgnoreCase("config") && args.length >= 3 && args[1].equalsIgnoreCase("games")) {
+            String last = typed.contains(",") ? typed.substring(typed.lastIndexOf(',') + 1) : typed;
+            String prefix = typed.substring(0, typed.length() - last.length());
+            java.util.stream.Stream.concat(java.util.stream.Stream.of("all"), game.registry().realIds().stream())
+                    .filter(id -> id.startsWith(last)).forEach(id -> out.add(prefix + id));
         } else if (args[0].equalsIgnoreCase("force") && args.length == 2) {
             game.registry().ids().stream().filter(id -> id.startsWith(typed)).forEach(out::add);
         } else if (args[0].equalsIgnoreCase("point")) {

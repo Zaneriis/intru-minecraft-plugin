@@ -30,6 +30,18 @@ public final class MiniGameRegistry {
         return Optional.ofNullable(entries.get(id));
     }
 
+    /** Identifiants des vraies épreuves (hors épreuves de test). */
+    public List<String> realIds() {
+        return entries.values().stream().filter(e -> !e.debugOnly()).map(Entry::id).toList();
+    }
+
+    /** Épreuves autorisées par la config (clé games) ; vide = toutes. Limite aussi la roue affichée. */
+    public void setEnabledFilter(Supplier<java.util.Set<String>> enabled) {
+        this.enabledFilter = enabled;
+    }
+
+    private Supplier<java.util.Set<String>> enabledFilter = java.util.Set::of;
+
     public List<String> ids() {
         return new ArrayList<>(entries.keySet());
     }
@@ -43,7 +55,10 @@ public final class MiniGameRegistry {
     /** Les épreuves qui défilent sur la roue d'une partie qui joue {@code gameId} : les vraies, ou les factices. */
     public List<String> wheelIds(String gameId) {
         boolean debug = get(gameId).map(Entry::debugOnly).orElse(false);
-        List<String> same = entries.values().stream().filter(e -> e.debugOnly() == debug).map(Entry::id).toList();
+        java.util.Set<String> enabled = enabledFilter.get();
+        List<String> same = entries.values().stream().filter(e -> e.debugOnly() == debug)
+                .filter(e -> debug || enabled.isEmpty() || enabled.contains(e.id()) || e.id().equals(gameId))
+                .map(Entry::id).toList();
         return same.isEmpty() ? ids() : same;
     }
 
