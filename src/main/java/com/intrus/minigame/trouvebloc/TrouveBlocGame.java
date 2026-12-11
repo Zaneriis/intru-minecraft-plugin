@@ -275,7 +275,9 @@ public final class TrouveBlocGame implements MiniGame {
                 if (state[r][idx] == HIDDEN) {
                     field.reveal(r, idx, id, colors.get(id));
                 } else {
-                    revealedThisTurn.removeIf(p -> p[0] == r && p[1] == idx);
+                    final int row = r;
+                    final int col = idx;
+                    revealedThisTurn.removeIf(p -> p[0] == row && p[1] == col);
                 }
                 state[r][idx] = PERMANENT;
             }
