@@ -14,9 +14,9 @@ public final class TirReflexeRules {
     /** Durée de présence d'une cible, à partir de son apparition en hauteur : 4 s (3 s du document + 1 s demandée par Léo). */
     public static final long LIFETIME_TICKS = 80;
 
-    /** Délai aléatoire entre deux cibles : de 1 à 3 s. */
+    /** Délai aléatoire entre deux cibles : de 1 à 2,5 s (amplitude de 1,5 s). */
     public static final long MIN_GAP_TICKS = 20;
-    public static final long MAX_GAP_TICKS = 60;
+    public static final long MAX_GAP_TICKS = 50;
 
     /** Le son d'alerte de l'intrus précède l'apparition d'une mauvaise cible de 0,2 s. */
     public static final long WARNING_LEAD_TICKS = 4;
