@@ -46,12 +46,14 @@ public final class ArenaDefinitions {
     }
 
     /**
-     * Tir réflexe : 15 places du pas de tir (type « spawn ») et une seule position de cible, la même à chaque fois :
+     * Tir réflexe : 15 coussins du pas de tir (blocs où les joueurs sont assis) et une seule position de cible, la même à chaque fois :
      * un point d'apparition en hauteur (la cible tombe avec la gravité) et, en dessous, le bloc de trappe où elle
      * atterrit. À la fin de sa présence la trappe s'ouvre et la cible tombe.
      */
     public static final String TIR_REFLEXE = "tir_reflexe";
 
+    /** Le coussin d'un joueur : un bloc sur lequel il est téléporté assis, sans pouvoir se relever. */
+    public static final String TIR_COUSSIN = "coussin";
     public static final String TIR_CIBLE_SPAWN = "cible_apparition";
     public static final String TIR_CIBLE_TRAPPE = "cible_trappe";
 
@@ -97,7 +99,7 @@ public final class ArenaDefinitions {
         }
         if (TIR_REFLEXE.equals(gameId)) {
             return List.of(
-                    new PointType(SPAWN, "Place du pas de tir", MAX_PLAYERS),
+                    PointType.block(TIR_COUSSIN, "Coussin du pas de tir (bloc)", MAX_PLAYERS, false),
                     new PointType(TIR_CIBLE_SPAWN, "Cible : apparition (en hauteur)", 1),
                     PointType.block(TIR_CIBLE_TRAPPE, "Cible : trappe (où elle atterrit)", 1, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
