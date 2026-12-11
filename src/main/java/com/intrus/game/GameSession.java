@@ -53,7 +53,16 @@ public final class GameSession {
      * Après la roue, les joueurs attendent 3 s dans la salle du conseil, sans compte à rebours, puis sont téléportés
      * directement sur l'épreuve (où les règles, le « prêt » et le 3, 2, 1 se passent).
      */
-    static final long BRIEFING_WAIT_TICKS = 60;
+    static final long BRIEFING_WAIT_TICKS = 120;
+
+    /** Pause (3 s) après l'arrivée dans la salle du conseil, avant le présentateur ou l'annonce de l'intrus. */
+    static final long COUNCIL_PAUSE_TICKS = 60;
+
+    /** Pause (3 s) entre l'annonce de l'intrus et le départ de la roue. */
+    static final long PRE_WHEEL_TICKS = 60;
+
+    /** Pause (1 s) après l'arrivée sur l'épreuve, avant les règles et le bloc « prêt ». */
+    static final long ARRIVAL_PAUSE_TICKS = 20;
 
     /** Décompte 3, 2, 1 avant le début de l'épreuve. */
     static final long COUNTDOWN_TICKS = 60;
@@ -248,9 +257,12 @@ public final class GameSession {
         switch (phase) {
             case COUNCIL -> {
                 if (!roleRevealed) {
+                    // /skip coupe le discours du présentateur, pas l'annonce de l'intrus.
                     revealToIntrus();
+                    later(ROLE_TICKS + PRE_WHEEL_TICKS, this::startWheel);
+                } else {
+                    startWheel();
                 }
-                startWheel();
             }
             case WHEEL -> startBriefing();
             case BRIEFING -> startRunning();
@@ -368,12 +380,16 @@ public final class GameSession {
         if (round == 1) {
             // Étape 2 : fondu au noir, salle du conseil, présentation, puis l'intrus apprend son rôle.
             transition(() -> teleporter.toCouncil(onlinePlayers(), spectatorsOnline()), () -> {
-                presenterLine(0);
+                if (instant) {
+                    presenterLine(0);
+                } else {
+                    later(COUNCIL_PAUSE_TICKS, () -> presenterLine(0));
+                }
             });
         } else {
             // Étape 9 : retour dans la salle du conseil, nouvel intrus, nouvelle roue.
             env.broadcast("Manche " + round + "/" + plan.size() + " : nouvel intrus tiré au sort.");
-            later(BETWEEN_ROUNDS_TICKS, () -> {
+            later(BETWEEN_ROUNDS_TICKS + COUNCIL_PAUSE_TICKS, () -> {
                 clearHighlight();
                 revealThenWheel();
             });
@@ -414,7 +430,7 @@ public final class GameSession {
         if (instant) {
             startWheel();
         } else {
-            later(ROLE_TICKS, this::startWheel);
+            later(ROLE_TICKS + PRE_WHEEL_TICKS, this::startWheel);
         }
     }
 
@@ -508,9 +524,16 @@ public final class GameSession {
             teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline());
             prepareGame();
         }, () -> {
-            env.broadcast(MessageKind.RULES, "Règles : " + currentEntry().rules());
-            display.sound(audience(), Sounds.RULES);
-            openReady();
+            Runnable rules = () -> {
+                env.broadcast(MessageKind.RULES, "Règles : " + currentEntry().rules());
+                display.sound(audience(), Sounds.RULES);
+                openReady();
+            };
+            if (instant) {
+                rules.run();
+            } else {
+                later(ARRIVAL_PAUSE_TICKS, rules);
+            }
         });
     }
 
