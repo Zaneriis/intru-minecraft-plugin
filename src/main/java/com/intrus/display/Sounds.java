@@ -71,4 +71,10 @@ public final class Sounds {
     public static final String COFFRES_LOSS = "dulia:coffres.loss";
     /** Note de l'intrus quand il vise un coffre de pommes ; la hauteur donne le nombre de pommes. */
     public static final String COFFRES_HINT = "dulia:coffres.hint";
+
+    // Sons de L'escalier de la minorité (voir intrus/SONS.md).
+    /** Roulement de « Dépouillement… » : un coup de caisse claire toutes les 2 ticks pendant 1 s (repli vanilla dans sounds.json). */
+    public static final String ESCALIER_DRUMROLL = "dulia:escalier.drumroll";
+    /** Note de bloc musical jouée à chaque case qui se remplit ; la hauteur monte avec la case (1 à 20). */
+    public static final String ESCALIER_NOTE = "minecraft:block.note_block.harp";
 }

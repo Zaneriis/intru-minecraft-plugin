@@ -50,6 +50,15 @@ public final class ArenaDefinitions {
     public static final String COFFRE = "coffre";
     public static final int COFFRES_MAX = 60;
 
+    /**
+     * L'escalier de la minorité : un panneau vertical d'un bloc d'épaisseur, délimité par deux coins (clic de la blaze rod
+     * sur le bloc du coin) : la rangée du bas porte les têtes, les 20 rangées au-dessus sont les marches. 29 blocs de
+     * long portent 15 colonnes ; avec moins de joueurs les colonnes sont centrées. Les joueurs apparaissent sur les spawns.
+     */
+    public static final String ESCALIER = "escalier";
+
+    public static final String MUR_COIN = "mur_coin";
+
     public static String plancherCorner(int floor) {
         return "plancher" + floor + "_coin";
     }
@@ -119,6 +128,12 @@ public final class ArenaDefinitions {
                     PointType.block(COFFRE, "Coffre", COFFRES_MAX, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
+        if (ESCALIER.equals(gameId)) {
+            return List.of(
+                    new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
+                    PointType.block(MUR_COIN, "Panneau : coin (bas puis haut, 21 blocs de haut)", 2, false),
+                    new PointType(SPECTATEUR, "Point spectateur", 1));
+        }
         return List.of(new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS), new PointType(SPECTATEUR, "Point spectateur", 1));
     }
 
@@ -138,6 +153,9 @@ public final class ArenaDefinitions {
         }
         if (COFFRES.equals(gameId)) {
             return "Les coffres de mémoire";
+        }
+        if (ESCALIER.equals(gameId)) {
+            return "L'escalier de la minorité";
         }
         return COMMUN.equals(gameId) ? "Salle du conseil" : gameId;
     }
