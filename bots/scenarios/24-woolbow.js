@@ -52,8 +52,13 @@ module.exports = {
     for (let i = 0; i < 30 && !seen; i++) seen = await balloonHere();
     assert.ok(seen, 'un ballon est apparu');
 
-    // 5. Alice tire : placée à 8 blocs, orientée vers le ballon. La flèche touche : « +N » ou « Malus » selon la couleur.
-    await ctx.raw(`/tp Alice 311 ${Y} 303 facing ${CENTER[0]} ${CENTER[1] + 0.3} ${CENTER[2]}`, 400);
+    // 5. Alice tire : placée à 8 blocs, orientée vers le ballon (sa position est lue sur le serveur). La flèche touche : « +N » ou « Malus » selon la couleur.
+    const posLines = (await ctx.raw('/data get entity @e[type=minecraft:item_display,tag=intrus_ballon,limit=1] Pos', 500)).join(' | ');
+    const pos = /\[(-?[\d.]+)d, (-?[\d.]+)d, (-?[\d.]+)d\]/.exec(posLines);
+    assert.ok(pos, `position du ballon illisible : ${posLines}`);
+    const [bx, by, bz] = [Number(pos[1]), Number(pos[2]), Number(pos[3])];
+    console.log(`    ballon en ${bx} ${by} ${bz} (attendu ${CENTER.join(' ')})`);
+    await ctx.raw(`/tp Alice ${bx} ${Y} ${bz - 8} facing ${bx} ${by + 0.3} ${bz}`, 400);
     alice.bot.setQuickBarSlot(0);
     await sleep(300);
     // Trois essais : tension complète de l'arc (1,3 s), relâchement, puis on attend le titre de points.
