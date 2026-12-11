@@ -57,7 +57,8 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     private static final long ARROW_LIFETIME_TICKS = 100;
     private static final int QUICK_CHARGE_LEVEL = 1;
 
-    private record Target(Entity entity) {}
+    /** La cible et le bloc de trappe qui la reçoit, mémorisé à l'apparition (retirer le point en cours d'épreuve n'y change rien). */
+    private record Target(Entity entity, Block trap) {}
 
     private final Map<Block, Boolean> trapOriginal = new HashMap<>();
 
@@ -92,7 +93,8 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
 
     private Spot position() {
         Spot spot = arenas.first(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_CIBLE_SPAWN).orElse(null);
-        return spot != null && Bukkit.getWorld(spot.world()) != null && trapSpot() != null ? spot : null;
+        Spot trap = trapSpot();
+        return spot != null && trap != null && trap.world().equals(spot.world()) && Bukkit.getWorld(spot.world()) != null ? spot : null;
     }
 
     private Spot trapSpot() {
@@ -194,7 +196,7 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
                     calm(v);
                 });
         int id = nextId++;
-        targets.put(id, new Target(entity));
+        targets.put(id, new Target(entity, trapBlock(world)));
         targetByEntity.put(entity.getUniqueId(), id);
         return id;
     }
@@ -227,7 +229,7 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
         if (target == null) {
             return;
         }
-        Block block = trapBlock(target.entity.getWorld());
+        Block block = target.trap();
         if (block.getBlockData() instanceof TrapDoor door) {
             trapOriginal.putIfAbsent(block, door.isOpen());
             door.setOpen(true);
@@ -243,7 +245,7 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
             return;
         }
         targetByEntity.remove(target.entity.getUniqueId());
-        Block block = trapBlock(target.entity.getWorld());
+        Block block = target.trap();
         target.entity.remove();
         closeTrap(block);
     }

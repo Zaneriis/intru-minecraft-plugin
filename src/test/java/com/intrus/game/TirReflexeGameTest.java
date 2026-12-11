@@ -310,7 +310,7 @@ class TirReflexeGameTest {
     }
 
     @Test
-    void noSlotsCancelsTheTestWithAMessageAndEveryoneTied() {
+    void noTargetPositionCancelsTheTestWithAMessageAndEveryoneTied() {
         field.hasTarget = false;
         startAll(Set.of());
         ticker.advance(TirReflexeRules.END_TITLE_TICKS);

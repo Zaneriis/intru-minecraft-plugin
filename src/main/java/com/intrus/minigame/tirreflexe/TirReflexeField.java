@@ -30,7 +30,7 @@ public interface TirReflexeField {
     /** Où l'épreuve est avertie des tirs. */
     void listen(Events events);
 
-    /** Fait apparaître une cible dans sa capsule, au point d'apparition ; rend son identifiant. */
+    /** Fait apparaître une cible au point d'apparition (en hauteur : elle tombe sur la trappe) ; rend son identifiant. */
     int spawn(boolean good);
 
     /** Étincelles de coup critique sur la cible touchée. */
