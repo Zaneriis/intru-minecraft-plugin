@@ -298,5 +298,10 @@
         "type": "event"
       }
     ]
+  },
+  "presenter.talk": {
+    "sounds": [
+      "dulia:epreuve/presenter_talk"
+    ]
   }
 }

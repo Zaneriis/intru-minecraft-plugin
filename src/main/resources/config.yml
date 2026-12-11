@@ -30,8 +30,6 @@ intrus:
   redraw-each-round: true
 
 timing:
-  # Présentation du mode dans la salle du conseil, avant la première roue (étape 2).
-  council-seconds: 30
   # Durée du vote après chaque épreuve (étape 7).
   vote-seconds: 30
 

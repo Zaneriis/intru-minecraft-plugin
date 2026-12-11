@@ -179,6 +179,42 @@
       "chars": [
         ""
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/presenter_quiet.png",
+      "ascent": 23,
+      "height": 64,
+      "chars": [
+        "\uE014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/presenter_talk1.png",
+      "ascent": 23,
+      "height": 64,
+      "chars": [
+        "\uE015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/presenter_talk2.png",
+      "ascent": 23,
+      "height": 64,
+      "chars": [
+        "\uE016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dulia:font/hud/presenter_talk3.png",
+      "ascent": 23,
+      "height": 64,
+      "chars": [
+        "\uE017"
+      ]
     }
   ]
 }

@@ -25,6 +25,8 @@ public final class Sounds {
     /** Fin de l'épreuve : l'effet et la voix se jouent ensemble. */
     public static final String END_SFX = "dulia:epreuve.end_sfx";
     public static final String END_VOICE = "dulia:epreuve.end_voice";
+    /** Le présentateur qui parle (une phrase, environ 1,85 s). */
+    public static final String PRESENTER_TALK = "dulia:presenter.talk";
 
     /** Voix qui dit le chiffre {@code n} (de 1 à 10), pour chaque seconde d'un chrono. */
     public static String voice(int n) {
@@ -35,12 +37,11 @@ public final class Sounds {
     }
     // Sons propres au bon bloc : annonce, pop et notification ont leur fichier ; le tic garde un repli vanilla.
     public static final String BONBLOC_ANNOUNCE = "dulia:bonbloc.announce";
-    public static final String BONBLOC_VANISH = "minecraft:block.lava.extinguish";
     /** Un tic par seconde entre l'annonce du bloc et la disparition du sol (note block « hat »). */
     public static final String BONBLOC_TICK = "dulia:bonbloc.tick";
     /** Notification positive, 2 s après la disparition du sol. */
     public static final String BONBLOC_NOTIF = "dulia:bonbloc.notif";
-    /** Disparition du sol : joué avec {@link #BONBLOC_VANISH}. */
+    /** Disparition du sol (seul son : le bruit de lave a été retiré). */
     public static final String BONBLOC_POP = "dulia:bonbloc.pop";
     public static final String BONBLOC_FALL = "dulia:bonbloc.fall";
 

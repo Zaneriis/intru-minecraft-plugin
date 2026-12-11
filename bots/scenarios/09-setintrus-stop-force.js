@@ -42,6 +42,7 @@ module.exports = {
     const forced = (await ctx.cmd('force test-a', 500)).join(' | ');
     assert.match(forced, /lancée seule/, forced);
     assert.match(await ctx.status(), /Manche 1\/1/);
+    await ctx.cmd('skip', 400); // le présentateur est passé
     await ctx.waitPhase('WHEEL', 20000);
     assert.ok(ctx.admin.texts('chat').some((t) => t.includes('Épreuve factice A')), "la roue doit s'arrêter sur test-a");
     await ctx.cmd('stop', 300);

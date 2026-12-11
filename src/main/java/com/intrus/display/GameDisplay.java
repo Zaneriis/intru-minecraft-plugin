@@ -108,6 +108,15 @@ public interface GameDisplay {
     /** Coupe un son du pack encore en cours chez les destinataires. */
     default void stopSound(Collection<UUID> to, String key) {}
 
+    /**
+     * Affiche le présentateur au-dessus de la barre d'objets, dans la pose donnée. À renvoyer régulièrement
+     * (comme la barre d'action) pour qu'il reste affiché.
+     */
+    default void presenter(Collection<UUID> to, PresenterPose pose) {}
+
+    /** Retire le présentateur de l'écran. */
+    default void clearPresenter(Collection<UUID> to) {}
+
     /** Affichage qui ne fait rien : tests et épreuves lancées sans écran. */
     GameDisplay NONE = new GameDisplay() {
         @Override

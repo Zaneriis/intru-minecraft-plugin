@@ -52,7 +52,7 @@ class GameSessionMusicTest {
             }
         }));
         GameSettings settings =
-                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, 30, false);
+                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, false);
         Teleporter teleporter = new Teleporter() {
             @Override
             public void toCouncil(Collection<UUID> everyone) {}
@@ -90,6 +90,16 @@ class GameSessionMusicTest {
         ticker.advance(LOOP * 2);
         assertEquals(3, display.musics.size());
         assertTrue(s.phase() != GameSession.Phase.RUNNING);
+    }
+
+    @Test
+    void theGameCanCutTheMusicBeforeItFinishes() {
+        GameSession s = runningSession(ArenaDefinitions.BON_BLOC);
+        context.stopMusic();
+        assertTrue(display.stoppedSounds.contains(KEY));
+        ticker.advance(LOOP * 2);
+        assertEquals(1, display.musics.size());
+        assertEquals(GameSession.Phase.RUNNING, s.phase());
     }
 
     @Test

@@ -20,8 +20,6 @@ public final class BonBlocRules {
     /** Le son de notification part 2 s après la disparition du sol. */
     public static final long NOTIF_AFTER_VANISH_TICKS = 40;
 
-    /** Un tic par seconde entre l'annonce du bloc et la disparition du sol. */
-    public static final long FUSE_TICK_INTERVAL = 20;
 
     /** Fondu au noir à chaque changement de map. */
     public static final long FADE_TICKS = 10;
@@ -36,5 +34,20 @@ public final class BonBlocRules {
     public static long delayTicks(int round) {
         int r = Math.max(1, Math.min(MAX_ROUNDS, round));
         return Math.round(100 - 80.0 * (r - 1) / (MAX_ROUNDS - 1));
+    }
+
+    /**
+     * Instants (en ticks depuis l'annonce) des tics avant la disparition : un à l'annonce, puis un à chaque seconde
+     * entière de la boss bar, c'est-à-dire quand il reste 20·k ticks (la barre ne bouge que les ticks pairs, d'où
+     * l'arrondi au pair supérieur).
+     */
+    public static java.util.List<Long> fuseTickOffsets(long delay) {
+        java.util.List<Long> offsets = new java.util.ArrayList<>();
+        offsets.add(0L);
+        for (long k = (delay - 1) / 20; k >= 1; k--) {
+            long at = delay - 20 * k;
+            offsets.add(at + (at % 2));
+        }
+        return offsets;
     }
 }

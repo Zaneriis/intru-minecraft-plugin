@@ -31,7 +31,7 @@ class GameSessionStyleTest {
         DummyMiniGame.registerIn(registry);
         List<UUID> players = List.of(env.join("Alice"), env.join("Bob"), env.join("Carol"));
         GameSettings settings =
-                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, 30, false);
+                new GameSettings(1, 100, 10, 20, 0, 20, 200, IntrusMode.FIXED, 1, 0.15, true, 30, false);
         Teleporter teleporter = new Teleporter() {
             @Override
             public void toCouncil(Collection<UUID> everyone) {}
