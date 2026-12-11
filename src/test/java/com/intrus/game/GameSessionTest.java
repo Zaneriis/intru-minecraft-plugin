@@ -117,12 +117,12 @@ class GameSessionTest {
         GameSession s = session(2);
         s.start();
         // Fondu au noir (2 × 10 ticks) puis le discours du présentateur.
-        ticker.advance(2 * GameSession.FADE_TICKS + Presenter.totalTicks() - 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks() - 1);
         assertEquals(Phase.COUNCIL, s.phase());
         ticker.advance(1);
         // Le rôle de l'intrus reste seul à l'écran un moment avant la roue.
         assertEquals(Phase.COUNCIL, s.phase());
-        ticker.advance(GameSession.ROLE_TICKS - 1);
+        ticker.advance(GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS - 1);
         assertEquals(Phase.COUNCIL, s.phase());
         ticker.advance(1);
         assertEquals(Phase.WHEEL, s.phase());
@@ -443,6 +443,30 @@ class GameSessionTest {
         assertEquals(130, aliceScore);
         ctx.finish(List.of(List.of(carol), List.of(bob), List.of(alice))); // ignoré
         assertEquals(aliceScore, s.scores().get(alice));
+    }
+
+    @Test
+    void anAveragedPlayerGetsTheAverageOfTheOthersWhoAreScoredAmongNMinusOne() {
+        List<MiniGameContext> contexts = new ArrayList<>();
+        registry.register(new Entry("capture", "Capture", "r", true, () -> new MiniGame() {
+            @Override
+            public void start(MiniGameContext context) {
+                contexts.add(context);
+            }
+        }));
+        GameSession s = new GameSession(
+                settings(2, true), env, ticker, registry, VotePhase.NONE, new Random(1),
+                List.of(alice, bob, carol), List.of("capture", "test-a"), 2, () -> {});
+        s.start();
+        s.skip();
+        s.skip();
+        s.skip();
+        // Bob (patient zéro) est classé au milieu pour l'affichage : Alice et Carol suivent le barème à 2 joueurs
+        // (20 et 10 points), Bob reçoit leur moyenne sur 3 joueurs : 10 × 3 / 2 = 15.
+        contexts.get(0).finish(List.of(List.of(alice), List.of(bob), List.of(carol)), bob);
+        assertEquals(120, s.scores().get(alice));
+        assertEquals(115, s.scores().get(bob));
+        assertEquals(110, s.scores().get(carol));
     }
 
     @Test

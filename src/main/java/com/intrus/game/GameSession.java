@@ -50,10 +50,19 @@ public final class GameSession {
     static final long FADE_TICKS = 10;
 
     /**
-     * Après la roue, les joueurs attendent 3 s dans la salle du conseil, sans compte à rebours, puis sont téléportés
+     * Après la roue, les joueurs attendent 6 s dans la salle du conseil, sans compte à rebours, puis sont téléportés
      * directement sur l'épreuve (où les règles, le « prêt » et le 3, 2, 1 se passent).
      */
-    static final long BRIEFING_WAIT_TICKS = 60;
+    static final long BRIEFING_WAIT_TICKS = 120;
+
+    /** Pause (3 s) après l'arrivée dans la salle du conseil, avant le présentateur ou l'annonce de l'intrus. */
+    static final long COUNCIL_PAUSE_TICKS = 60;
+
+    /** Pause (3 s) entre l'annonce de l'intrus et le départ de la roue. */
+    static final long PRE_WHEEL_TICKS = 60;
+
+    /** Pause (1 s) après l'arrivée sur l'épreuve, avant les règles et le bloc « prêt ». */
+    static final long ARRIVAL_PAUSE_TICKS = 20;
 
     /** Décompte 3, 2, 1 avant le début de l'épreuve. */
     static final long COUNTDOWN_TICKS = 60;
@@ -368,12 +377,16 @@ public final class GameSession {
         if (round == 1) {
             // Étape 2 : fondu au noir, salle du conseil, présentation, puis l'intrus apprend son rôle.
             transition(() -> teleporter.toCouncil(onlinePlayers(), spectatorsOnline()), () -> {
-                presenterLine(0);
+                if (instant) {
+                    presenterLine(0);
+                } else {
+                    later(COUNCIL_PAUSE_TICKS, () -> presenterLine(0));
+                }
             });
         } else {
             // Étape 9 : retour dans la salle du conseil, nouvel intrus, nouvelle roue.
             env.broadcast("Manche " + round + "/" + plan.size() + " : nouvel intrus tiré au sort.");
-            later(BETWEEN_ROUNDS_TICKS, () -> {
+            later(BETWEEN_ROUNDS_TICKS + COUNCIL_PAUSE_TICKS, () -> {
                 clearHighlight();
                 revealThenWheel();
             });
@@ -414,7 +427,7 @@ public final class GameSession {
         if (instant) {
             startWheel();
         } else {
-            later(ROLE_TICKS, this::startWheel);
+            later(ROLE_TICKS + PRE_WHEEL_TICKS, this::startWheel);
         }
     }
 
@@ -435,9 +448,9 @@ public final class GameSession {
             revealThenWheel();
             return;
         }
-        // « Présentateur : » seulement sur la première phrase ; ensuite gris et italique, sans rappel du nom.
+        // « Présentateur : » seulement sur la première phrase ; ensuite blanc et italique, sans rappel du nom.
         if (index == 0) {
-            env.broadcast(MessageKind.INFO, "Présentateur : " + Presenter.LINES.get(index));
+            env.broadcast(MessageKind.PRESENTER_FIRST, Presenter.LINES.get(index));
         } else {
             env.broadcast(MessageKind.PRESENTER_NEXT, Presenter.LINES.get(index));
         }
@@ -508,9 +521,16 @@ public final class GameSession {
             teleporter.toArena(currentEntry().id(), playingOnline(), watchersOnline());
             prepareGame();
         }, () -> {
-            env.broadcast(MessageKind.RULES, "Règles : " + currentEntry().rules());
-            display.sound(audience(), Sounds.RULES);
-            openReady();
+            Runnable rules = () -> {
+                env.broadcast(MessageKind.RULES, "Règles : " + currentEntry().rules());
+                display.sound(audience(), Sounds.RULES);
+                openReady();
+            };
+            if (instant) {
+                rules.run();
+            } else {
+                later(ARRIVAL_PAUSE_TICKS, rules);
+            }
         });
     }
 
@@ -628,6 +648,10 @@ public final class GameSession {
     }
 
     private void finishRunning(int token, List<List<UUID>> groups) {
+        finishRunning(token, groups, null);
+    }
+
+    private void finishRunning(int token, List<List<UUID>> groups, UUID averaged) {
         if (token != runToken || phase != Phase.RUNNING) {
             return;
         }
@@ -662,7 +686,7 @@ public final class GameSession {
         }
 
         Map<UUID, Integer> ranks = Placement.ranks(clean);
-        Map<UUID, Integer> points = Placement.pointsFor(clean, settings.placementStep());
+        Map<UUID, Integer> points = pointsOf(clean, averaged);
         scores.addAll(points);
 
         env.broadcast(MessageKind.RESULT, "Classement de l'épreuve « " + env.gameName(currentEntry().displayName()) + " » :");
@@ -684,6 +708,31 @@ public final class GameSession {
                 startVote();
             }
         });
+    }
+
+    /**
+     * Points de chaque joueur du classement. Avec {@code averaged} (Infection : le patient zéro), les autres suivent le
+     * barème d'une épreuve à N − 1 joueurs et lui reçoit la moyenne de ces points.
+     */
+    private Map<UUID, Integer> pointsOf(List<List<UUID>> clean, UUID averaged) {
+        int step = settings.placementStep();
+        Map<UUID, Integer> points = Placement.pointsFor(clean, step);
+        if (averaged == null || !points.containsKey(averaged)) {
+            return points;
+        }
+        List<List<UUID>> others = new ArrayList<>();
+        for (List<UUID> group : clean) {
+            List<UUID> g = group.stream().filter(id -> !id.equals(averaged)).toList();
+            if (!g.isEmpty()) {
+                others.add(g);
+            }
+        }
+        Map<UUID, Integer> shifted = Placement.pointsFor(others, step);
+        Map<UUID, Integer> result = new LinkedHashMap<>();
+        for (UUID id : points.keySet()) {
+            result.put(id, id.equals(averaged) ? (int) Math.round(step * points.size() / 2.0) : shifted.get(id));
+        }
+        return result;
     }
 
     private void startVote() {
@@ -954,6 +1003,11 @@ public final class GameSession {
         @Override
         public void finish(List<List<UUID>> rankingGroups) {
             finishRunning(token, rankingGroups);
+        }
+
+        @Override
+        public void finish(List<List<UUID>> rankingGroups, UUID averaged) {
+            finishRunning(token, rankingGroups, averaged);
         }
     }
 }

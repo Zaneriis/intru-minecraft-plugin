@@ -139,7 +139,6 @@ public final class TirReflexeGame implements MiniGame, TirReflexeField.Events {
 
     private void spawn(boolean good) {
         int id = field.spawn(good);
-        display.sound(audience(), Sounds.TIR_POP);
         active = new Active(id, good);
         later(TirReflexeRules.LIFETIME_TICKS, this::vanish);
     }
