@@ -8,10 +8,11 @@ const assert = require('node:assert/strict');
 const { sleep } = require('../lib/client');
 
 const Y = -60;
-const CORNER_A = [310.5, Y + 2, 310.5];
-const CORNER_B = [311.5, Y + 3, 311.5];
-// Centre du ballon : au milieu de la zone, à y = Y + 2,5.
-const CENTER = [311, Y + 2.5, 311];
+const CORNER_A = [310.5, Y + 1, 310.5];
+const CORNER_B = [311.5, Y + 2, 311.5];
+// Centre du ballon : au milieu de la zone, à y = Y + 1,5 : la hauteur des yeux d'Alice, car le bot tire à l'horizontale
+// (il n'envoie aucun mouvement de tête : seul son regard côté serveur change, pas la direction de la flèche).
+const CENTER = [311, Y + 1.5, 311];
 
 module.exports = {
   name: 'Woolbow : arc, ballon dans la zone, tir d\'Alice, tout remis à neuf',
@@ -58,8 +59,7 @@ module.exports = {
     assert.ok(pos, `position du ballon illisible : ${posLines}`);
     const [bx, by, bz] = [Number(pos[1]), Number(pos[2]), Number(pos[3])];
     console.log(`    ballon en ${bx} ${by} ${bz} (attendu ${CENTER.join(' ')})`);
-    await ctx.raw(`/tp Alice ${bx} ${Y} ${bz - 8} facing ${bx} ${by + 0.3} ${bz}`, 400);
-    console.log(`    Alice avant tir : ${(await ctx.raw('/data get entity Alice Rotation', 300)).join(' ')} ${(await ctx.raw('/data get entity Alice Pos', 300)).join(' ')}`);
+    await ctx.raw(`/tp Alice ${bx.toFixed(1)} ${Y}.0 ${(bz - 8).toFixed(1)} facing ${bx} ${by} ${bz}`, 400);
     alice.bot.setQuickBarSlot(0);
     await sleep(300);
     // Trois essais : tension complète de l'arc (1,3 s), relâchement, puis on attend le titre de points.
@@ -71,7 +71,6 @@ module.exports = {
       await sleep(1300);
       alice.bot.deactivateItem();
       const flying = await arrowsInFlight();
-      console.log(`    flèche : ${(await ctx.raw('/data get entity @e[type=minecraft:arrow,limit=1,sort=nearest] Pos', 300)).join(' ')} ${(await ctx.raw('/data get entity @e[type=minecraft:arrow,limit=1,sort=nearest] Motion', 300)).join(' ')}`);
       console.log(`    essai ${attempt} : flèche en l'air juste après le relâchement : ${flying}`);
       try {
         shot = await alice.waitFor('title', (e) => /^(\+\d+|Malus)$/.test(e.text), { since: mark, timeout: 5000, label: 'titre de points après le tir d\'Alice' });

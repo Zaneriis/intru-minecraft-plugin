@@ -364,7 +364,6 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
             arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
             arrow.setCritical(false);
             arrows.put(arrow.getUniqueId(), new Tracked(player.getUniqueId(), arrow.getLocation().toVector()));
-            plugin.getLogger().info("[woolbow-debug] tir de " + player.getName() + " en " + arrow.getLocation().toVector() + " vitesse " + arrow.getVelocity() + " ballons " + balloons.size());
         }
         // Une flèche est rendue après chaque tir : la main secondaire redevient pleine.
         Bukkit.getScheduler().runTask(plugin, () -> {
@@ -400,9 +399,6 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
     private boolean test(Entity arrow, Tracked tracked) {
         Vector now = arrow.getLocation().toVector();
         Vector from = tracked.last;
-        if (tracked.age <= 4) {
-            plugin.getLogger().info("[woolbow-debug] flèche " + from + " -> " + now + " ballons actifs " + balloons.values().stream().filter(b -> b.entity != null).count());
-        }
         tracked.last = now;
         Vector path = now.clone().subtract(from);
         double length = path.length();
