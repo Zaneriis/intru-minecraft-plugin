@@ -191,6 +191,11 @@ public final class BukkitSumoField implements SumoField, Listener {
     }
 
     @Override
+    public boolean hasNextShrink() {
+        return layout != null && shrink != null && shrink.hasNext();
+    }
+
+    @Override
     public int nextShrink() {
         if (layout == null || shrink == null || !shrink.hasNext()) {
             return 0;

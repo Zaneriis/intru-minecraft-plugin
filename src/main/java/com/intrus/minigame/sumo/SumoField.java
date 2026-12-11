@@ -40,6 +40,9 @@ public interface SumoField {
     /** Repousse {@code victim} loin de {@code attacker} avec cette force (0,4 = un coup normal). */
     void knock(UUID attacker, UUID victim, double strength);
 
+    /** Vrai s'il reste au moins une couche à retirer (sinon plus de compte à rebours de réduction). */
+    boolean hasNextShrink();
+
     /** Prépare la prochaine couche à retirer : rend le nombre de colonnes concernées, 0 s'il n'en reste plus. */
     int nextShrink();
 

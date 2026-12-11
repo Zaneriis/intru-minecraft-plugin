@@ -67,6 +67,11 @@ class SumoGameTest {
         }
 
         @Override
+        public boolean hasNextShrink() {
+            return shrinksLeft > 0;
+        }
+
+        @Override
         public int nextShrink() {
             if (shrinksLeft == 0) {
                 shrinkLog.add("fini");
@@ -256,9 +261,20 @@ class SumoGameTest {
         // Les deux couches suivantes, puis plus rien à retirer : le compte à rebours ne repart plus.
         ticker.advance(SumoRules.SHRINK_INTERVAL_TICKS + SumoRules.BLINK_TICKS);
         ticker.advance(SumoRules.SHRINK_INTERVAL_TICKS + SumoRules.BLINK_TICKS);
-        ticker.advance(SumoRules.SHRINK_INTERVAL_TICKS);
+        display.countdowns.clear();
+        ticker.advance(SumoRules.SHRINK_INTERVAL_TICKS * 2);
         assertEquals(3, field.shrinkLog.stream().filter("retrait"::equals).count());
-        assertEquals("fini", field.shrinkLog.get(field.shrinkLog.size() - 1));
+        assertEquals("retrait", field.shrinkLog.get(field.shrinkLog.size() - 1), "plus rien à annoncer ni à retirer");
+        assertTrue(display.countdowns.isEmpty(), "plus de compte à rebours quand il ne reste aucune couche");
+    }
+
+    @Test
+    void noCountdownIsShownWhenThePlatformCannotShrink() {
+        field.shrinksLeft = 0;
+        startAll(Set.of());
+        assertTrue(display.countdowns.isEmpty());
+        ticker.advance(SumoRules.SHRINK_INTERVAL_TICKS * 2);
+        assertTrue(field.shrinkLog.isEmpty());
     }
 
     @Test

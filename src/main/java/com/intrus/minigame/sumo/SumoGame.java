@@ -111,6 +111,9 @@ public final class SumoGame implements MiniGame, SumoField.Events {
     // ------------------------------------------------- la plateforme rétrécit
 
     private void shrinkCountdown() {
+        if (!field.hasNextShrink()) {
+            return; // plus aucune couche à retirer : pas de réduction annoncée pour rien
+        }
         display.countdown(audience(), MessageKind.COUNTDOWN, "Réduction de la plateforme", SumoRules.SHRINK_INTERVAL_TICKS);
         later(SumoRules.SHRINK_INTERVAL_TICKS, this::warnShrink);
     }
