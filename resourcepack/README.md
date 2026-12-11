@@ -66,7 +66,7 @@ Pour livrer un vrai asset, il suffit de remplacer le fichier au même chemin.
 | `presenter.talk2` | `\uE016` |
 | `presenter.talk3` | `\uE017` |
 
-  Les images du présentateur (256×256, personnage recentré à l'horizontale) sont affichées dans la barre d'action : `height` 192, `ascent` 151, ce qui pose
+  Les images du présentateur (127×256 : le jeu centre une image sur sa largeur réelle, jusqu'à la dernière colonne non transparente, donc l'image est rognée à gauche pour que le centre du personnage tombe au milieu de l'écran, et la dernière colonne touche le bord droit) sont affichées dans la barre d'action : `height` 192, `ascent` 151, ce qui pose
   leur bas juste au-dessus de la barre d'objets. Pour les monter ou les descendre, changer `ascent` dans `hud.json`
   (plus grand = plus haut) ; pour les agrandir, changer `height` (et `ascent` du même écart).
 
