@@ -10,7 +10,6 @@ import com.intrus.minigame.tirreflexe.TirReflexeField;
 import com.intrus.minigame.tirreflexe.TirReflexeGame;
 import com.intrus.minigame.tirreflexe.TirReflexeRules;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -20,14 +19,12 @@ import org.junit.jupiter.api.Test;
 
 class TirReflexeGameTest {
 
-    /** Monde simulé : les cibles sortent tout de suite de leur capsule, sauf si le test dit le contraire. */
+    /** Monde simulé : note ce qu'on lui demande. */
     private static final class FakeField implements TirReflexeField {
-        int slots = 4;
-        boolean emergeAtOnce = true;
+        boolean hasTarget = true;
         final List<Boolean> spawned = new ArrayList<>();
         final List<Integer> traps = new ArrayList<>();
         final List<Integer> discarded = new ArrayList<>();
-        final Set<Integer> emerged = new HashSet<>();
         final List<List<UUID>> equipped = new ArrayList<>();
         boolean shooting;
         int cleanups;
@@ -35,8 +32,8 @@ class TirReflexeGameTest {
         Events events;
 
         @Override
-        public int slots() {
-            return slots;
+        public boolean hasTarget() {
+            return hasTarget;
         }
 
         @Override
@@ -55,18 +52,9 @@ class TirReflexeGameTest {
         }
 
         @Override
-        public int spawn(int slot, boolean good) {
+        public int spawn(boolean good) {
             spawned.add(good);
-            int id = spawned.size();
-            if (emergeAtOnce) {
-                emerged.add(id);
-            }
-            return id;
-        }
-
-        @Override
-        public boolean emerged(int targetId) {
-            return emerged.contains(targetId);
+            return spawned.size();
         }
 
         @Override
@@ -205,7 +193,7 @@ class TirReflexeGameTest {
         assertEquals(3, field.sparkles);
     }
 
-    /** Une cible est en jeu : sortie de sa capsule (le « pop » est joué) et sa trappe n'est pas encore ouverte. */
+    /** Une cible est en jeu : apparue (le « pop » est joué) et pas encore disparue. */
     private boolean targetInPlay() {
         return !field.spawned.isEmpty()
                 && display.soundCount(Sounds.TIR_POP) == field.spawned.size()
@@ -273,7 +261,7 @@ class TirReflexeGameTest {
     }
 
     @Test
-    void theTargetStaysThreeSecondsFromItsExitThenTheTrapOpens() {
+    void theTargetStaysThreeSecondsThenTheTrapOpensAndItIsRemovedOneSecondLater() {
         startAll(Set.of());
         int guard = 0;
         while (guard++ < 5000 && display.soundCount(Sounds.TIR_POP) == 0) {
@@ -284,17 +272,10 @@ class TirReflexeGameTest {
         assertTrue(field.traps.isEmpty());
         ticker.advance(1);
         assertEquals(List.of(1), field.traps);
+        assertEquals(1, display.soundCount(Sounds.TIR_TRAP));
         assertTrue(field.discarded.isEmpty());
         ticker.advance(TirReflexeRules.DISCARD_AFTER_TRAP_TICKS);
         assertEquals(List.of(1), field.discarded);
-    }
-
-    @Test
-    void aTargetStuckInItsCapsuleStartsCountingAfterTheTimeout() {
-        field.emergeAtOnce = false;
-        startAll(Set.of());
-        ticker.advance(TirReflexeRules.MAX_GAP_TICKS + TirReflexeRules.EMERGE_TIMEOUT_TICKS + TirReflexeRules.EMERGE_POLL_TICKS);
-        assertEquals(1, display.soundCount(Sounds.TIR_POP));
     }
 
     @Test
@@ -329,13 +310,13 @@ class TirReflexeGameTest {
     }
 
     @Test
-    void noSlotsCancelsTheTestWithAMessageAndEveryoneTied() {
-        field.slots = 0;
+    void noTargetPositionCancelsTheTestWithAMessageAndEveryoneTied() {
+        field.hasTarget = false;
         startAll(Set.of());
         ticker.advance(TirReflexeRules.END_TITLE_TICKS);
         assertEquals(1, finishes);
         assertEquals(List.of(List.of(alice, bob, carol)), result);
-        assertTrue(env.kinded.stream().anyMatch(k -> k.contains("aucun emplacement")));
+        assertTrue(env.kinded.stream().anyMatch(k -> k.contains("position de la cible n'est pas posée")));
     }
 
     @Test
