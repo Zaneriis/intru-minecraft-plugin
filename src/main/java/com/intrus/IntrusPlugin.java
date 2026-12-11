@@ -23,6 +23,8 @@ import com.intrus.minigame.DummyMiniGame;
 import com.intrus.minigame.bonbloc.BonBlocGame;
 import com.intrus.minigame.bonbloc.BonBlocGuard;
 import com.intrus.minigame.bonbloc.BukkitBonBlocField;
+import com.intrus.minigame.infection.BukkitInfectionField;
+import com.intrus.minigame.infection.InfectionGame;
 import com.intrus.setup.BukkitSetupView;
 import com.intrus.setup.SetupListener;
 import com.intrus.setup.SetupManager;
@@ -73,6 +75,14 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new BonBlocGame(bonBlocField, display, new Random())));
         getServer().getPluginManager().registerEvents(bonBlocGuard, this);
+        BukkitInfectionField infectionField = new BukkitInfectionField(this);
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.INFECTION,
+                "Infection",
+                "Un joueur va être infecté. Chaque coup d'un infecté contamine un survivant. Le dernier survivant gagne.",
+                false,
+                () -> new InfectionGame(infectionField, display, new Random())));
+        getServer().getPluginManager().registerEvents(infectionField, this);
         com.intrus.minigame.tirreflexe.BukkitTirReflexeField tirField =
                 new com.intrus.minigame.tirreflexe.BukkitTirReflexeField(this, arenas, new Random());
         registry.register(new MiniGameRegistry.Entry(

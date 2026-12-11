@@ -32,6 +32,12 @@ public final class ArenaDefinitions {
     /** Nombre maximum de planchers ; seul le premier est obligatoire. */
     public static final int BON_BLOC_FLOORS = 6;
 
+    /**
+     * Infection : une arène fermée avec obstacles. Il suffit d'y poser les spawns des joueurs et le point spectateur
+     * (les types par défaut) : l'épreuve ne modifie aucun bloc.
+     */
+    public static final String INFECTION = "infection";
+
     public static final String ARENE_COIN = "arene_coin";
     public static final String BON_BLOC_SPAWN = "bonbloc_spawn";
 
@@ -106,6 +112,9 @@ public final class ArenaDefinitions {
     public static String title(String gameId) {
         if (BON_BLOC.equals(gameId)) {
             return "Le bon bloc";
+        }
+        if (INFECTION.equals(gameId)) {
+            return "Infection";
         }
         if (TIR_REFLEXE.equals(gameId)) {
             return "Tir réflexe";

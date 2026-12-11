@@ -446,6 +446,30 @@ class GameSessionTest {
     }
 
     @Test
+    void anAveragedPlayerGetsTheAverageOfTheOthersWhoAreScoredAmongNMinusOne() {
+        List<MiniGameContext> contexts = new ArrayList<>();
+        registry.register(new Entry("capture", "Capture", "r", true, () -> new MiniGame() {
+            @Override
+            public void start(MiniGameContext context) {
+                contexts.add(context);
+            }
+        }));
+        GameSession s = new GameSession(
+                settings(2, true), env, ticker, registry, VotePhase.NONE, new Random(1),
+                List.of(alice, bob, carol), List.of("capture", "test-a"), 2, () -> {});
+        s.start();
+        s.skip();
+        s.skip();
+        s.skip();
+        // Bob (patient zéro) est classé au milieu pour l'affichage : Alice et Carol suivent le barème à 2 joueurs
+        // (20 et 10 points), Bob reçoit leur moyenne sur 3 joueurs : 10 × 3 / 2 = 15.
+        contexts.get(0).finish(List.of(List.of(alice), List.of(bob), List.of(carol)), bob);
+        assertEquals(120, s.scores().get(alice));
+        assertEquals(115, s.scores().get(bob));
+        assertEquals(110, s.scores().get(carol));
+    }
+
+    @Test
     void playersMissingFromTheRankingAreLastAndUnknownOnesAreIgnored() {
         List<MiniGameContext> contexts = new ArrayList<>();
         registry.register(new Entry("capture", "Capture", "r", true, () -> new MiniGame() {
