@@ -152,11 +152,22 @@ class GameSessionDisplayTest {
     void skippingThePresentationStopsThePresenter() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(2 * GameSession.FADE_TICKS + 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + 1);
         int before = display.presenterCleared;
         s.skip();
         assertTrue(display.presenterCleared > before);
         assertTrue(display.stoppedSounds.contains(Sounds.PRESENTER_TALK));
+    }
+
+    @Test
+    void skippingDuringTheArrivalPauseNeverStartsThePresenter() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + 1); // arrivé, le présentateur n'a pas encore parlé
+        assertEquals(0, display.soundCount(Sounds.PRESENTER_TALK));
+        s.skip();
+        ticker.advance(GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks());
+        assertEquals(0, display.soundCount(Sounds.PRESENTER_TALK));
     }
 
     @Test

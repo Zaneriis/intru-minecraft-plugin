@@ -50,7 +50,7 @@ public final class GameSession {
     static final long FADE_TICKS = 10;
 
     /**
-     * Après la roue, les joueurs attendent 3 s dans la salle du conseil, sans compte à rebours, puis sont téléportés
+     * Après la roue, les joueurs attendent 6 s dans la salle du conseil, sans compte à rebours, puis sont téléportés
      * directement sur l'épreuve (où les règles, le « prêt » et le 3, 2, 1 se passent).
      */
     static final long BRIEFING_WAIT_TICKS = 120;
