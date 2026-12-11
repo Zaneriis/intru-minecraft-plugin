@@ -41,6 +41,15 @@ public final class ArenaDefinitions {
     public static final String ARENE_COIN = "arene_coin";
     public static final String BON_BLOC_SPAWN = "bonbloc_spawn";
 
+    /**
+     * Les coffres de mémoire : des coffres (vrais blocs) posés par l'admin, un point « coffre » debout sur chacun.
+     * On pose le maximum (60, pour 15 joueurs × 4) ; la partie en tire joueurs × 4 (au moins 16) au hasard.
+     */
+    public static final String COFFRES = "coffres";
+
+    public static final String COFFRE = "coffre";
+    public static final int COFFRES_MAX = 60;
+
     public static String plancherCorner(int floor) {
         return "plancher" + floor + "_coin";
     }
@@ -104,6 +113,12 @@ public final class ArenaDefinitions {
                     PointType.block(TIR_CIBLE_TRAPPE, "Cible : trappe (où elle atterrit)", 1, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
+        if (COFFRES.equals(gameId)) {
+            return List.of(
+                    new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
+                    PointType.block(COFFRE, "Coffre", COFFRES_MAX, false),
+                    new PointType(SPECTATEUR, "Point spectateur", 1));
+        }
         return List.of(new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS), new PointType(SPECTATEUR, "Point spectateur", 1));
     }
 
@@ -120,6 +135,9 @@ public final class ArenaDefinitions {
         }
         if (TIR_REFLEXE.equals(gameId)) {
             return "Tir réflexe";
+        }
+        if (COFFRES.equals(gameId)) {
+            return "Les coffres de mémoire";
         }
         return COMMUN.equals(gameId) ? "Salle du conseil" : gameId;
     }

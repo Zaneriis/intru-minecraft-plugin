@@ -146,11 +146,15 @@ Rien : les animations (golem, enclume, piston, explosion) utilisent des entités
 
 ### Les coffres de mémoire
 
+Le code utilise les caractères `■` et `□` pour la jauge du crochetage (barre d'action) : les icônes `icon.lock`, `icon.unlock`, `icon.bar_empty` et `icon.bar_full` du pack ne servent pas ici. Musique : « Spot the Sneak », comme Le bon bloc.
+
 | Statut | Clé | Ce que je voudrais | Utilisé pour | Priorité | En attendant |
 |---|---|---|---|---|---|
-| ⬜ | `icon.lock` (police) | Cadenas fermé, 9 × 9 | Barre d'action pendant le crochetage | Souhaité | Caractère `🔒` (rendu incertain dans la police vanilla) |
-| ⬜ | `icon.unlock` (police) | Cadenas ouvert, 9 × 9 | Coffre déverrouillé | Souhaité | Caractère `🔓` |
-| ⬜ | `icon.bar_empty` / `icon.bar_full` (police) | Case de jauge vide et pleine, 9 × 9, en niveaux de gris (le code la colore à la couleur du joueur) | Jauge de 10 cases du crochetage | Optionnel | Caractères `□` et `■` |
+| ⬜ | `coffres.unlock` (son) | Cliquetis de crochetage, court | Un joueur commence à crocheter un coffre (lui seul) | Optionnel | `block.chest.locked` |
+| ⬜ | `coffres.open` (son) | Couvercle qui s'ouvre, avec un petit éclat | Le coffre s'ouvre et son contenu surgit (tous) | Optionnel | `block.chest.open` |
+| ⬜ | `coffres.gain` (son) | Petit gain agréable | Pommes gagnées (le joueur) | Optionnel | `entity.experience_orb.pickup` |
+| ⬜ | `coffres.loss` (son) | Grognement dégoûté | Chair putréfiée (le joueur) | Optionnel | `entity.zombie_villager.hurt` |
+| ⬜ | `coffres.hint` (son) | Note claire et tenue : le code la joue à 4 hauteurs (grave pour 1 pomme, aiguë pour 4) | Pouvoir de l'intrus, quand il vise un coffre à moins de 6 blocs | Souhaité | `block.note_block.bell` |
 
 ### Trouve ton bloc
 

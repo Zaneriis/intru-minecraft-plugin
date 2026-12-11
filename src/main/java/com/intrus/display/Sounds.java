@@ -59,4 +59,16 @@ public final class Sounds {
     public static final String TIR_HIT = "minecraft:entity.arrow.hit_player";
     public static final String TIR_VILLAGER_HURT = "minecraft:entity.villager.hurt";
     public static final String TIR_MISS = "minecraft:block.note_block.basedrum";
+
+    // Sons des coffres de mémoire (replis vanilla dans sounds.json).
+    /** Un joueur commence à crocheter un coffre. */
+    public static final String COFFRES_UNLOCK = "dulia:coffres.unlock";
+    /** Le coffre s'ouvre et son contenu surgit : entendu de tous. */
+    public static final String COFFRES_OPEN = "dulia:coffres.open";
+    /** Pommes gagnées : entendu du joueur. */
+    public static final String COFFRES_GAIN = "dulia:coffres.gain";
+    /** Chair putréfiée : entendu du joueur. */
+    public static final String COFFRES_LOSS = "dulia:coffres.loss";
+    /** Note de l'intrus quand il vise un coffre de pommes ; la hauteur donne le nombre de pommes. */
+    public static final String COFFRES_HINT = "dulia:coffres.hint";
 }
