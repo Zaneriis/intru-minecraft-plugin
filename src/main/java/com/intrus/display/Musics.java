@@ -15,10 +15,10 @@ public final class Musics {
 
     private Musics() {}
 
-    /** « Spot the Sneak » (3 min 13,5 s) : Le bon bloc. */
+    /** « Spot the Sneak » (3 min 13,5 s) : Le bon bloc et Les coffres de mémoire. */
     public static final Music SPOT_THE_SNEAK = new Music("dulia:music.spot_the_sneak", 3871);
 
-    private static final Map<String, Music> BY_GAME = Map.of(ArenaDefinitions.BON_BLOC, SPOT_THE_SNEAK);
+    private static final Map<String, Music> BY_GAME = Map.of(ArenaDefinitions.BON_BLOC, SPOT_THE_SNEAK, ArenaDefinitions.COFFRES, SPOT_THE_SNEAK);
 
     /** La musique de l'épreuve {@code gameId}, s'il y en a une. */
     public static Optional<Music> forGame(String gameId) {

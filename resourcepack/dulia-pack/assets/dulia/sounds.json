@@ -258,5 +258,45 @@
         "stream": true
       }
     ]
+  },
+  "coffres.unlock": {
+    "sounds": [
+      {
+        "name": "minecraft:block.chest.locked",
+        "type": "event"
+      }
+    ]
+  },
+  "coffres.open": {
+    "sounds": [
+      {
+        "name": "minecraft:block.chest.open",
+        "type": "event"
+      }
+    ]
+  },
+  "coffres.gain": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.experience_orb.pickup",
+        "type": "event"
+      }
+    ]
+  },
+  "coffres.loss": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie_villager.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "coffres.hint": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event"
+      }
+    ]
   }
 }

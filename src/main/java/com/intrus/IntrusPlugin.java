@@ -23,6 +23,8 @@ import com.intrus.minigame.DummyMiniGame;
 import com.intrus.minigame.bonbloc.BonBlocGame;
 import com.intrus.minigame.bonbloc.BonBlocGuard;
 import com.intrus.minigame.bonbloc.BukkitBonBlocField;
+import com.intrus.minigame.coffres.BukkitCoffresField;
+import com.intrus.minigame.coffres.CoffresGame;
 import com.intrus.setup.BukkitSetupView;
 import com.intrus.setup.SetupListener;
 import com.intrus.setup.SetupManager;
@@ -73,6 +75,14 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new BonBlocGame(bonBlocField, display, new Random())));
         getServer().getPluginManager().registerEvents(bonBlocGuard, this);
+        BukkitCoffresField coffresField = new BukkitCoffresField(arenas, new Random());
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.COFFRES,
+                "Les coffres de mémoire",
+                "Mémorise le contenu des coffres : 1 à 4 pommes (+1 par pomme) ou de la chair putréfiée (−5). Tu as 1 minute pour en déverrouiller autant que tu veux, mais chaque ouverture t'immobilise 2,5 secondes.",
+                false,
+                () -> new CoffresGame(coffresField, display, new Random())));
+        getServer().getPluginManager().registerEvents(coffresField, this);
         gameManager.setSetup(new ArenaChecker(registry, arenas));
         gameManager.setTeleporter(new ArenaTeleporter(arenas));
         HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());
