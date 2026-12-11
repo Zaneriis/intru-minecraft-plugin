@@ -165,11 +165,13 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     private void seat(Player player, int index) {
         List<Spot> cushions = arenas.spots(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_COUSSIN);
         if (cushions.isEmpty()) {
+            plugin.getLogger().warning("Tir réflexe : aucun coussin posé, les joueurs ne sont pas assis (/intrus verifier).");
             return;
         }
         Spot spot = cushions.get(index % cushions.size());
         World world = Bukkit.getWorld(spot.world());
         if (world == null) {
+            plugin.getLogger().warning("Tir réflexe : monde du coussin introuvable (" + spot.world() + "), les joueurs ne sont pas assis.");
             return;
         }
         Location at = location(world, spot);
