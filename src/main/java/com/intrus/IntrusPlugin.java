@@ -25,6 +25,8 @@ import com.intrus.minigame.bonbloc.BonBlocGuard;
 import com.intrus.minigame.bonbloc.BukkitBonBlocField;
 import com.intrus.minigame.coffres.BukkitCoffresField;
 import com.intrus.minigame.coffres.CoffresGame;
+import com.intrus.minigame.couloir.BukkitCouloirField;
+import com.intrus.minigame.couloir.CouloirGame;
 import com.intrus.minigame.infection.BukkitInfectionField;
 import com.intrus.minigame.infection.InfectionGame;
 import com.intrus.setup.BukkitSetupView;
@@ -103,14 +105,14 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new CoffresGame(coffresField, display, new Random())));
         getServer().getPluginManager().registerEvents(coffresField, this);
-        com.intrus.minigame.couloir.BukkitCouloirField couloirField =
-                new com.intrus.minigame.couloir.BukkitCouloirField(this, arenas, new Random());
+        BukkitCouloirField couloirField =
+                new BukkitCouloirField(this, arenas, new Random());
         registry.register(new MiniGameRegistry.Entry(
                 ArenaDefinitions.COULOIR,
                 "Le couloir des portes",
                 "Chaque rangée a une seule bonne porte. Les autres sont piégées. Le sol s'effondre derrière vous : avancez !",
                 false,
-                () -> new com.intrus.minigame.couloir.CouloirGame(couloirField, display, new Random())));
+                () -> new CouloirGame(couloirField, display, new Random())));
         getServer().getPluginManager().registerEvents(couloirField, this);
         configService.setKnownGames(registry::realIds);
         registry.setEnabledFilter(configService::enabledGames);
