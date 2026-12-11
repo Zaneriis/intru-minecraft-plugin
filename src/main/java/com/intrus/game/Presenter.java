@@ -14,9 +14,9 @@ final class Presenter {
     /** Ce qu'il dit, phrase par phrase (un message de chat chacune). */
     static final List<String> LINES = List.of(
             "Bienvenue à tous dans l'événement Intrus !",
-            "Vous allez enchaîner plusieurs épreuves, tirées au sort par la roue.",
+            "Vous allez enchaîner plusieurs épreuves, pour tenter de gagner des points.",
             "Mais attention : un intrus s'est glissé parmi vous.",
-            "Lui seul connaît son rôle, et son but est de vous faire perdre sans se faire repérer.",
+            "Lui seul connaît son rôle, il possède un avantage significatif pour gagner les épreuves.",
             "À la fin de chaque manche, vous votez pour le démasquer.",
             "Trouver l'intrus rapporte des points, et le meilleur total remporte la partie.",
             "Bonne chance… et méfiez-vous de tout le monde !");
