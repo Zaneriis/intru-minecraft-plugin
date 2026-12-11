@@ -183,8 +183,8 @@
     {
       "type": "bitmap",
       "file": "dulia:font/hud/presenter_quiet.png",
-      "ascent": 23,
-      "height": 64,
+      "ascent": 151,
+      "height": 192,
       "chars": [
         "\uE014"
       ]
@@ -192,8 +192,8 @@
     {
       "type": "bitmap",
       "file": "dulia:font/hud/presenter_talk1.png",
-      "ascent": 23,
-      "height": 64,
+      "ascent": 151,
+      "height": 192,
       "chars": [
         "\uE015"
       ]
@@ -201,8 +201,8 @@
     {
       "type": "bitmap",
       "file": "dulia:font/hud/presenter_talk2.png",
-      "ascent": 23,
-      "height": 64,
+      "ascent": 151,
+      "height": 192,
       "chars": [
         "\uE016"
       ]
@@ -210,8 +210,8 @@
     {
       "type": "bitmap",
       "file": "dulia:font/hud/presenter_talk3.png",
-      "ascent": 23,
-      "height": 64,
+      "ascent": 151,
+      "height": 192,
       "chars": [
         "\uE017"
       ]
