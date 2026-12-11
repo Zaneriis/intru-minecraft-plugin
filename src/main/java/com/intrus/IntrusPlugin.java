@@ -103,6 +103,14 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new CoffresGame(coffresField, display, new Random())));
         getServer().getPluginManager().registerEvents(coffresField, this);
+        com.intrus.minigame.chrono.BukkitChronoField chronoField = new com.intrus.minigame.chrono.BukkitChronoField(arenas);
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.CHRONO,
+                "Chrono caché",
+                "Un temps cible s'affiche. Le chrono disparaît à 5 secondes : appuie sur le bouton de ta cabine au plus près du temps cible. 3 manches.",
+                false,
+                () -> new com.intrus.minigame.chrono.ChronoGame(chronoField, display, new Random())));
+        getServer().getPluginManager().registerEvents(chronoField, this);
         gameManager.setSetup(new ArenaChecker(registry, arenas));
         gameManager.setTeleporter(new ArenaTeleporter(arenas));
         HitVote vote = new HitVote(display, () -> configService.settings().voteSeconds());

@@ -127,6 +127,9 @@ modèles d'objet sont plus nets ; sans pack, je prends des têtes « 1 », « 3 
 | ⬜ | `chrono.second` (son) | Bip neutre et court | Chaque seconde de 0 à 4, pour tous | Optionnel | `block.note_block.pling` |
 | ⬜ | `chrono.hidden` (son) | Son « mystère », différent du bip | Le chrono disparaît à 5 s | Souhaité | `block.note_block.didgeridoo` |
 | ⬜ | `chrono.tick` (son) | Tic-tac d'horloge très discret | Pouvoir : entendu par l'intrus seul à chaque seconde | Souhaité | `block.note_block.hat` à faible volume |
+| ⬜ | clic du bouton (vanilla, pas de clé du pack) | — | Le joueur appuie sur le bouton de sa cabine (lui seul) | — | `block.stone_button.click_on` joué directement |
+
+Les boutons, les cabines et le panneau d'affichage sont des blocs posés par l'admin et une entité de texte : aucun autre asset à fournir. Pas de musique pour cette épreuve.
 
 ### Le bon bloc
 
