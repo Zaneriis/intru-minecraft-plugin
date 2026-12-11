@@ -57,6 +57,8 @@ public final class TrouveBlocGame implements MiniGame {
     private int cursor = -1;
     private UUID active;
     private boolean resolving;
+    /** Vrai quand la fin du tour est déjà programmée (recachage puis tour suivant) : le départ du joueur n'y change rien. */
+    private boolean endingTurn;
     private int lastAim = -1;
     private boolean over;
 
@@ -185,6 +187,7 @@ public final class TrouveBlocGame implements MiniGame {
     private void startAttempt(UUID id) {
         active = id;
         resolving = false;
+        endingTurn = false;
         lastAim = -1;
         int row = progress.get(id);
         field.beginAttempt(id, row, colors.get(id));
@@ -294,6 +297,7 @@ public final class TrouveBlocGame implements MiniGame {
 
     /** Fin du tour : une seconde plus tard les blocs révélés redeviennent de la pierre, puis la main passe. */
     private void endTurnSoon(UUID id) {
+        endingTurn = true;
         later(TrouveBlocRules.HIDE_AFTER_TICKS, () -> {
             concealTurn();
             field.endTurn(id);
@@ -329,7 +333,7 @@ public final class TrouveBlocGame implements MiniGame {
     private void pollOnce() {
         pollCount++;
         refreshGone();
-        if (active != null && gone.contains(active)) {
+        if (active != null && !endingTurn && gone.contains(active)) {
             // Le joueur actif est parti : son tour s'arrête sans pénalité, les blocs révélés sont recachés.
             UUID id = active;
             active = null;

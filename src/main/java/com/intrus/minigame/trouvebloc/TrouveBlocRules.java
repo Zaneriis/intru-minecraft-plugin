@@ -44,9 +44,4 @@ public final class TrouveBlocRules {
     public static String ordinal(int rank) {
         return rank == 1 ? "1er" : rank + "e";
     }
-
-    /** Une durée en ticks écrite en secondes pour les textes. */
-    public static String seconds(long ticks) {
-        return String.valueOf(ticks / 20);
-    }
 }

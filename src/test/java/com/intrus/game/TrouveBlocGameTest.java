@@ -525,6 +525,24 @@ class TrouveBlocGameTest {
     }
 
     @Test
+    void leavingWhileTheTurnIsAlreadyEndingDoesNotStartTwoTurns() {
+        play(Set.of());
+        UUID id = game.activePlayer();
+        field.handler.broke(id, 0, wrongBlock(id, 0));
+        env.quit(id);
+        ticker.advance(TrouveBlocRules.POLL_TICKS);
+        int before = field.attempts.size();
+        ticker.advance(TrouveBlocRules.HIDE_AFTER_TICKS + TrouveBlocRules.NEXT_TURN_TICKS + 10);
+        assertEquals(before + 1, field.attempts.size(), "un seul tour suivant");
+        UUID next = game.activePlayer();
+        assertNotNull(next);
+        assertNotEquals(id, next);
+        ticker.advance(5);
+        assertEquals(next, game.activePlayer());
+        assertEquals(before + 1, field.attempts.size());
+    }
+
+    @Test
     void whenOnlyOnePlayerIsLeftTheGameEndsAndTheOthersAreRankedAfterTheFinishers() {
         play(Set.of());
         UUID first = game.activePlayer();
