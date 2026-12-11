@@ -54,11 +54,12 @@ module.exports = {
 
     // 5. Alice tire : placée à 8 blocs, orientée vers le ballon (sa position est lue sur le serveur). La flèche touche : « +N » ou « Malus » selon la couleur.
     const posLines = (await ctx.raw('/data get entity @e[type=minecraft:item_display,tag=intrus_ballon,limit=1] Pos', 500)).join(' | ');
-    const pos = /\[(-?[\d.]+)d, (-?[\d.]+)d, (-?[\d.]+)d\]/.exec(posLines);
+    const pos = /item_display(-?[\d.]+)d(-?[\d.]+)d(-?[\d.]+)d/.exec(posLines);
     assert.ok(pos, `position du ballon illisible : ${posLines}`);
     const [bx, by, bz] = [Number(pos[1]), Number(pos[2]), Number(pos[3])];
     console.log(`    ballon en ${bx} ${by} ${bz} (attendu ${CENTER.join(' ')})`);
     await ctx.raw(`/tp Alice ${bx} ${Y} ${bz - 8} facing ${bx} ${by + 0.3} ${bz}`, 400);
+    console.log(`    Alice avant tir : ${(await ctx.raw('/data get entity Alice Rotation', 300)).join(' ')} ${(await ctx.raw('/data get entity Alice Pos', 300)).join(' ')}`);
     alice.bot.setQuickBarSlot(0);
     await sleep(300);
     // Trois essais : tension complète de l'arc (1,3 s), relâchement, puis on attend le titre de points.
@@ -70,6 +71,7 @@ module.exports = {
       await sleep(1300);
       alice.bot.deactivateItem();
       const flying = await arrowsInFlight();
+      console.log(`    flèche : ${(await ctx.raw('/data get entity @e[type=minecraft:arrow,limit=1,sort=nearest] Pos', 300)).join(' ')} ${(await ctx.raw('/data get entity @e[type=minecraft:arrow,limit=1,sort=nearest] Motion', 300)).join(' ')}`);
       console.log(`    essai ${attempt} : flèche en l'air juste après le relâchement : ${flying}`);
       try {
         shot = await alice.waitFor('title', (e) => /^(\+\d+|Malus)$/.test(e.text), { since: mark, timeout: 5000, label: 'titre de points après le tir d\'Alice' });
