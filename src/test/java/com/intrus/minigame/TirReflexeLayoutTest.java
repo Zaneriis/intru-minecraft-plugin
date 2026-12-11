@@ -68,4 +68,9 @@ class TirReflexeLayoutTest {
     void theTargetIsRemovedBeforeTheNextOneCanAppear() {
         assertTrue(TirReflexeRules.DISCARD_AFTER_TRAP_TICKS < TirReflexeRules.MIN_GAP_TICKS);
     }
+
+    @Test
+    void targetsAppearWithAnAmplitudeOfOneAndAHalfSeconds() {
+        assertEquals(30, TirReflexeRules.MAX_GAP_TICKS - TirReflexeRules.MIN_GAP_TICKS);
+    }
 }

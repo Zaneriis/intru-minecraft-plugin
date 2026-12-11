@@ -12,6 +12,7 @@ module.exports = {
     await ctx.waitPhase('COUNCIL');
     await ctx.cmd('setintrus Bob', 400);
     await ctx.cmd('skip', 400); // rôle puis roue
+    await ctx.cmd('skip', 400); // attribution de l'intrus : /skip ne la saute plus, un 2e passe à la roue
     const bob = ctx.players.Bob;
     await bob.waitFor('chat', (e) => e.text.includes("Tu es l'intrus !"), { label: 'Bob apprend son rôle' });
     const others = [ctx.admin, ctx.players.Alice, ctx.players.Carol];

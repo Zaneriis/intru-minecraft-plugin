@@ -41,6 +41,7 @@ module.exports = {
     await expectBelowName(watcher, from, true, 'points visibles dans la salle du conseil');
 
     await ctx.cmd('skip', 300); // rôle puis roue
+    await ctx.cmd('skip', 300); // attribution de l'intrus : /skip ne la saute plus, un 2e passe à la roue
     await ctx.waitStatus(/étape WHEEL/, 5000);
     await ctx.cmd('skip', 300); // arrivée sur l'épreuve
     await ctx.waitPhase('BRIEFING', 10000);

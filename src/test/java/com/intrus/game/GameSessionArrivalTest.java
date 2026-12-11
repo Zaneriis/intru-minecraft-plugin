@@ -84,6 +84,7 @@ class GameSessionArrivalTest {
         GameSession s = session();
         s.start();
         s.skip(); // rôle puis roue
+        s.skip(); // attribution de l'intrus
         assertEquals(Phase.WHEEL, s.phase());
         events.clear();
         display.countdowns.clear();
@@ -105,6 +106,7 @@ class GameSessionArrivalTest {
         GameSession s = session();
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip(); // arrivée sur l'épreuve
         assertEquals(Phase.BRIEFING, s.phase());
         assertEquals(List.of("arène", "prepare"), events.subList(events.indexOf("arène"), events.size()));
@@ -121,6 +123,7 @@ class GameSessionArrivalTest {
         GameSession s = session();
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         env.quit(bob);
         s.onPlayerQuit(bob);
         s.skip();
@@ -132,6 +135,7 @@ class GameSessionArrivalTest {
         GameSession s = session();
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.stop();
         assertTrue(events.contains("stop"));
@@ -159,6 +163,7 @@ class GameSessionArrivalTest {
                 new Random(1), List.of(alice, bob, carol), List.of("boum"), 2, () -> {});
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         assertTrue(env.said("Erreur dans l'épreuve"));
         s.skip();
@@ -173,6 +178,7 @@ class GameSessionArrivalTest {
         GameSession s = session();
         s.start();
         s.skip(); // conseil → roue
+        s.skip(); // attribution de l'intrus
         // On laisse la roue se jouer jusqu'à l'arrivée en phase « règles », avant la fin du fondu.
         for (int i = 0; i < 100_000 && s.phase() != Phase.BRIEFING; i++) {
             ticker.advance(1);

@@ -22,6 +22,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
@@ -32,6 +33,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -56,6 +58,9 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     /** Une flèche qui n'a rien touché au bout de ce délai est retirée et comptée perdue (tir vers le ciel). */
     private static final long ARROW_LIFETIME_TICKS = 100;
     private static final int QUICK_CHARGE_LEVEL = 1;
+    /** Hauteur du siège par rapport au haut du bloc coussin (à régler à l'œil : 0 = assis dans le coussin). */
+    private static final double SEAT_OFFSET = 0.0;
+    private int seatIndex;
 
     /** La cible et le bloc de trappe qui la reçoit, mémorisé à l'apparition (retirer le point en cours d'épreuve n'y change rien). */
     private record Target(Entity entity, Block trap) {}
@@ -82,6 +87,8 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     private final Map<UUID, ItemStack[]> saved = new HashMap<>();
     private final Map<UUID, ItemStack> savedOffHand = new HashMap<>();
     private final Set<UUID> protectedPlayers = new HashSet<>();
+    /** Le siège invisible de chaque joueur assis sur son coussin. */
+    private final Map<UUID, ArmorStand> seats = new HashMap<>();
 
     public BukkitTirReflexeField(Plugin plugin, Arenas arenas, Random random) {
         this.plugin = plugin;
@@ -150,6 +157,59 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
             }
             player.setInvulnerable(true);
             protectedPlayers.add(id);
+            seat(player, seatIndex++);
+        }
+    }
+
+    /** Téléporte le joueur assis sur son coussin (un par joueur, dans l'ordre) : un siège invisible le retient. */
+    private void seat(Player player, int index) {
+        List<Spot> cushions = arenas.spots(ArenaDefinitions.TIR_REFLEXE, ArenaDefinitions.TIR_COUSSIN);
+        if (cushions.isEmpty()) {
+            plugin.getLogger().warning("Tir réflexe : aucun coussin posé, les joueurs ne sont pas assis (/intrus verifier).");
+            return;
+        }
+        Spot spot = cushions.get(index % cushions.size());
+        World world = Bukkit.getWorld(spot.world());
+        if (world == null) {
+            plugin.getLogger().warning("Tir réflexe : monde du coussin introuvable (" + spot.world() + "), les joueurs ne sont pas assis.");
+            return;
+        }
+        Location at = location(world, spot);
+        Spot target = position();
+        if (target != null && target.world().equals(spot.world())) {
+            // Face à la cible.
+            at.setDirection(new org.bukkit.util.Vector(target.x() - spot.x(), target.y() - spot.y() - 1.0, target.z() - spot.z()));
+        }
+        player.teleport(at);
+        ArmorStand stand = world.spawn(at.clone().add(0, SEAT_OFFSET, 0), ArmorStand.class, s -> {
+            s.setInvisible(true);
+            s.setMarker(true);
+            s.setGravity(false);
+            s.setInvulnerable(true);
+            s.setSilent(true);
+            s.setPersistent(false);
+            s.addScoreboardTag("intrus_siege");
+        });
+        seats.put(player.getUniqueId(), stand);
+        stand.addPassenger(player);
+    }
+
+    /** Un joueur assis ne peut pas se relever. */
+    @EventHandler
+    public void onDismount(EntityDismountEvent event) {
+        if (event.getEntity() instanceof Player player) {
+            ArmorStand stand = seats.get(player.getUniqueId());
+            if (stand != null && stand.equals(event.getDismounted())) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    private void unseat(UUID id) {
+        ArmorStand stand = seats.remove(id); // d'abord retiré de la liste : le départ du siège n'est plus refusé
+        if (stand != null) {
+            stand.eject();
+            stand.remove();
         }
     }
 
@@ -409,7 +469,9 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
         }
         arrows.clear();
         release(new ArrayList<>(saved.keySet()));
+        new ArrayList<>(seats.keySet()).forEach(this::unseat);
         protectedPlayers.clear();
+        seatIndex = 0;
     }
 
     /** Rend à ces joueurs leur barre d'inventaire, leur main secondaire et leur vulnérabilité. */
@@ -428,6 +490,7 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
             if (player != null && protectedPlayers.contains(id)) {
                 player.setInvulnerable(false);
             }
+            unseat(id);
             protectedPlayers.remove(id);
         }
     }

@@ -141,7 +141,8 @@ class GameSessionDisplayTest {
         ticker.advance(Presenter.POSE_TICKS * 4);
         assertEquals(PresenterPose.QUIET, display.presenterPoses.get(display.presenterPoses.size() - 1));
         // Toutes les phrases passent par le chat, et la roue prend la suite.
-        ticker.advance(Presenter.totalTicks() + GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS);
+        ticker.advance(Presenter.totalTicks() + GameSession.COUNCIL_PAUSE_TICKS + GameSession.ATTRIBUTION_TITLE_TICKS
+                + GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS);
         assertEquals(Presenter.LINES.size(),
                 display.sounds.stream().filter(x -> x.key().equals(Sounds.PRESENTER_TALK)).count());
         assertTrue(display.presenterCleared >= 1);
@@ -174,13 +175,20 @@ class GameSessionDisplayTest {
     void onlyTheIntrusGetsTheRoleTitleAndSound() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks() + 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks()
+                + GameSession.COUNCIL_PAUSE_TICKS + GameSession.ATTRIBUTION_TITLE_TICKS + 1);
         UUID intrus = s.intrus().iterator().next();
         RecordingDisplay.Title role = display.titles.stream()
-                .filter(t -> t.title().contains("l'intrus"))
+                .filter(t -> t.title().equals("Tu es l'intrus"))
                 .findFirst()
                 .orElseThrow();
         assertEquals(Set.of(intrus), role.to());
+        RecordingDisplay.Title notRole = display.titles.stream()
+                .filter(t -> t.title().equals("Tu n'es pas l'intrus"))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(notRole.to().contains(intrus));
+        assertFalse(notRole.to().isEmpty());
         RecordingDisplay.Sound sound = display.sounds.stream()
                 .filter(x -> x.key().equals(Sounds.ROLE))
                 .findFirst()
@@ -192,8 +200,13 @@ class GameSessionDisplayTest {
     void theRoleTitleStaysAloneOnScreenBeforeTheWheelStarts() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks() + 1);
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().contains("l'intrus")));
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks()
+                + GameSession.COUNCIL_PAUSE_TICKS + 1);
+        // D'abord « Attribution de l'intrus : » pour tout le monde, sans rôle encore.
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Attribution de l'intrus :")));
+        assertTrue(display.titles.stream().noneMatch(t -> t.title().equals("Tu es l'intrus")));
+        ticker.advance(GameSession.ATTRIBUTION_TITLE_TICKS);
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Tu es l'intrus")));
         assertTrue(display.wheels.isEmpty());
         ticker.advance(GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS - 2);
         assertTrue(display.wheels.isEmpty());
@@ -399,6 +412,26 @@ class GameSessionDisplayTest {
     }
 
     @Test
+    void spectatorsDoNotGetTheNotIntrusTitleAndSkippingTheAttributionTitleGoesToTheWheel() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks()
+                + GameSession.COUNCIL_PAUSE_TICKS + GameSession.ATTRIBUTION_TITLE_TICKS + 1);
+        RecordingDisplay.Title notRole = display.titles.stream()
+                .filter(t -> t.title().equals("Tu n'es pas l'intrus"))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(notRole.to().contains(spectator));
+
+        GameSession s2 = session(1);
+        s2.start();
+        s2.skip(); // présentation passée : titre « Attribution de l'intrus : »
+        assertEquals(GameSession.Phase.COUNCIL, s2.phase());
+        s2.skip(); // /skip pendant ce titre : direct à la roue
+        assertEquals(GameSession.Phase.WHEEL, s2.phase());
+    }
+
+    @Test
     void skipNeverLeavesTheScreenBlackAndSkipsTheFades() {
         GameSession s = session(1);
         s.start();
@@ -406,6 +439,7 @@ class GameSessionDisplayTest {
         assertTrue(lastBlack());
         s.skip();
         assertFalse(lastBlack());
+        s.skip();
         s.skip();
         s.skip();
         s.skip();
