@@ -400,4 +400,34 @@ class GameManagerTest {
         assertTrue(refused.message().contains("start force"));
         assertTrue(manager.start(true).ok());
     }
+
+    @Test
+    void gamesKeyIgnoresExcludedIncompleteArenasAndRefusesWhenNothingPlayable() {
+        MiniGameRegistry real = new MiniGameRegistry();
+        real.register(new MiniGameRegistry.Entry("infection", "Infection", "règles", false, DummyMiniGame::new));
+        real.register(new MiniGameRegistry.Entry("coffres", "Coffres", "règles", false, DummyMiniGame::new));
+        config.setKnownGames(real::realIds);
+        GameManager m = new GameManager(config, env, ticker, real, new Random(1), roster);
+        m.setSetup(new SetupChecker() {
+            @Override
+            public List<String> councilBlockers(int players) {
+                return List.of();
+            }
+
+            @Override
+            public boolean isPlayable(String gameId) {
+                return gameId.equals("coffres");
+            }
+        });
+        env.join("Bob");
+        env.join("Carol");
+        // infection est incomplète : sans filtre, l'avertissement bloque le lancement.
+        assertFalse(m.start(false).ok());
+        assertTrue(config.set("games", "coffres").ok());
+        GameManager.Result ok = m.start(false);
+        assertTrue(ok.ok(), ok.message());
+        m.stop();
+        assertTrue(config.set("games", "infection").ok());
+        assertFalse(m.start(true).ok());
+    }
 }

@@ -7,6 +7,11 @@ rounds: 10
 # Score de départ de chaque joueur. Les scores négatifs sont autorisés.
 start-score: 100
 
+# Épreuves qui peuvent être tirées par la roue. Liste vide = toutes.
+# Identifiants : bon_bloc, infection, tir_reflexe, coffres, woolbow (voir /intrus verifier).
+# En jeu : /intrus config games bon_bloc,infection   (all = toutes)
+games: []
+
 placement:
   # Points de placement = step × (joueurs − rang + 1) : 40/30/20/10 à 4 joueurs.
   step: 10

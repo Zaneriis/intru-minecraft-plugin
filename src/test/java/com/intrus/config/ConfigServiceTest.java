@@ -105,4 +105,16 @@ class ConfigServiceTest {
             assertTrue(service.get(key).isPresent(), key);
         }
     }
+
+    @Test
+    void gamesKeyRestrictsTheWheel() {
+        service.setKnownGames(() -> java.util.List.of("bon_bloc", "infection"));
+        assertTrue(service.enabledGames().isEmpty());
+        assertTrue(service.set("games", "Bon_Bloc, infection").ok());
+        assertEquals(java.util.Set.of("bon_bloc", "infection"), service.enabledGames());
+        assertFalse(service.set("games", "bon_bloc,nimporte").ok());
+        assertEquals(2, service.enabledGames().size());
+        assertTrue(service.set("games", "all").ok());
+        assertTrue(service.enabledGames().isEmpty());
+    }
 }
