@@ -52,6 +52,10 @@ public final class Sounds {
     public static final String INFECTION_CONVERT = "minecraft:entity.zombie_villager.converted";
 
 
+    // Son du Sumo : les autres sons sont ceux du Bon bloc (voir intrus/SONS.md).
+    /** Un joueur gagne +0,25 de recul (tous les 25 coups) : entendu de lui seul. */
+    public static final String SUMO_LEVEL_UP = "minecraft:block.amethyst_block.resonate";
+
     // Son de Tir réflexe : l'alerte de l'intrus est un son vanilla joué directement (pas de clé du pack).
     /** Le « non » d'un villageois : l'intrus l'entend 0,2 s avant chaque villageois. */
     public static final String TIR_WARNING = "minecraft:entity.villager.no";

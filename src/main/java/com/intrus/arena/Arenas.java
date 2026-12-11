@@ -105,6 +105,9 @@ public final class Arenas {
         if (ArenaDefinitions.TIR_REFLEXE.equals(gameId)) {
             return com.intrus.minigame.tirreflexe.TirReflexeLayout.issues(this);
         }
+        if (ArenaDefinitions.SUMO.equals(gameId)) {
+            return com.intrus.minigame.sumo.SumoLayout.issues(this);
+        }
         return ArenaDefinitions.BON_BLOC.equals(gameId)
                 ? com.intrus.minigame.bonbloc.BonBlocLayout.issues(this)
                 : List.of();

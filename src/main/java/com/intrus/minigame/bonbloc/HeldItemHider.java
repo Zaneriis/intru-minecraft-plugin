@@ -25,9 +25,17 @@ import org.bukkit.plugin.Plugin;
 public final class HeldItemHider extends PacketAdapter {
 
     private final Set<Integer> hidden = ConcurrentHashMap.newKeySet();
+    private final EnumWrappers.ItemSlot slot;
 
+    /** Cache la main principale (Le bon bloc, Infection). */
     public HeldItemHider(Plugin plugin) {
+        this(plugin, EnumWrappers.ItemSlot.MAINHAND);
+    }
+
+    /** Cache l'objet de cet emplacement (Sumo : la seconde main de l'intrus). */
+    public HeldItemHider(Plugin plugin, EnumWrappers.ItemSlot slot) {
         super(plugin, ListenerPriority.HIGH, PacketType.Play.Server.ENTITY_EQUIPMENT);
+        this.slot = slot;
     }
 
     public void register() {
@@ -57,8 +65,8 @@ public final class HeldItemHider extends PacketAdapter {
         List<Pair<EnumWrappers.ItemSlot, ItemStack>> pairs = packet.getSlotStackPairLists().read(0);
         List<Pair<EnumWrappers.ItemSlot, ItemStack>> rewritten = new ArrayList<>(pairs.size());
         for (Pair<EnumWrappers.ItemSlot, ItemStack> pair : pairs) {
-            rewritten.add(pair.getFirst() == EnumWrappers.ItemSlot.MAINHAND
-                    ? new Pair<>(EnumWrappers.ItemSlot.MAINHAND, new ItemStack(Material.AIR))
+            rewritten.add(pair.getFirst() == slot
+                    ? new Pair<>(slot, new ItemStack(Material.AIR))
                     : pair);
         }
         packet.getSlotStackPairLists().write(0, rewritten);
