@@ -412,6 +412,26 @@ class GameSessionDisplayTest {
     }
 
     @Test
+    void spectatorsDoNotGetTheNotIntrusTitleAndSkippingTheAttributionTitleGoesToTheWheel() {
+        GameSession s = session(1);
+        s.start();
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks()
+                + GameSession.COUNCIL_PAUSE_TICKS + GameSession.ATTRIBUTION_TITLE_TICKS + 1);
+        RecordingDisplay.Title notRole = display.titles.stream()
+                .filter(t -> t.title().equals("Tu n'es pas l'intrus"))
+                .findFirst()
+                .orElseThrow();
+        assertFalse(notRole.to().contains(spectator));
+
+        GameSession s2 = session(1);
+        s2.start();
+        s2.skip(); // présentation passée : titre « Attribution de l'intrus : »
+        assertEquals(GameSession.Phase.COUNCIL, s2.phase());
+        s2.skip(); // /skip pendant ce titre : direct à la roue
+        assertEquals(GameSession.Phase.WHEEL, s2.phase());
+    }
+
+    @Test
     void skipNeverLeavesTheScreenBlackAndSkipsTheFades() {
         GameSession s = session(1);
         s.start();

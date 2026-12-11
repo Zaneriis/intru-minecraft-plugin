@@ -435,7 +435,7 @@ public final class GameSession {
     }
 
     private void revealRoles() {
-        List<UUID> others = audience().stream().filter(id -> !intrus.contains(id)).toList();
+        List<UUID> others = audience().stream().filter(players::contains).filter(id -> !intrus.contains(id)).toList();
         display.title(intrus, MessageKind.ROLE, "Tu es l'intrus", "Sois discret");
         display.sound(intrus, Sounds.ROLE);
         display.title(others, MessageKind.ROLE, "Tu n'es pas l'intrus", "");
