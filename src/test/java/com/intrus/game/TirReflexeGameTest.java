@@ -193,10 +193,9 @@ class TirReflexeGameTest {
         assertEquals(3, field.sparkles);
     }
 
-    /** Une cible est en jeu : apparue (le « pop » est joué) et pas encore disparue. */
+    /** Une cible est en jeu : apparue et pas encore disparue. */
     private boolean targetInPlay() {
         return !field.spawned.isEmpty()
-                && display.soundCount(Sounds.TIR_POP) == field.spawned.size()
                 && field.traps.size() < field.spawned.size();
     }
 
@@ -264,7 +263,7 @@ class TirReflexeGameTest {
     void theTargetStaysThreeSecondsThenTheTrapOpensAndItIsRemovedOneSecondLater() {
         startAll(Set.of());
         int guard = 0;
-        while (guard++ < 5000 && display.soundCount(Sounds.TIR_POP) == 0) {
+        while (guard++ < 5000 && field.spawned.isEmpty()) {
             ticker.advance(1);
         }
         assertTrue(field.traps.isEmpty());

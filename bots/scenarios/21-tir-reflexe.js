@@ -36,11 +36,12 @@ module.exports = {
     await ctx.cmd('skip', 300);
     await ctx.cmd('skip', 300);
     await ctx.waitPhase('BRIEFING', 10000);
-    // 3. À l'arrivée : arbalète en case 1 pour tous, avertissement affiché au seul intrus.
-    for (const c of ctx.everyone) await c.waitUntil(() => c.hotbar(0) === 'crossbow', { label: `arbalète de ${c.name}`, timeout: 20000 });
+    // 3. À l'arrivée : avertissement affiché au seul intrus, pas encore d'arbalète (elle arrive après le « prêt »).
     await bob.waitFor('actionbar', (e) => e.text.includes("Un son t'avertit avant chaque villageois"), { label: 'avertissement de Bob', timeout: 20000 });
     await ctx.cmd('skip', 300);
+    for (const c of ctx.everyone) assert.notEqual(c.hotbar(0), 'crossbow', `${c.name} n'a pas encore l'arbalète avant le départ`);
     await ctx.waitPhase('RUNNING', 10000);
+    for (const c of ctx.everyone) await c.waitUntil(() => c.hotbar(0) === 'crossbow', { label: `arbalète de ${c.name} au départ`, timeout: 20000 });
     await alice.waitFor('actionbar', (e) => /1er \/ 4 · 0 points/.test(e.text), { label: 'rang et points d\'Alice', timeout: 15000 });
 
     // 4. Une cible apparaît (zombie villageois ou villageois), puis la trappe s'ouvre.

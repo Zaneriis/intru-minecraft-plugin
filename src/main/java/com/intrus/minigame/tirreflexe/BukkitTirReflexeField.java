@@ -148,9 +148,6 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
             for (int i = 0; i < HOTBAR; i++) {
                 player.getInventory().setItem(i, null);
             }
-            player.getInventory().setItem(0, crossbow());
-            player.getInventory().setItemInOffHand(new ItemStack(Material.ARROW, 64));
-            player.getInventory().setHeldItemSlot(0);
             player.setInvulnerable(true);
             protectedPlayers.add(id);
         }
@@ -160,10 +157,13 @@ public final class BukkitTirReflexeField implements TirReflexeField, Listener {
     public void setShooting(boolean on) {
         shooting = on;
         if (on) {
-            // Le système « prêt » a pu changer la case tenue : chacun reprend l'arbalète en main.
+            // Le départ est donné (tout le monde est prêt) : l'arbalète chargée arrive en case 1 et est prise en main,
+            // les flèches en main secondaire.
             for (UUID id : protectedPlayers) {
                 Player player = Bukkit.getPlayer(id);
                 if (player != null) {
+                    player.getInventory().setItem(0, crossbow());
+                    player.getInventory().setItemInOffHand(new ItemStack(Material.ARROW, 64));
                     player.getInventory().setHeldItemSlot(0);
                 }
             }
