@@ -170,6 +170,7 @@ class GameSessionDisconnectTest {
         quit(s, bob);
         s.skip(); // fin du vote : manche 2
         assertEquals(2, s.round());
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         assertEquals(Phase.BRIEFING, s.phase());
