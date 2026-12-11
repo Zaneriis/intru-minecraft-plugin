@@ -584,6 +584,10 @@ public final class GameSession {
     }
 
     private void finishRunning(int token, List<List<UUID>> groups) {
+        finishRunning(token, groups, null);
+    }
+
+    private void finishRunning(int token, List<List<UUID>> groups, UUID averaged) {
         if (token != runToken || phase != Phase.RUNNING) {
             return;
         }
@@ -618,7 +622,7 @@ public final class GameSession {
         }
 
         Map<UUID, Integer> ranks = Placement.ranks(clean);
-        Map<UUID, Integer> points = Placement.pointsFor(clean, settings.placementStep());
+        Map<UUID, Integer> points = pointsOf(clean, averaged);
         scores.addAll(points);
 
         env.broadcast(MessageKind.RESULT, "Classement de l'épreuve « " + env.gameName(currentEntry().displayName()) + " » :");
@@ -640,6 +644,31 @@ public final class GameSession {
                 startVote();
             }
         });
+    }
+
+    /**
+     * Points de chaque joueur du classement. Avec {@code averaged} (Infection : le patient zéro), les autres suivent le
+     * barème d'une épreuve à N − 1 joueurs et lui reçoit la moyenne de ces points.
+     */
+    private Map<UUID, Integer> pointsOf(List<List<UUID>> clean, UUID averaged) {
+        int step = settings.placementStep();
+        Map<UUID, Integer> points = Placement.pointsFor(clean, step);
+        if (averaged == null || !points.containsKey(averaged)) {
+            return points;
+        }
+        List<List<UUID>> others = new ArrayList<>();
+        for (List<UUID> group : clean) {
+            List<UUID> g = group.stream().filter(id -> !id.equals(averaged)).toList();
+            if (!g.isEmpty()) {
+                others.add(g);
+            }
+        }
+        Map<UUID, Integer> shifted = Placement.pointsFor(others, step);
+        Map<UUID, Integer> result = new LinkedHashMap<>();
+        for (UUID id : points.keySet()) {
+            result.put(id, id.equals(averaged) ? (int) Math.round(step * points.size() / 2.0) : shifted.get(id));
+        }
+        return result;
     }
 
     private void startVote() {
@@ -903,6 +932,11 @@ public final class GameSession {
         @Override
         public void finish(List<List<UUID>> rankingGroups) {
             finishRunning(token, rankingGroups);
+        }
+
+        @Override
+        public void finish(List<List<UUID>> rankingGroups, UUID averaged) {
+            finishRunning(token, rankingGroups, averaged);
         }
     }
 }

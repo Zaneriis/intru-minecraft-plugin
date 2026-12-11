@@ -24,4 +24,13 @@ public interface MiniGameContext {
      * absent du classement est classé dernier. Ne fait rien si l'épreuve est déjà terminée.
      */
     void finish(List<List<UUID>> rankingGroups);
+
+    /**
+     * Comme {@link #finish(List)}, mais {@code averaged} ne prend pas part au barème : les autres joueurs sont
+     * classés comme dans une épreuve à N − 1 joueurs, et lui reçoit la moyenne de ces points (Infection : le patient
+     * zéro). Il doit figurer dans {@code rankingGroups} (sa place n'est qu'indicative dans l'affichage du classement).
+     */
+    default void finish(List<List<UUID>> rankingGroups, UUID averaged) {
+        finish(rankingGroups);
+    }
 }

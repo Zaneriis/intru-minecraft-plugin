@@ -43,4 +43,10 @@ public final class Sounds {
     /** Disparition du sol : joué avec {@link #BONBLOC_VANISH}. */
     public static final String BONBLOC_POP = "dulia:bonbloc.pop";
     public static final String BONBLOC_FALL = "dulia:bonbloc.fall";
+
+    // Sons propres à l'Infection (voir intrus/SONS.md).
+    /** Un battement de cœur, de plus en plus rapide pendant les 30 dernières secondes (repli vanilla : battement du Warden). */
+    public static final String INFECTION_HEARTBEAT = "dulia:infection.heartbeat";
+    /** Un joueur vient d'être infecté : conversion d'un villageois zombie. */
+    public static final String INFECTION_CONVERT = "minecraft:entity.zombie_villager.converted";
 }

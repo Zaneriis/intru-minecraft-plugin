@@ -22,28 +22,28 @@ import org.bukkit.plugin.Plugin;
  * joueur lui-même (qui voit son bloc), donc le vrai bloc ne part jamais vers les autres clients. Les paquets partent
  * sur les threads réseau : l'ensemble des joueurs concernés est concurrent.
  */
-final class HeldItemHider extends PacketAdapter {
+public final class HeldItemHider extends PacketAdapter {
 
     private final Set<Integer> hidden = ConcurrentHashMap.newKeySet();
 
-    HeldItemHider(Plugin plugin) {
+    public HeldItemHider(Plugin plugin) {
         super(plugin, ListenerPriority.HIGH, PacketType.Play.Server.ENTITY_EQUIPMENT);
     }
 
-    void register() {
+    public void register() {
         ProtocolLibrary.getProtocolManager().addPacketListener(this);
     }
 
     /** À partir de maintenant, la main de ce joueur (identifiant d'entité) est vide pour les autres. */
-    void hide(int entityId) {
+    public void hide(int entityId) {
         hidden.add(entityId);
     }
 
-    void show(int entityId) {
+    public void show(int entityId) {
         hidden.remove(entityId);
     }
 
-    void clear() {
+    public void clear() {
         hidden.clear();
     }
 
