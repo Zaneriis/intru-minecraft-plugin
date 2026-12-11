@@ -44,4 +44,13 @@ public final class Sounds {
     /** Disparition du sol (seul son : le bruit de lave a été retiré). */
     public static final String BONBLOC_POP = "dulia:bonbloc.pop";
     public static final String BONBLOC_FALL = "dulia:bonbloc.fall";
+
+    // Sons de Tir réflexe : l'alerte de l'intrus est dans le pack, le pop réutilise celui du bon bloc, le reste est vanilla.
+    public static final String TIR_WARNING = "dulia:tir.warning";
+    /** Une cible sort de sa capsule : le même pop que Le bon bloc. */
+    public static final String TIR_POP = BONBLOC_POP;
+    public static final String TIR_TRAP = "minecraft:block.wooden_trapdoor.open";
+    public static final String TIR_HIT = "minecraft:entity.arrow.hit_player";
+    public static final String TIR_VILLAGER_HURT = "minecraft:entity.villager.hurt";
+    public static final String TIR_MISS = "minecraft:block.note_block.basedrum";
 }
