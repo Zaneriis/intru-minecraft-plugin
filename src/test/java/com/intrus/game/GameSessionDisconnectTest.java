@@ -62,6 +62,7 @@ class GameSessionDisconnectTest {
         GameSession s = session(vote);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         assertEquals(Phase.RUNNING, s.phase());
@@ -90,6 +91,7 @@ class GameSessionDisconnectTest {
         GameSession s = session(VotePhase.NONE);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         quit(s, bob);
         s.skip();
         s.skip();
@@ -121,6 +123,7 @@ class GameSessionDisconnectTest {
         s.start();
         s.setIntrus(Set.of(bob));
         s.skip();
+        s.skip(); // attribution de l'intrus
         quit(s, bob);
         assertEquals(Set.of(bob), s.intrus());
         assertFalse(env.privates.containsKey(alice));
@@ -132,6 +135,7 @@ class GameSessionDisconnectTest {
         GameSession s = session(VotePhase.NONE);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         quit(s, bob);
         env.online.add(bob);
         s.onPlayerJoin(bob);
@@ -157,6 +161,7 @@ class GameSessionDisconnectTest {
                 List.of(alice, bob, carol), List.of("capture", "capture"), 2, new AtomicInteger()::incrementAndGet);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         contexts.get(0).finish(List.of(List.of(alice), List.of(bob), List.of(carol)));
@@ -184,6 +189,7 @@ class GameSessionDisconnectTest {
         s.start();
         s.setIntrus(Set.of(bob));
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         quit(s, bob);
@@ -198,6 +204,7 @@ class GameSessionDisconnectTest {
         GameSession s = session(VotePhase.NONE);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         assertEquals(Phase.BRIEFING, s.phase());
         assertTrue(s.toggleReady(alice));
@@ -214,6 +221,7 @@ class GameSessionDisconnectTest {
         GameSession s = session(VotePhase.NONE);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         assertTrue(s.toggleReady(bob));
         quit(s, bob);

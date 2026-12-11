@@ -123,6 +123,7 @@ class GameManagerTest {
         assertEquals(1, s.totalRounds());
         assertEquals(Set.of(alice), s.intrus());
         manager.skip();
+        manager.skip(); // attribution de l'intrus
         manager.skip();
         manager.skip();
         manager.skip();

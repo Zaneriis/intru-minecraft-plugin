@@ -97,6 +97,7 @@ class GameSessionTest {
         // Le rôle n'est révélé qu'à la fin de la présentation (ici : on la passe).
         assertTrue(env.privates.isEmpty());
         s.skip();
+        s.skip(); // attribution de l'intrus
         UUID intrus = s.intrus().iterator().next();
         assertEquals(List.of("Tu es l'intrus !"), env.privates.get(intrus));
         // Personne d'autre ne reçoit rien en privé.
@@ -122,7 +123,7 @@ class GameSessionTest {
         ticker.advance(1);
         // Le rôle de l'intrus reste seul à l'écran un moment avant la roue.
         assertEquals(Phase.COUNCIL, s.phase());
-        ticker.advance(GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS - 1);
+        ticker.advance(GameSession.COUNCIL_PAUSE_TICKS + GameSession.ATTRIBUTION_TITLE_TICKS + GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS - 1);
         assertEquals(Phase.COUNCIL, s.phase());
         ticker.advance(1);
         assertEquals(Phase.WHEEL, s.phase());
@@ -194,6 +195,7 @@ class GameSessionTest {
         s.start();
         s.setIntrus(Set.of(bob));
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         assertTrue(env.broadcasts.stream().anyMatch(m -> m.contains("[Épreuve factice] L'intrus de cette manche : Bob")),
@@ -260,6 +262,7 @@ class GameSessionTest {
         // Rien n'est annoncé avant la révélation du rôle, qui ne le fait qu'une seule fois.
         assertTrue(env.privates.isEmpty());
         s.skip();
+        s.skip(); // attribution de l'intrus
         assertEquals(List.of("Tu es l'intrus !"), env.privates.get(bob));
     }
 
@@ -276,6 +279,7 @@ class GameSessionTest {
         GameSession s = session(2);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         assertEquals(Phase.RUNNING, s.phase());
@@ -291,7 +295,9 @@ class GameSessionTest {
         GameSession s = session(1);
         s.start();
         assertEquals(Phase.COUNCIL, s.phase());
-        s.skip();
+        s.skip(); // coupe la présentation : l'attribution de l'intrus a lieu
+        assertEquals(Phase.COUNCIL, s.phase());
+        s.skip(); // saute l'attribution
         assertEquals(Phase.WHEEL, s.phase());
         s.skip();
         assertEquals(Phase.BRIEFING, s.phase());
@@ -310,6 +316,7 @@ class GameSessionTest {
         GameSession s = session(3);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         assertEquals(Phase.RUNNING, s.phase());
@@ -331,6 +338,7 @@ class GameSessionTest {
         env.quit(alice);
         env.quit(bob);
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         assertTrue(s.isOver());
@@ -346,6 +354,7 @@ class GameSessionTest {
                 List.of("test-a"), 1, ended::incrementAndGet);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         assertEquals(Phase.RUNNING, s.phase());
@@ -374,6 +383,7 @@ class GameSessionTest {
         withVote.start();
         UUID intrus = withVote.intrus().iterator().next();
         withVote.skip();
+        withVote.skip(); // attribution de l'intrus
         withVote.skip();
         withVote.skip();
         withVote.skip();
@@ -393,6 +403,7 @@ class GameSessionTest {
         s.start();
         s.setIntrus(Set.of(alice));
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         s.skip();
@@ -415,6 +426,7 @@ class GameSessionTest {
                 List.of(alice, bob, carol), List.of("boom"), 2, ended::incrementAndGet);
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         assertTrue(s.isOver());
@@ -435,6 +447,7 @@ class GameSessionTest {
                 List.of(alice, bob, carol), List.of("capture", "test-a"), 2, () -> {});
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         MiniGameContext ctx = contexts.get(0);
@@ -459,6 +472,7 @@ class GameSessionTest {
                 List.of(alice, bob, carol), List.of("capture"), 2, () -> {});
         s.start();
         s.skip();
+        s.skip(); // attribution de l'intrus
         s.skip();
         s.skip();
         contexts.get(0).finish(List.of(List.of(UUID.randomUUID()), List.of(carol)));
