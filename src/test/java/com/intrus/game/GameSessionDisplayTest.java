@@ -129,7 +129,7 @@ class GameSessionDisplayTest {
     void presenterSpeaksEachLineWithTheTalkSoundThenHandsOverToTheWheel() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(2 * GameSession.FADE_TICKS + 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + 1);
         assertTrue(display.countdowns.isEmpty(), "plus de boss bar d'attente");
         // Première phrase : son joué tout de suite, poses « parle » dans l'ordre, puis repos.
         assertEquals(1, display.sounds.stream().filter(x -> x.key().equals(Sounds.PRESENTER_TALK)).count());
@@ -141,7 +141,7 @@ class GameSessionDisplayTest {
         ticker.advance(Presenter.POSE_TICKS * 4);
         assertEquals(PresenterPose.QUIET, display.presenterPoses.get(display.presenterPoses.size() - 1));
         // Toutes les phrases passent par le chat, et la roue prend la suite.
-        ticker.advance(Presenter.totalTicks() + GameSession.ROLE_TICKS);
+        ticker.advance(Presenter.totalTicks() + GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS);
         assertEquals(Presenter.LINES.size(),
                 display.sounds.stream().filter(x -> x.key().equals(Sounds.PRESENTER_TALK)).count());
         assertTrue(display.presenterCleared >= 1);
@@ -163,7 +163,7 @@ class GameSessionDisplayTest {
     void onlyTheIntrusGetsTheRoleTitleAndSound() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(2 * GameSession.FADE_TICKS + Presenter.totalTicks() + 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks() + 1);
         UUID intrus = s.intrus().iterator().next();
         RecordingDisplay.Title role = display.titles.stream()
                 .filter(t -> t.title().contains("l'intrus"))
@@ -181,10 +181,10 @@ class GameSessionDisplayTest {
     void theRoleTitleStaysAloneOnScreenBeforeTheWheelStarts() {
         GameSession s = session(1);
         s.start();
-        ticker.advance(2 * GameSession.FADE_TICKS + Presenter.totalTicks() + 1);
+        ticker.advance(2 * GameSession.FADE_TICKS + GameSession.COUNCIL_PAUSE_TICKS + Presenter.totalTicks() + 1);
         assertTrue(display.titles.stream().anyMatch(t -> t.title().contains("l'intrus")));
         assertTrue(display.wheels.isEmpty());
-        ticker.advance(GameSession.ROLE_TICKS - 2);
+        ticker.advance(GameSession.ROLE_TICKS + GameSession.PRE_WHEEL_TICKS - 2);
         assertTrue(display.wheels.isEmpty());
         ticker.advance(1);
         assertFalse(display.wheels.isEmpty());
