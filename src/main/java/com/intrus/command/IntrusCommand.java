@@ -266,9 +266,11 @@ public final class IntrusCommand implements CommandExecutor, TabCompleter {
                     config.get(args[1]).map(v -> args[1] + " = " + v).orElse("Clé inconnue : " + args[1]),
                     config.get(args[1]).isPresent() ? MessageKind.INFO : MessageKind.ERROR);
             default -> {
-                // Les listes (clé games) peuvent contenir des espaces : tous les arguments restants forment la valeur.
-                ConfigService.Result result =
-                        config.set(args[1], String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length)));
+                // Seule la liste games peut contenir des espaces : ses arguments restants forment la valeur.
+                String value = args[1].equals("games")
+                        ? String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length))
+                        : args[2];
+                ConfigService.Result result = config.set(args[1], value);
                 reply(sender, result.message(), result.ok() ? MessageKind.SUCCESS : MessageKind.ERROR);
             }
         }
