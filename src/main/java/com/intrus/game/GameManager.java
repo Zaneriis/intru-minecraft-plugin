@@ -109,8 +109,19 @@ public final class GameManager {
         List<String> blockers = new ArrayList<>(base.blockers());
         blockers.addAll(setup.councilBlockers(players.size()));
         List<String> warnings = new ArrayList<>(base.warnings());
+        // Clé games : seules les vraies épreuves activées comptent (liste vide = toutes).
+        java.util.Set<String> enabled = config.enabledGames();
+        java.util.function.Predicate<String> allowed = id -> enabled.isEmpty() || enabled.contains(id);
+        if (!enabled.isEmpty()) {
+            boolean anyPlayable = enabled.stream().anyMatch(id -> registry.get(id).map(e -> !e.debugOnly()).orElse(false)
+                    && setup.isPlayable(id));
+            if (!anyPlayable) {
+                return new Result(false, "Aucune épreuve activée n'est jouable (clé games : "
+                        + String.join(", ", enabled) + "). /intrus verifier ou /intrus config games all.");
+            }
+        }
         List<String> removed = registry.ids().stream()
-                .filter(id -> registry.get(id).map(e -> !e.debugOnly()).orElse(false) && !setup.isPlayable(id))
+                .filter(id -> registry.get(id).map(e -> !e.debugOnly()).orElse(false) && !setup.isPlayable(id) && allowed.test(id))
                 .toList();
         boolean realPlayable = registry.ids().stream()
                 .anyMatch(id -> registry.get(id).map(e -> !e.debugOnly()).orElse(false) && setup.isPlayable(id));
@@ -127,18 +138,8 @@ public final class GameManager {
             String hint = report.blockers().isEmpty() ? " (/intrus start force pour passer outre)" : "";
             return new Result(false, "Lancement refusé : " + String.join(" ", all) + hint);
         }
-        java.util.Set<String> enabled = config.enabledGames();
-        if (!enabled.isEmpty()) {
-            List<String> unknown = enabled.stream().filter(id -> registry.get(id).isEmpty()).toList();
-            boolean anyPlayable = enabled.stream().anyMatch(id -> registry.get(id).isPresent() && setup.isPlayable(id));
-            if (!anyPlayable) {
-                return new Result(false, "Aucune épreuve activée n'est jouable (clé games : "
-                        + String.join(", ", enabled) + (unknown.isEmpty() ? "" : " ; inconnues : " + String.join(", ", unknown))
-                        + "). /intrus verifier ou /intrus config games all.");
-            }
-        }
         List<String> plan = registry.draw(random, config.settings().rounds(),
-                id -> setup.isPlayable(id) && (enabled.isEmpty() || enabled.contains(id)));
+                id -> setup.isPlayable(id) && allowed.test(id));
         if (plan.isEmpty()) {
             return new Result(false, "Aucune épreuve complète : /intrus verifier.");
         }
