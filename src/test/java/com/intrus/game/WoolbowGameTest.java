@@ -30,6 +30,9 @@ class WoolbowGameTest {
         final Map<Integer, Set<UUID>> previewed = new HashMap<>();
         final Set<Integer> spawned = new HashSet<>();
         final List<Integer> popped = new ArrayList<>();
+        record Popup(UUID player, String text, boolean malus) {}
+
+        final List<Popup> popups = new ArrayList<>();
         final List<List<UUID>> equipped = new ArrayList<>();
         boolean shooting;
         int clears;
@@ -77,6 +80,11 @@ class WoolbowGameTest {
         public void pop(int id) {
             popped.add(id);
             spawned.remove(id);
+        }
+
+        @Override
+        public void popup(UUID player, String text, boolean malus) {
+            popups.add(new Popup(player, text, malus));
         }
 
         @Override
@@ -238,8 +246,8 @@ class WoolbowGameTest {
         int points = field.planned.get(id).points();
         field.events.hit(alice, id);
         assertEquals(List.of(id), field.popped);
-        assertTrue(display.titles.stream().anyMatch(t -> t.to().equals(Set.of(alice)) && t.title().equals("+" + points)));
-        assertTrue(display.sounds.stream().anyMatch(s -> s.key().equals(Sounds.WOOLBOW_POP) && s.to().containsAll(Set.of(alice, bob, carol))));
+        assertEquals(List.of(new FakeField.Popup(alice, "+" + points, false)), field.popups, "le popup n'est montré qu'au tireur");
+        assertTrue(display.sounds.stream().anyMatch(s -> s.key().equals(Sounds.WOOLBOW_HIT) && s.to().equals(Set.of(alice))));
         assertTrue(display.actionBars.stream().anyMatch(a -> a.to().equals(Set.of(alice)) && a.text().contains("1er / 3 · " + points + " points")));
     }
 
@@ -249,7 +257,7 @@ class WoolbowGameTest {
         int id = advanceToBalloon(true);
         int points = field.planned.get(id).points();
         field.events.hit(alice, id);
-        assertTrue(display.titles.stream().anyMatch(t -> t.to().equals(Set.of(alice)) && t.title().equals("Malus")));
+        assertEquals(List.of(new FakeField.Popup(alice, "−" + points, true)), field.popups);
         assertTrue(display.actionBars.stream().anyMatch(a -> a.to().equals(Set.of(alice)) && a.text().contains("1er / 3 · 0 points")));
         assertTrue(display.actionBars.stream().anyMatch(a -> a.to().equals(Set.of(bob)) && a.text().contains("2e / 3 · −" + points + " points")));
     }
@@ -259,9 +267,8 @@ class WoolbowGameTest {
         startAll(Set.of());
         int id = advanceToBalloon(false);
         field.events.hit(alice, id);
-        int titles = display.titles.size();
         field.events.hit(bob, id);
-        assertEquals(titles, display.titles.size(), "déjà éclaté : rien pour le deuxième tireur");
+        assertEquals(1, field.popups.size(), "déjà éclaté : rien pour le deuxième tireur");
         assertEquals(List.of(id), field.popped);
     }
 
@@ -284,6 +291,7 @@ class WoolbowGameTest {
         assertFalse(field.shooting, "plus de tir entre les manches");
         assertEquals(1, field.clears);
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Fin de la manche 1/3")));
+        assertEquals(1, display.soundCount(Sounds.WOOLBOW_ROUND_END), "le son de niveau gagné à la fin de la manche 1");
         ticker.advance(WoolbowRules.BETWEEN_ROUNDS_TICKS);
         assertTrue(field.shooting);
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Manche 2/3") && t.subtitle().equals("Points ×2")));
@@ -295,6 +303,7 @@ class WoolbowGameTest {
         ticker.advance(WoolbowRules.BETWEEN_ROUNDS_TICKS);
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Manche 3/3") && t.subtitle().equals("Points ×3")));
         ticker.advance(WoolbowRules.ROUND_TICKS);
+        assertEquals(2, display.soundCount(Sounds.WOOLBOW_ROUND_END), "pas de niveau gagné à la fin de la dernière manche");
         assertFalse(field.shooting);
         assertEquals(0, finishes, "le classement est rendu après la pause sur le titre de fin");
         ticker.advance(WoolbowRules.END_TITLE_TICKS);
@@ -350,6 +359,17 @@ class WoolbowGameTest {
         assertEquals(planned, field.planned.size());
         field.events.hit(alice, 1);
         assertTrue(field.popped.isEmpty());
+    }
+
+    @Test
+    void stopDuringTheFinalTitleCancelsTheRanking() {
+        WoolbowGame game = startAll(Set.of());
+        for (int r = 0; r < WoolbowRules.ROUNDS; r++) {
+            ticker.advance(WoolbowRules.ROUND_TICKS + (r < WoolbowRules.ROUNDS - 1 ? WoolbowRules.BETWEEN_ROUNDS_TICKS : 0));
+        }
+        game.stop();
+        ticker.advance(WoolbowRules.END_TITLE_TICKS);
+        assertEquals(0, finishes, "arrêté pendant le titre de fin : le classement ne part pas");
     }
 
     @Test

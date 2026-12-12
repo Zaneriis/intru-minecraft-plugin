@@ -3,6 +3,7 @@ package com.intrus.minigame.woolbow;
 import com.intrus.arena.ArenaDefinitions;
 import com.intrus.arena.Arenas;
 import com.intrus.arena.Spot;
+import com.intrus.display.Sounds;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -18,11 +19,13 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
+import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -37,6 +40,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
@@ -65,6 +70,11 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
     /** Distance minimale entre deux ballons, pour qu'ils ne se superposent pas. */
     private static final double MIN_SPACING = 1.3;
     private static final int PLACE_ATTEMPTS = 12;
+    /** Portée du son d'éclatement (volume 2 : environ 32 blocs), comme chez Celestia. */
+    private static final float POP_VOLUME = 2f;
+    /** Le texte « +N » est ancré à 2 blocs devant les yeux du tireur et reste 1 s. */
+    private static final double POPUP_DISTANCE = 2.0;
+    private static final long POPUP_TICKS = 20;
 
     /** Un ballon (ou sa silhouette tant qu'il n'est pas apparu). */
     private static final class Balloon {
@@ -105,6 +115,8 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
     private final Map<Integer, Balloon> balloons = new HashMap<>();
     private final Map<UUID, Tracked> arrows = new HashMap<>();
     private BukkitTask sweeper;
+    private final List<BukkitTask> popups = new ArrayList<>();
+    private final List<TextDisplay> popupEntities = new ArrayList<>();
     private final Map<UUID, ItemStack[]> saved = new HashMap<>();
     private final Map<UUID, ItemStack> savedOffHand = new HashMap<>();
     private final Set<UUID> protectedPlayers = new HashSet<>();
@@ -327,6 +339,7 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
         if (balloon == null) {
             return;
         }
+        balloon.center.getWorld().playSound(balloon.center, Sounds.WOOLBOW_POP, SoundCategory.WEATHER, POP_VOLUME, 1f);
         balloon.center.getWorld().spawnParticle(Particle.BLOCK, balloon.center, 30, 0.3, 0.3, 0.3, 0.1,
                 wool(balloon.color).createBlockData());
         remove(balloon);
@@ -341,6 +354,28 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
             balloon.entity.remove();
             balloon.entity = null;
         }
+    }
+
+    @Override
+    public void popup(UUID id, String text, boolean malus) {
+        Player player = Bukkit.getPlayer(id);
+        if (player == null) {
+            return;
+        }
+        Location at = player.getEyeLocation().add(player.getEyeLocation().getDirection().normalize().multiply(POPUP_DISTANCE));
+        // Créé caché, montré à ce joueur seul ; figé là où il apparaît, tourné vers le joueur (billboard).
+        TextDisplay popup = at.getWorld().spawn(at, TextDisplay.class, t -> {
+            t.setVisibleByDefault(false);
+            t.setPersistent(false);
+            t.text(Component.text(text, malus ? NamedTextColor.BLUE : NamedTextColor.GREEN));
+            t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+            t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(2f), new Quaternionf()));
+            t.addScoreboardTag("intrus_popup");
+        });
+        player.showEntity(plugin, popup);
+        popups.add(Bukkit.getScheduler().runTaskLater(plugin, popup::remove, POPUP_TICKS));
+        popupEntities.add(popup);
     }
 
     @Override
@@ -515,6 +550,10 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
             sweeper = null;
         }
         clearBalloons();
+        popups.forEach(BukkitTask::cancel);
+        popups.clear();
+        popupEntities.forEach(Entity::remove);
+        popupEntities.clear();
         for (UUID arrowId : arrows.keySet()) {
             Entity arrow = Bukkit.getEntity(arrowId);
             if (arrow != null) {

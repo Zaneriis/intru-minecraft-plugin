@@ -100,7 +100,8 @@ Les 4 autres modèles du pack (`white`, `green`, `blue`, `gold`) ne sont pas uti
 | Statut | Clé | Ce que je voudrais | Utilisé pour | Priorité | En attendant |
 |---|---|---|---|---|---|
 | ✅ | `woolbow.balloon_<couleur>` (objet, modèle 3D) | 8 modèles livrés dans le pack | Ballons à éclater, silhouette de l'intrus | Requis | Laine de la couleur |
-| ⬜ | `woolbow.pop` (son) | Éclatement de ballon | Ballon éclaté, entendu de tous | Optionnel | `entity.puffer_fish.blow_out` |
+| ✅ | `woolbow.pop` (son) | Son de laine cassée (`block.wool.break`), joué à l'endroit du ballon | Ballon éclaté | Optionnel | — |
+| ✅ | `music.party_game_8bit` (musique) | « Play Me Like That Video Game », reprise de Celestia | Musique de fond de l'épreuve | Optionnel | — |
 
 ### L'escalier de la minorité
 

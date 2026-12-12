@@ -152,7 +152,7 @@ public final class WoolbowGame implements MiniGame, WoolbowField.Events {
             endGame();
             return;
         }
-        display.sound(audience(), Sounds.END_SFX);
+        display.sound(audience(), Sounds.WOOLBOW_ROUND_END);
         display.title(audience(), MessageKind.INFO, "Fin de la manche " + round + "/" + WoolbowRules.ROUNDS, "Prochaine manche dans "
                 + WoolbowRules.BETWEEN_ROUNDS_TICKS / 20 + " s");
         broadcastRanking();
@@ -171,7 +171,6 @@ public final class WoolbowGame implements MiniGame, WoolbowField.Events {
             return; // ballon déjà éclaté ou inconnu
         }
         field.pop(balloonId);
-        display.sound(audience(), Sounds.WOOLBOW_POP);
         int magnitude = color.points() * WoolbowRules.multiplier(round);
         List<UUID> one = List.of(shooter);
         if (color.malus()) {
@@ -180,11 +179,11 @@ public final class WoolbowGame implements MiniGame, WoolbowField.Events {
                     totals.merge(id, -magnitude, Integer::sum);
                 }
             }
-            display.title(one, MessageKind.POINTS, "Malus", "−" + magnitude + " pour tous les autres");
+            field.popup(shooter, "−" + magnitude, true);
             display.sound(one, Sounds.WOOLBOW_MALUS);
         } else {
             totals.merge(shooter, magnitude, Integer::sum);
-            display.title(one, MessageKind.SUCCESS, "+" + magnitude, "");
+            field.popup(shooter, "+" + magnitude, false);
             display.sound(one, Sounds.WOOLBOW_HIT);
         }
         refreshBars();
@@ -267,7 +266,8 @@ public final class WoolbowGame implements MiniGame, WoolbowField.Events {
         over = true;
         cancelAll();
         field.setShooting(false);
-        ctx.ticker().schedule(WoolbowRules.END_TITLE_TICKS, () -> ctx.finish(groups));
+        // Gardé dans `handles` : un arrêt pendant le titre de fin l'annule (le garde `over` de later() l'empêcherait de partir).
+        handles.add(ctx.ticker().schedule(WoolbowRules.END_TITLE_TICKS, () -> ctx.finish(groups)));
     }
 
     // ------------------------------------------------------------- outils

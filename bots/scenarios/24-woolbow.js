@@ -1,7 +1,7 @@
 'use strict';
 // Woolbow : on pose l'arène (15 spawns, une zone de ballons de 1 bloc de côté posée avec deux coins, un spectateur), puis on lance
 // l'épreuve avec Bob intrus. Vérifie : arène complète, arc en case 1 pour tous au départ (pas avant), avertissement de
-// l'intrus, un ballon (entité d'affichage) apparaît dans la zone, un tir d'Alice l'éclate et rapporte « +N » ou « Malus », puis tout
+// l'intrus, un ballon (entité d'affichage) apparaît dans la zone, un tir d'Alice l'éclate : ses points montent (bonne couleur) ou ceux de Bob baissent (malus), avec un popup « +N » ou « −N » réservé à Alice, puis tout
 // est remis à neuf (arc rendu, plus aucun ballon). La zone d'un bloc de côté place le ballon toujours au même endroit.
 // Les bots n'envoient aucun mouvement : Alice est placée et orientée par /tp ... facing.
 const assert = require('node:assert/strict');
@@ -10,9 +10,8 @@ const { sleep } = require('../lib/client');
 const Y = -60;
 const CORNER_A = [310.5, Y + 1, 310.5];
 const CORNER_B = [311.5, Y + 2, 311.5];
-// Centre du ballon : au milieu de la zone, à y = Y + 1,5 : la hauteur des yeux d'Alice, car le bot tire à l'horizontale
-// (il n'envoie aucun mouvement de tête : seul son regard côté serveur change, pas la direction de la flèche).
-const CENTER = [311, Y + 1.5, 311];
+// La zone fait 1 bloc de côté : le ballon est au milieu, à y = Y + 1,5, la hauteur des yeux d'Alice. Le bot n'envoie aucun mouvement de tête :
+// la flèche part à l'horizontale, quel que soit son regard côté serveur.
 
 module.exports = {
   name: 'Woolbow : arc, ballon dans la zone, tir d\'Alice, tout remis à neuf',
@@ -53,32 +52,27 @@ module.exports = {
     for (let i = 0; i < 30 && !seen; i++) seen = await balloonHere();
     assert.ok(seen, 'un ballon est apparu');
 
-    // 5. Alice tire : placée à 8 blocs, orientée vers le ballon (sa position est lue sur le serveur). La flèche touche : « +N » ou « Malus » selon la couleur.
+    // 5. Alice tire : placée à 8 blocs, face au ballon (sa position est lue sur le serveur). Le bot tire à l'horizontale, le ballon est
+    // donc à la hauteur de ses yeux. Bonne couleur : les points d'Alice montent ; malus : ceux des autres baissent.
     const posLines = (await ctx.raw('/data get entity @e[type=minecraft:item_display,tag=intrus_ballon,limit=1] Pos', 500)).join(' | ');
     const pos = /item_display(-?[\d.]+)d(-?[\d.]+)d(-?[\d.]+)d/.exec(posLines);
     assert.ok(pos, `position du ballon illisible : ${posLines}`);
     const [bx, by, bz] = [Number(pos[1]), Number(pos[2]), Number(pos[3])];
-    console.log(`    ballon en ${bx} ${by} ${bz} (attendu ${CENTER.join(' ')})`);
     await ctx.raw(`/tp Alice ${bx.toFixed(1)} ${Y}.0 ${(bz - 8).toFixed(1)} facing ${bx} ${by} ${bz}`, 400);
     alice.bot.setQuickBarSlot(0);
     await sleep(300);
-    // Trois essais : tension complète de l'arc (1,3 s), relâchement, puis on attend le titre de points.
-    const arrowsInFlight = async () => (await ctx.raw('/execute if entity @e[type=minecraft:arrow] run tellraw Admin {\"text\":\"ARROW_HERE\"}', 300)).some((t) => t.includes('ARROW_HERE'));
-    let shot = null;
-    for (let attempt = 1; attempt <= 3 && !shot; attempt++) {
-      const mark = alice.mark();
-      alice.bot.activateItem();
-      await sleep(1300);
-      alice.bot.deactivateItem();
-      const flying = await arrowsInFlight();
-      console.log(`    essai ${attempt} : flèche en l'air juste après le relâchement : ${flying}`);
-      try {
-        shot = await alice.waitFor('title', (e) => /^(\+\d+|Malus)$/.test(e.text), { since: mark, timeout: 5000, label: 'titre de points après le tir d\'Alice' });
-      } catch (e) {
-        if (attempt === 3) throw e;
-      }
-    }
-    assert.match(shot.text, /^(\+(1|2|3|4|5)|Malus)$/, `le tir d'Alice : ${shot.text}`);
+    const aliceMark = alice.mark();
+    const bobMark = bob.mark();
+    alice.bot.activateItem();
+    await sleep(1300); // tension complète de l'arc
+    alice.bot.deactivateItem();
+    await Promise.any([
+      alice.waitFor('actionbar', (e) => /1er \/ 4 · [1-9]\d* points/.test(e.text), { since: aliceMark, timeout: 10000, label: 'points d\'Alice après le tir' }),
+      bob.waitFor('actionbar', (e) => /· −\d+ points/.test(e.text), { since: bobMark, timeout: 10000, label: 'points de Bob après un malus d\'Alice' }),
+    ]);
+    // Le popup « +N » / « −N » est un texte flottant créé pour Alice seule.
+    const popupHere = async () => (await ctx.raw('/execute if entity @e[type=minecraft:text_display,tag=intrus_popup] run tellraw Admin {\"text\":\"POPUP_HERE\"}', 300)).some((t) => t.includes('POPUP_HERE'));
+    assert.ok(await popupHere(), 'le popup de points est affiché');
 
     // 6. On arrête : arc rendu, ballons retirés.
     await ctx.cmd('skip', 500);

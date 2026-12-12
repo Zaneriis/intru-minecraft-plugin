@@ -36,8 +36,11 @@ public interface WoolbowField {
     /** Le ballon apparaît à sa position (la silhouette disparaît). */
     void spawn(int id);
 
-    /** Le ballon éclate (particules) et disparaît. */
+    /** Le ballon éclate (particules, son de laine joué à son endroit) et disparaît. */
     void pop(int id);
+
+    /** Texte éphémère (1 s) devant les yeux de ce joueur seul : « +3 » en vert, ou le malus infligé en bleu. */
+    void popup(UUID player, String text, boolean malus);
 
     /** Retire tous les ballons et silhouettes (fin de manche). */
     void clearBalloons();
