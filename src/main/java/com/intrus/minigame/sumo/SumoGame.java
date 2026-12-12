@@ -123,7 +123,7 @@ public final class SumoGame implements MiniGame, SumoField.Events {
         if (field.nextShrink() == 0) {
             return; // il ne reste qu'une colonne : plus de réduction
         }
-        display.sound(audience(), Sounds.BONBLOC_TICK);
+        display.sound(audience(), Sounds.SUMO_SHRINK);
         for (long at = 0, i = 0; at < SumoRules.BLINK_TICKS; at += SumoRules.BLINK_STEP_TICKS, i++) {
             boolean red = i % 2 == 0;
             later(at, () -> field.blink(red));
@@ -220,7 +220,7 @@ public final class SumoGame implements MiniGame, SumoField.Events {
             spectators.add(id);
             heavyOn.remove(id);
             display.title(List.of(id), MessageKind.LOSS, "Éliminé", "Il reste " + alive.size() + " joueur" + (alive.size() > 1 ? "s" : ""));
-            display.sound(List.of(id), Sounds.BONBLOC_FALL);
+            display.sound(audience(), Sounds.SUMO_KILL);
             env().broadcast(MessageKind.ALERT, env().name(id) + " est tombé");
             env().setSpectatorMode(id, true);
             field.spectate(id);

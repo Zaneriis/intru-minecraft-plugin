@@ -253,6 +253,8 @@ class SumoGameTest {
         assertTrue(field.shrinkLog.isEmpty(), "rien avant 20 s");
         ticker.advance(1);
         assertEquals("annonce", field.shrinkLog.get(0));
+        assertTrue(display.sounds.stream().anyMatch(s -> s.key().equals(Sounds.SUMO_SHRINK) && s.to().size() == 4),
+                "l'annonce de la réduction est entendue de tous");
         assertEquals("rouge", field.shrinkLog.get(1));
         ticker.advance(SumoRules.BLINK_TICKS);
         assertTrue(field.shrinkLog.contains("normal"), "le clignotement alterne");
@@ -284,7 +286,8 @@ class SumoGameTest {
         assertTrue(env.spectatorMode.contains(alice));
         assertEquals(List.of(alice), field.spectated);
         assertTrue(display.titles.stream().anyMatch(t -> t.to().equals(Set.of(alice)) && t.title().equals("Éliminé")));
-        assertTrue(display.sounds.stream().anyMatch(s -> s.key().equals(Sounds.BONBLOC_FALL) && s.to().equals(Set.of(alice))));
+        assertTrue(display.sounds.stream().anyMatch(s -> s.key().equals(Sounds.SUMO_KILL) && s.to().size() == 4),
+                "le son d'élimination est entendu de tous");
         assertTrue(env.broadcasts.contains("Alice est tombé"));
         assertEquals(0, finishes);
         drop(bob, carol); // deux chutes au même tick : ex æquo, Dave gagne
