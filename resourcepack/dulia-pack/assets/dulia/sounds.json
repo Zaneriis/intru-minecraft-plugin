@@ -311,5 +311,21 @@
         "stream": true
       }
     ]
+  },
+  "music.ram_jam": {
+    "sounds": [
+      {
+        "name": "dulia:music/ram_jam",
+        "stream": true
+      }
+    ]
+  },
+  "music.zombie_tag": {
+    "sounds": [
+      {
+        "name": "dulia:music/zombie_tag",
+        "stream": true
+      }
+    ]
   }
 }
