@@ -16,6 +16,12 @@ class MusicsTest {
     }
 
     @Test
+    void coffresPlaysRamJamAndInfectionPlaysZombieTag() {
+        assertEquals("dulia:music.ram_jam", Musics.forGame(ArenaDefinitions.COFFRES).orElseThrow().key());
+        assertEquals("dulia:music.zombie_tag", Musics.forGame(ArenaDefinitions.INFECTION).orElseThrow().key());
+    }
+
+    @Test
     void bonBlocKeepsSpotTheSneakAndOtherGamesHaveNoMusic() {
         assertEquals(Musics.SPOT_THE_SNEAK, Musics.forGame(ArenaDefinitions.BON_BLOC).orElseThrow());
         assertTrue(Musics.forGame("test-a").isEmpty());
