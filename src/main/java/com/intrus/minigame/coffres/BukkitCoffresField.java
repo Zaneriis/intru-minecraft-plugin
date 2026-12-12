@@ -101,7 +101,7 @@ public final class BukkitCoffresField implements CoffresField, Listener {
         closeAll();
         List<Spot> all = new ArrayList<>(arenas.spots(ArenaDefinitions.COFFRES, ArenaDefinitions.COFFRE));
         // Les premiers coffres posés sont ceux en jeu (à 4 joueurs : les 16 premiers), dans l'ordre de pose.
-        // Un point dont le bloc n'est plus un coffre (retiré ou cassé sans retirer le point) n'est jamais tiré.
+        // Un point dont le bloc n'est plus un coffre (retiré ou cassé sans retirer le point) est ignoré (le suivant dans l'ordre de pose le remplace).
         all.removeIf(spot -> !isChest(spot));
         int count = Math.min(all.size(), contents.size());
         this.contents = List.copyOf(contents.subList(0, count));
