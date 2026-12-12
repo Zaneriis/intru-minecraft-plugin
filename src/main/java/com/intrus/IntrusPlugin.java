@@ -96,7 +96,7 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new com.intrus.minigame.tirreflexe.TirReflexeGame(tirField, display, new Random())));
         getServer().getPluginManager().registerEvents(tirField, this);
-        BukkitCoffresField coffresField = new BukkitCoffresField(arenas, new Random());
+        BukkitCoffresField coffresField = new BukkitCoffresField(arenas);
         registry.register(new MiniGameRegistry.Entry(
                 ArenaDefinitions.COFFRES,
                 "Les coffres de mémoire",
