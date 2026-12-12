@@ -6,12 +6,10 @@ import com.intrus.arena.Spot;
 import com.intrus.display.Sounds;
 import com.intrus.minigame.coffres.CoffresRules.Content;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -59,7 +57,6 @@ public final class BukkitCoffresField implements CoffresField, Listener {
     private record Frozen(float walkSpeed, double jump, Location where) {}
 
     private final Arenas arenas;
-    private final Random random;
 
     private World world;
     private List<Spot> chosen = List.of();
@@ -71,9 +68,8 @@ public final class BukkitCoffresField implements CoffresField, Listener {
     private List<Content> contents = List.of();
     private BiConsumer<UUID, Integer> handler = (id, chest) -> {};
 
-    public BukkitCoffresField(Arenas arenas, Random random) {
+    public BukkitCoffresField(Arenas arenas) {
         this.arenas = arenas;
-        this.random = random;
     }
 
     @Override
@@ -104,8 +100,8 @@ public final class BukkitCoffresField implements CoffresField, Listener {
     public int load(List<Content> contents) {
         closeAll();
         List<Spot> all = new ArrayList<>(arenas.spots(ArenaDefinitions.COFFRES, ArenaDefinitions.COFFRE));
-        Collections.shuffle(all, random);
-        // Un point dont le bloc n'est plus un coffre (retiré ou cassé sans retirer le point) n'est jamais tiré.
+        // Les premiers coffres posés sont ceux en jeu (à 4 joueurs : les 16 premiers), dans l'ordre de pose.
+        // Un point dont le bloc n'est plus un coffre (retiré ou cassé sans retirer le point) est ignoré (le suivant dans l'ordre de pose le remplace).
         all.removeIf(spot -> !isChest(spot));
         int count = Math.min(all.size(), contents.size());
         this.contents = List.copyOf(contents.subList(0, count));

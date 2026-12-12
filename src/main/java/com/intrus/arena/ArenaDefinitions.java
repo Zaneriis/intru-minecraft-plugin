@@ -49,7 +49,7 @@ public final class ArenaDefinitions {
 
     /**
      * Les coffres de mémoire : des coffres (vrais blocs) posés par l'admin, un point « coffre » debout sur chacun.
-     * On pose le maximum (60, pour 15 joueurs × 4) ; la partie en tire joueurs × 4 (au moins 16) au hasard.
+     * On pose le maximum (60, pour 15 joueurs × 4) ; la partie utilise les premiers posés : joueurs × 4 (au moins 16), dans l'ordre de pose.
      */
     public static final String COFFRES = "coffres";
 
