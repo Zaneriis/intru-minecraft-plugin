@@ -372,18 +372,26 @@ class EscalierGameTest {
 
     @Test
     void severalPlayersReachingTheTopTheSameRoundShareFirstPlace() {
-        start(Set.of());
+        UUID dave = env.join("Dave");
+        EscalierGame game = new EscalierGame(field, display);
+        game.start(context(Set.of(), List.of(alice, bob, carol, dave)));
         for (int round = 0; round < 4; round++) {
-            playRound(5, 5, 1); // Carol seule dans la minorité : +1 par tour
+            toNextRound();
+            // deux groupes de deux à égalité (1 et 5) : les deux avancent
+            choose(alice, 5);
+            choose(dave, 5);
+            choose(bob, 1);
+            choose(carol, 1);
+            ticker.advance(EscalierRules.CHOICE_TICKS + EscalierRules.COUNT_TICKS);
             settle();
         }
-        assertEquals(4, field.filled.get(carol));
-        assertEquals(0, finishes);
-        for (int round = 0; round < 8; round++) {
-            playRound(1, 3, 5);
-            settle();
-        }
-        assertEquals(0, finishes, "personne n'est au sommet");
+        ticker.advance(EscalierRules.END_TITLE_TICKS + 5);
+        assertEquals(20, field.filled.get(alice));
+        assertEquals(20, field.filled.get(dave));
+        assertTrue(field.fireworks.containsAll(List.of(alice, dave)));
+        assertEquals(1, finishes);
+        assertEquals(2, result.get(0).size());
+        assertTrue(result.get(0).containsAll(List.of(alice, dave)));
     }
 
     @Test

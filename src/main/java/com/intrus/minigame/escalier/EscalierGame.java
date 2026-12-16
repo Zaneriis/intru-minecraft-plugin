@@ -181,7 +181,7 @@ public final class EscalierGame implements MiniGame {
             if (outcome.reason() == EscalierRules.Reason.ALL_EQUAL || outcome.reason() == EscalierRules.Reason.SAME) {
                 display.title(List.of(id), MessageKind.ALERT, "Égalité : personne n'avance", detail);
             } else if (gains.containsKey(id)) {
-                display.title(List.of(id), MessageKind.SUCCESS, "+" + EscalierRules.stepsLabel(choices.get(id)), detail);
+                display.title(List.of(id), MessageKind.SUCCESS, "+" + EscalierRules.stepsLabel(gains.get(id)), detail);
             } else {
                 display.title(List.of(id), MessageKind.INFO, "Pas cette fois", detail);
             }
