@@ -328,6 +328,24 @@
       }
     ]
   },
+  "sumo.shrink": {
+    "sounds": [
+      "dulia:sfx/platform_shrink"
+    ]
+  },
+  "sumo.kill": {
+    "sounds": [
+      "dulia:sfx/kill_sound"
+    ]
+  },
+  "music.glitching_through_the_sky": {
+    "sounds": [
+      {
+        "name": "dulia:music/glitching_through_the_sky",
+        "stream": true
+      }
+    ]
+  },
   "trouvebloc.hint": {
     "sounds": [
       {

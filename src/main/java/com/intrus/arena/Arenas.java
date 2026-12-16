@@ -108,6 +108,9 @@ public final class Arenas {
         if (ArenaDefinitions.TROUVE_BLOC.equals(gameId)) {
             return com.intrus.minigame.trouvebloc.TrouveBlocLayout.issues(this);
         }
+        if (ArenaDefinitions.SUMO.equals(gameId)) {
+            return com.intrus.minigame.sumo.SumoLayout.issues(this);
+        }
         if (ArenaDefinitions.COULOIR.equals(gameId)) {
             return com.intrus.minigame.couloir.CouloirLayout.issues(this);
         }

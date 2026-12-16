@@ -52,6 +52,14 @@ public final class Sounds {
     public static final String INFECTION_CONVERT = "minecraft:entity.zombie_villager.converted";
 
 
+    // Sons du Sumo (repris de Celestia et Champi) ; les autres sons sont ceux du Bon bloc (voir intrus/SONS.md).
+    /** Annonce de la réduction de la plateforme, jouée à tous au début du clignotement (7 s). */
+    public static final String SUMO_SHRINK = "dulia:sumo.shrink";
+    /** Un joueur tombe de la plateforme : entendu de tous. */
+    public static final String SUMO_KILL = "dulia:sumo.kill";
+    /** Un joueur gagne +0,25 de recul (tous les 25 coups) : entendu de lui seul. */
+    public static final String SUMO_LEVEL_UP = "minecraft:block.amethyst_block.resonate";
+
     // Son de Tir réflexe : l'alerte de l'intrus est un son vanilla joué directement (pas de clé du pack).
     /** Le « non » d'un villageois : l'intrus l'entend 0,2 s avant chaque villageois. */
     public static final String TIR_WARNING = "minecraft:entity.villager.no";
@@ -71,6 +79,16 @@ public final class Sounds {
     public static final String COFFRES_LOSS = "dulia:coffres.loss";
     /** Note de l'intrus quand il vise un coffre de pommes ; la hauteur donne le nombre de pommes. */
     public static final String COFFRES_HINT = "dulia:coffres.hint";
+
+    // Sons de Chrono caché (replis vanilla dans sounds.json).
+    /** Bip de chaque seconde de 0 à 4, pour tous. */
+    public static final String CHRONO_SECOND = "dulia:chrono.second";
+    /** Le chrono disparaît à 5 s : son « mystère », différent du bip. */
+    public static final String CHRONO_HIDDEN = "dulia:chrono.hidden";
+    /** Pouvoir de l'intrus : tic-tac discret à chaque seconde pleine, pour lui seul. */
+    public static final String CHRONO_TICK = "dulia:chrono.tick";
+    /** Clic du bouton quand le joueur appuie. */
+    public static final String CHRONO_PRESS = "minecraft:block.stone_button.click_on";
 
     // Sons du couloir des portes (replis vanilla dans sounds.json).
     /** Bonne porte : carillon clair, entendu du joueur. */
