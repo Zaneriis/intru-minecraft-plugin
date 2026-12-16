@@ -188,9 +188,11 @@ public class IntrusPlugin extends JavaPlugin {
         if (gameManager != null) {
             gameManager.stop();
         }
-        if (getServer().getPluginManager().getPlugin("ProtocolLib") != null) {
+        try {
             // Désenregistre tous les écouteurs de paquets du plugin (HeldItemHider de Bon bloc, Infection et Sumo).
             com.comphenix.protocol.ProtocolLibrary.getProtocolManager().removePacketListeners(this);
+        } catch (RuntimeException | LinkageError e) {
+            getLogger().log(Level.WARNING, "Impossible de désenregistrer les écouteurs ProtocolLib", e);
         }
         getLogger().info("L'intrus est arrêté.");
     }

@@ -24,7 +24,8 @@ import java.util.UUID;
  * manches ; le classement suit la somme des écarts absolus. L'intrus entend un tic-tac à chaque seconde pleine.
  *
  * <p>Du Java pur : le monde passe par {@link ChronoField}, le temps par le {@link Ticker} du contexte. Les temps se
- * mesurent en ticks serveur ({@link ChronoField#currentTick()}), l'appui étant daté à sa réception.
+ * mesurent en millisecondes réelles ({@link ChronoField#currentMillis()}), l'appui étant daté à sa réception ; les
+ * écarts sont arrondis au centième, comme à l'affichage. Seuls les délais du déroulé passent par les ticks.
  */
 public final class ChronoGame implements MiniGame, ChronoField.Events {
 
@@ -211,7 +212,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         Map<UUID, Long> gaps = new LinkedHashMap<>();
         for (UUID id : players) {
             Long at = pressed.get(id);
-            long gap = at == null ? ChronoRules.NO_PRESS_GAP_TICKS * ChronoRules.TICK_MS : Math.abs(at - target * ChronoRules.TICK_MS);
+            long gap = at == null ? ChronoRules.NO_PRESS_GAP_MS : ChronoRules.gapMillis(at, target);
             if (at == null) {
                 missed.add(id);
             }

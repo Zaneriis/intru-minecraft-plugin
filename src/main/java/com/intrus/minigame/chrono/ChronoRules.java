@@ -66,6 +66,17 @@ public final class ChronoRules {
     /** Durée d'un tick serveur en millisecondes. */
     public static final long TICK_MS = 50;
 
+    /** Écart compté à un joueur sans appui, en millisecondes. */
+    public static final long NO_PRESS_GAP_MS = NO_PRESS_GAP_TICKS * TICK_MS;
+
+    /**
+     * Écart absolu entre l'appui et l'objectif (en ticks), en millisecondes arrondies au centième : ce que le joueur
+     * lit est exactement ce qui est cumulé et classé, donc les totaux se recoupent et l'ex æquo reste possible.
+     */
+    public static long gapMillis(long pressMillis, long targetTicks) {
+        return Math.round(Math.abs(pressMillis - targetTicks * TICK_MS) / 10.0) * 10;
+    }
+
     /** Un temps en millisecondes, arrondi au centième : 13 804 ms → « 13,80 ». */
     public static String formatMillis(long millis) {
         long hundredths = Math.round(Math.abs(millis) / 10.0);
