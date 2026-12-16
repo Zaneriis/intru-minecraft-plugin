@@ -123,6 +123,14 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new com.intrus.minigame.woolbow.WoolbowGame(woolbowField, display, new Random())));
         getServer().getPluginManager().registerEvents(woolbowField, this);
+        com.intrus.minigame.sumo.BukkitSumoField sumoField = new com.intrus.minigame.sumo.BukkitSumoField(this, arenas);
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.SUMO,
+                "Sumo",
+                "Repousse les autres joueurs à coups de poing, sans dégâts, et reste sur la plateforme qui rétrécit. Plus tu frappes, plus tu repousses. Le dernier debout gagne.",
+                false,
+                () -> new com.intrus.minigame.sumo.SumoGame(sumoField, display)));
+        getServer().getPluginManager().registerEvents(sumoField, this);
         configService.setKnownGames(registry::realIds);
         registry.setEnabledFilter(configService::enabledGames);
         gameManager.setSetup(new ArenaChecker(registry, arenas));

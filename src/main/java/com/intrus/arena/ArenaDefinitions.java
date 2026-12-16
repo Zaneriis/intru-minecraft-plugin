@@ -38,6 +38,12 @@ public final class ArenaDefinitions {
      */
     public static final String INFECTION = "infection";
 
+    /**
+     * Sumo : une plateforme (deux coins, debout sur ses deux blocs d'angle) qui rétrécit pendant l'épreuve, 15 spawns
+     * posés dessus et le point spectateur. La plateforme est remise à neuf à la fin.
+     */
+    public static final String SUMO = "sumo";
+
     public static final String ARENE_COIN = "arene_coin";
     public static final String BON_BLOC_SPAWN = "bonbloc_spawn";
 
@@ -138,6 +144,12 @@ public final class ArenaDefinitions {
             types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
             return types;
         }
+        if (SUMO.equals(gameId)) {
+            return List.of(
+                    PointType.block(ARENE_COIN, "Plateforme : coin", 2, false),
+                    new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
+                    new PointType(SPECTATEUR, "Point spectateur", 1));
+        }
         if (TIR_REFLEXE.equals(gameId)) {
             return List.of(
                     PointType.block(TIR_COUSSIN, "Coussin du pas de tir (bloc)", MAX_PLAYERS, false),
@@ -182,6 +194,9 @@ public final class ArenaDefinitions {
         }
         if (INFECTION.equals(gameId)) {
             return "Infection";
+        }
+        if (SUMO.equals(gameId)) {
+            return "Sumo";
         }
         if (TIR_REFLEXE.equals(gameId)) {
             return "Tir réflexe";
