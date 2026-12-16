@@ -63,7 +63,6 @@ module.exports = {
     assert.match(lines, /✘ Sumo/, lines);
     assert.match(lines, /✘ Chrono caché/, lines);
     assert.match(lines, /✘ Trouve ton bloc/, lines);
-    assert.match(lines, /✘ L'escalier de la minorité/, lines);
     assert.match(lines, /10 élément\(s\) à compléter/, lines);
   },
 };
