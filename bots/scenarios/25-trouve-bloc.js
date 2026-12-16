@@ -16,9 +16,14 @@ module.exports = {
   timeout: 300000,
   async run(ctx) {
     const game = 'trouve_bloc';
+    // Réessaie quelques fois : la réponse du serveur peut arriver après le délai quand la CI est chargée.
     const stoneAt = async (x, z, block) => {
       const key = `TB_${x}_${z}_${block}`;
-      return (await ctx.raw(`/execute if block ${x} -61 ${z} minecraft:${block} run tellraw Admin {"text":"${key}"}`, 400)).some((t) => t.includes(key));
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const lines = await ctx.raw(`/execute if block ${x} -61 ${z} minecraft:${block} run tellraw Admin {"text":"${key}"}`, 500);
+        if (lines.some((t) => t.includes(key))) return true;
+      }
+      return false;
     };
     try {
       // 1. Le décor : trois rangées de pierre, des spawns, un point spectateur.
