@@ -21,6 +21,9 @@ public final class Musics {
     /** « Time Bomb » (3 min 0,1 s) : Tir réflexe. */
     public static final Music TIME_BOMB = new Music("dulia:music.time_bomb", 3602);
 
+    /** « Glitching Through the Sky » (William Benckert, 3 min 30,3 s) : Sumo. */
+    public static final Music GLITCHING_THROUGH_THE_SKY = new Music("dulia:music.glitching_through_the_sky", 4206);
+
     /** « Play Me Like That Video Game » (Josef Bel Habib, 1 min 31,6 s) : Woolbow, reprise de Celestia. */
     public static final Music PARTY_GAME_8BIT = new Music("dulia:music.party_game_8bit", 1831);
 
@@ -34,7 +37,8 @@ public final class Musics {
             Map.of(ArenaDefinitions.BON_BLOC, SPOT_THE_SNEAK, ArenaDefinitions.TIR_REFLEXE, TIME_BOMB,
                     ArenaDefinitions.COFFRES, RAM_JAM, ArenaDefinitions.INFECTION, ZOMBIE_TAG,
                     ArenaDefinitions.COULOIR, TIME_BOMB,
-                    ArenaDefinitions.WOOLBOW, PARTY_GAME_8BIT);
+                    ArenaDefinitions.WOOLBOW, PARTY_GAME_8BIT,
+                    ArenaDefinitions.SUMO, GLITCHING_THROUGH_THE_SKY);
 
     /** La musique de l'épreuve {@code gameId}, s'il y en a une. */
     public static Optional<Music> forGame(String gameId) {
