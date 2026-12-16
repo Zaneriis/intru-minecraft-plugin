@@ -79,6 +79,15 @@ public final class ArenaDefinitions {
     }
 
     /**
+     * L'escalier de la minorité : un panneau vertical d'un bloc d'épaisseur, délimité par deux coins (clic de la blaze rod
+     * sur le bloc du coin) : la rangée du bas porte les têtes, les 20 rangées au-dessus sont les marches. 29 blocs de
+     * long portent 15 colonnes ; avec moins de joueurs les colonnes sont centrées. Les joueurs apparaissent sur les spawns.
+     */
+    public static final String ESCALIER = "escalier";
+
+    public static final String MUR_COIN = "mur_coin";
+
+    /**
      * Chrono caché : une cabine par joueur (15) avec son point d'apparition, son bouton (vrai bloc bouton, un point posé
      * debout dessus) et un seul panneau d'affichage au-dessus de l'arène (position du centre du texte, à hauteur d'yeux).
      * Le bouton d'un joueur est celui de sa cabine : le plus proche de son point d'apparition.
@@ -213,6 +222,12 @@ public final class ArenaDefinitions {
             types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
             return types;
         }
+        if (ESCALIER.equals(gameId)) {
+            return List.of(
+                    new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
+                    PointType.block(MUR_COIN, "Panneau : coin (bas puis haut, 21 blocs de haut)", 2, false),
+                    new PointType(SPECTATEUR, "Point spectateur", 1));
+        }
         if (CHRONO.equals(gameId)) {
             return List.of(
                     new PointType(SPAWN, "Spawn joueur (cabine)", MAX_PLAYERS),
@@ -260,6 +275,9 @@ public final class ArenaDefinitions {
         }
         if (TROUVE_BLOC.equals(gameId)) {
             return "Trouve ton bloc";
+        }
+        if (ESCALIER.equals(gameId)) {
+            return "L'escalier de la minorité";
         }
         if (CHRONO.equals(gameId)) {
             return "Chrono caché";

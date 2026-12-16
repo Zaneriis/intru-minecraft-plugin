@@ -105,6 +105,14 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new CoffresGame(coffresField, display, new Random())));
         getServer().getPluginManager().registerEvents(coffresField, this);
+        com.intrus.minigame.escalier.BukkitEscalierField escalierField = new com.intrus.minigame.escalier.BukkitEscalierField(this, arenas);
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.ESCALIER,
+                "L'escalier de la minorité",
+                "Choisis en secret 1, 3 ou 5 (clic droit sur l'objet). Seul le groupe le moins nombreux avance, de la valeur choisie. Le premier en haut des 20 marches gagne.",
+                false,
+                () -> new com.intrus.minigame.escalier.EscalierGame(escalierField, display)));
+        getServer().getPluginManager().registerEvents(escalierField, this);
         com.intrus.minigame.chrono.BukkitChronoField chronoField = new com.intrus.minigame.chrono.BukkitChronoField(arenas);
         registry.register(new MiniGameRegistry.Entry(
                 ArenaDefinitions.CHRONO,
