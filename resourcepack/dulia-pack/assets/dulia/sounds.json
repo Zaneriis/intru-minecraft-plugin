@@ -238,7 +238,7 @@
   "woolbow.pop": {
     "sounds": [
       {
-        "name": "minecraft:entity.puffer_fish.blow_out",
+        "name": "minecraft:block.wool.break",
         "type": "event"
       }
     ]
@@ -309,6 +309,14 @@
       {
         "name": "minecraft:block.note_block.chime",
         "type": "event"
+      }
+    ]
+  },
+  "music.party_game_8bit": {
+    "sounds": [
+      {
+        "name": "dulia:music/party_game_8bit",
+        "stream": true
       }
     ]
   },
