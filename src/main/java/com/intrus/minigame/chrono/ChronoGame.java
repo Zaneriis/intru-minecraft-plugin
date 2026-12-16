@@ -10,9 +10,11 @@ import com.intrus.minigame.MiniGameContext;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 
@@ -36,6 +38,12 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
     /** Appuis de la manche en cours : joueur → temps écoulé (ticks) à l'appui. */
     private final Map<UUID, Long> pressed = new LinkedHashMap<>();
     private final List<Ticker.Handle> handles = new ArrayList<>();
+    /** Le prochain tick programmé (un seul à la fois). */
+    private Ticker.Handle tickHandle;
+    /** Joueurs qui ont manqué au moins une manche (aucun appui). */
+    private final Set<UUID> missed = new HashSet<>();
+    /** La fin anticipée de la manche (tout le monde a appuyé) est déjà programmée. */
+    private boolean endScheduled;
 
     private int round;
     private int target;
@@ -94,6 +102,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         round = n;
         running = false;
         pressed.clear();
+        endScheduled = false;
         target = ChronoRules.randomTarget(random);
         display.clearCountdown();
         field.clearGaps();
@@ -157,7 +166,8 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         waiting.removeAll(pressed.keySet());
         display.actionBar(waiting, MessageKind.INFO, shown);
         display.actionBar(new ArrayList<>(pressed.keySet()), MessageKind.SUCCESS, "Appuyé !");
-        handles.add(ctx.ticker().schedule(1, () -> tick(r)));
+        scheduleEarlyEnd(r);
+        tickHandle = ctx.ticker().schedule(1, () -> tick(r));
     }
 
     @Override
@@ -168,10 +178,16 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         pressed.put(player, Math.max(0, field.currentTick() - startTick));
         display.sound(List.of(player), Sounds.CHRONO_PRESS);
         display.actionBar(List.of(player), MessageKind.SUCCESS, "Appuyé !");
-        if (allPressed()) {
-            int r = round;
-            later(10, () -> endRound(r));
+        scheduleEarlyEnd(round);
+    }
+
+    /** Termine la manche 10 ticks après le dernier appui des joueurs encore connectés (aussi quand le dernier retardataire part). */
+    private void scheduleEarlyEnd(int r) {
+        if (endScheduled || !running || over || pressed.isEmpty() || !allPressed()) {
+            return;
         }
+        endScheduled = true;
+        later(10, () -> endRound(r));
     }
 
     private boolean allPressed() {
@@ -194,6 +210,9 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         for (UUID id : players) {
             Long at = pressed.get(id);
             long gap = at == null ? ChronoRules.NO_PRESS_GAP_TICKS : ChronoRules.gap(at, target);
+            if (at == null) {
+                missed.add(id);
+            }
             gaps.put(id, gap);
             totals.merge(id, gap, Long::sum);
         }
@@ -239,8 +258,9 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         return new ArrayList<>(byTotal.values());
     }
 
-    private static String totalText(long total) {
-        return total >= ChronoRules.NO_PRESS_GAP_TICKS ? "au moins une manche sans appui" : "écart total " + ChronoRules.seconds(total);
+    private String totalText(UUID id) {
+        long total = totals.getOrDefault(id, 0L);
+        return missed.contains(id) ? "au moins une manche sans appui" : "écart total " + ChronoRules.seconds(total);
     }
 
     private void endGame() {
@@ -252,13 +272,13 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         display.sound(audience(), Sounds.END_SFX);
         display.sound(audience(), Sounds.END_VOICE);
         for (UUID id : players) {
-            display.title(List.of(id), "Fin !", totalText(totals.getOrDefault(id, 0L)));
+            display.title(List.of(id), "Fin !", totalText(id));
         }
         List<List<UUID>> groups = ranking();
         int place = 1;
         for (List<UUID> group : groups) {
             String names = String.join(", ", group.stream().map(env()::name).toList());
-            env().broadcast(MessageKind.RESULT, ChronoRules.ordinal(place) + " : " + names + " (" + totalText(totals.get(group.get(0))) + ")");
+            env().broadcast(MessageKind.RESULT, ChronoRules.ordinal(place) + " : " + names + " (" + totalText(group.get(0)) + ")");
             place += group.size();
         }
         finish(groups);
@@ -296,5 +316,9 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
     private void cancelAll() {
         handles.forEach(Ticker.Handle::cancel);
         handles.clear();
+        if (tickHandle != null) {
+            tickHandle.cancel();
+            tickHandle = null;
+        }
     }
 }
