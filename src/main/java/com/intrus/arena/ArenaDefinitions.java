@@ -43,7 +43,7 @@ public final class ArenaDefinitions {
 
     /**
      * Les coffres de mémoire : des coffres (vrais blocs) posés par l'admin, un point « coffre » debout sur chacun.
-     * On pose le maximum (60, pour 15 joueurs × 4) ; la partie en tire joueurs × 4 (au moins 16) au hasard.
+     * On pose le maximum (60, pour 15 joueurs × 4) ; la partie utilise les premiers posés : joueurs × 4 (au moins 16), dans l'ordre de pose.
      */
     public static final String COFFRES = "coffres";
 
@@ -75,6 +75,14 @@ public final class ArenaDefinitions {
     public static final String TIR_COUSSIN = "coussin";
     public static final String TIR_CIBLE_SPAWN = "cible_apparition";
     public static final String TIR_CIBLE_TRAPPE = "cible_trappe";
+
+    /**
+     * Woolbow : les joueurs sont placés sur leurs spawns, face à une zone d'apparition des ballons posée avec deux coins
+     * (debout à deux coins opposés du volume : les ballons y apparaissent à des positions aléatoires).
+     */
+    public static final String WOOLBOW = "woolbow";
+
+    public static final String WOOLBOW_COIN = "ballons_coin";
 
     /**
      * Un type de point : combien en poser pour que l'épreuve soit complète (c'est aussi le maximum). Un type
@@ -123,6 +131,12 @@ public final class ArenaDefinitions {
                     PointType.block(TIR_CIBLE_TRAPPE, "Cible : trappe (où elle atterrit)", 1, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
+        if (WOOLBOW.equals(gameId)) {
+            return List.of(
+                    new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
+                    new PointType(WOOLBOW_COIN, "Zone des ballons : coin", 2),
+                    new PointType(SPECTATEUR, "Point spectateur", 1));
+        }
         if (COFFRES.equals(gameId)) {
             return List.of(
                     new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
@@ -152,6 +166,9 @@ public final class ArenaDefinitions {
         }
         if (TIR_REFLEXE.equals(gameId)) {
             return "Tir réflexe";
+        }
+        if (WOOLBOW.equals(gameId)) {
+            return "Woolbow";
         }
         if (COFFRES.equals(gameId)) {
             return "Les coffres de mémoire";
