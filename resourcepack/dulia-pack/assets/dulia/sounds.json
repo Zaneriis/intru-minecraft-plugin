@@ -291,6 +291,30 @@
       }
     ]
   },
+  "couloir.good": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event"
+      }
+    ]
+  },
+  "couloir.crack": {
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.break",
+        "type": "event"
+      }
+    ]
+  },
+  "couloir.collapse": {
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.break",
+        "type": "event"
+      }
+    ]
+  },
   "presenter.talk": {
     "sounds": [
       "dulia:epreuve/presenter_talk"

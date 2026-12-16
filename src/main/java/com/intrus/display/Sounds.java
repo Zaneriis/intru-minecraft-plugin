@@ -72,11 +72,13 @@ public final class Sounds {
     /** Note de l'intrus quand il vise un coffre de pommes ; la hauteur donne le nombre de pommes. */
     public static final String COFFRES_HINT = "dulia:coffres.hint";
 
-    // Sons de Trouve ton bloc (replis vanilla dans sounds.json). L'appel du tour réutilise bonbloc.announce, le succès bonbloc.notif, le raté tir « basedrum ».
-    /** Note discrète de l'intrus quand il vise son propre bloc. */
-    public static final String TROUVEBLOC_HINT = "dulia:trouvebloc.hint";
-    /** Un bloc se casse et révèle une tête (vanilla, joué depuis le bloc). */
-    public static final String TROUVEBLOC_REVEAL = "minecraft:block.stone.break";
+    // Sons du couloir des portes (replis vanilla dans sounds.json).
+    /** Bonne porte : carillon clair, entendu du joueur. */
+    public static final String COULOIR_GOOD = "dulia:couloir.good";
+    /** Les blocs de la section suivante se fissurent. */
+    public static final String COULOIR_CRACK = "dulia:couloir.crack";
+    /** Éboulement : une section du sol disparaît. */
+    public static final String COULOIR_COLLAPSE = "dulia:couloir.collapse";
     // Sons de Woolbow.
     /** Un ballon éclate : son de laine cassée joué à l'endroit du ballon (événement du pack, qui renvoie au son vanilla). */
     public static final String WOOLBOW_POP = "dulia:woolbow.pop";

@@ -52,13 +52,13 @@ module.exports = {
     // Tout est posé : verifier est content, et le lancement n'est plus refusé pour la salle du conseil.
     lines = (await ctx.cmd('verifier')).join(' | ');
     assert.match(lines, /✔ Salle du conseil/, lines);
-    // Les vraies épreuves (Le bon bloc, Tir réflexe, Infection, Les coffres, Woolbow, Trouve ton bloc) n'ont pas d'arène posée ici : seules elles restent à compléter.
+    // Les vraies épreuves (Le bon bloc, Tir réflexe, Infection, Les coffres, Le couloir des portes, Woolbow) n'ont pas d'arène posée ici : seules elles restent à compléter.
     assert.match(lines, /✘ Le bon bloc/, lines);
     assert.match(lines, /✘ Tir réflexe/, lines);
     assert.match(lines, /✘ Infection/, lines);
     assert.match(lines, /✘ Les coffres de mémoire/, lines);
+    assert.match(lines, /✘ Le couloir des portes/, lines);
     assert.match(lines, /✘ Woolbow/, lines);
-    assert.match(lines, /✘ Trouve ton bloc/, lines);
     assert.match(lines, /6 élément\(s\) à compléter/, lines);
   },
 };
