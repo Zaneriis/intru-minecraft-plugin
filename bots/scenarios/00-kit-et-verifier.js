@@ -59,6 +59,6 @@ module.exports = {
     assert.match(lines, /✘ Les coffres de mémoire/, lines);
     assert.match(lines, /✘ Le couloir des portes/, lines);
     assert.match(lines, /✘ Woolbow/, lines);
-    assert.match(lines, /5 élément\(s\) à compléter/, lines);
+    assert.match(lines, /6 élément\(s\) à compléter/, lines);
   },
 };
