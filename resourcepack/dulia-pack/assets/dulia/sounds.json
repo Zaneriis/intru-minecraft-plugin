@@ -238,7 +238,7 @@
   "woolbow.pop": {
     "sounds": [
       {
-        "name": "minecraft:entity.puffer_fish.blow_out",
+        "name": "minecraft:block.wool.break",
         "type": "event"
       }
     ]
@@ -300,6 +300,30 @@
     "sounds": [
       {
         "name": "dulia:music/time_bomb",
+        "stream": true
+      }
+    ]
+  },
+  "music.party_game_8bit": {
+    "sounds": [
+      {
+        "name": "dulia:music/party_game_8bit",
+        "stream": true
+      }
+    ]
+  },
+  "music.ram_jam": {
+    "sounds": [
+      {
+        "name": "dulia:music/ram_jam",
+        "stream": true
+      }
+    ]
+  },
+  "music.zombie_tag": {
+    "sounds": [
+      {
+        "name": "dulia:music/zombie_tag",
         "stream": true
       }
     ]

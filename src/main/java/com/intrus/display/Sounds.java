@@ -77,4 +77,14 @@ public final class Sounds {
     public static final String ESCALIER_DRUMROLL = "dulia:escalier.drumroll";
     /** Note de bloc musical jouée à chaque case qui se remplit ; la hauteur monte avec la case (1 à 20). */
     public static final String ESCALIER_NOTE = "minecraft:block.note_block.harp";
+
+    // Sons de Woolbow.
+    /** Un ballon éclate : son de laine cassée joué à l'endroit du ballon (événement du pack, qui renvoie au son vanilla). */
+    public static final String WOOLBOW_POP = "dulia:woolbow.pop";
+    /** Le tireur éclate une bonne couleur : entendu de lui seul. */
+    public static final String WOOLBOW_HIT = "minecraft:entity.arrow.hit_player";
+    /** Le tireur éclate un ballon malus : entendu de lui seul. */
+    public static final String WOOLBOW_MALUS = "minecraft:block.note_block.bass";
+    /** Fin d'une manche (pas la dernière) : le son de niveau gagné de Celestia. */
+    public static final String WOOLBOW_ROUND_END = "minecraft:entity.player.levelup";
 }

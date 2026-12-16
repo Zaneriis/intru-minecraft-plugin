@@ -18,7 +18,7 @@ public interface CoffresField {
     void prepare(List<UUID> players);
 
     /**
-     * Choisit au hasard au plus {@code contents.size()} des coffres posés, leur donne ce contenu (dans l'ordre) et ferme
+     * Prend les premiers coffres posés (dans l'ordre de pose), au plus {@code contents.size()}, leur donne ce contenu (dans l'ordre) et ferme
      * leurs couvercles. Un point dont le bloc n'est plus un coffre est ignoré. Rend le nombre de coffres retenus ; le
      * jeu ne garde que les premiers contenus.
      */
