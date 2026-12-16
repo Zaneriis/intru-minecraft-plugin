@@ -52,6 +52,14 @@ public final class Sounds {
     public static final String INFECTION_CONVERT = "minecraft:entity.zombie_villager.converted";
 
 
+    // Sons du Sumo (repris de Celestia et Champi) ; les autres sons sont ceux du Bon bloc (voir intrus/SONS.md).
+    /** Annonce de la réduction de la plateforme, jouée à tous au début du clignotement (7 s). */
+    public static final String SUMO_SHRINK = "dulia:sumo.shrink";
+    /** Un joueur tombe de la plateforme : entendu de tous. */
+    public static final String SUMO_KILL = "dulia:sumo.kill";
+    /** Un joueur gagne +0,25 de recul (tous les 25 coups) : entendu de lui seul. */
+    public static final String SUMO_LEVEL_UP = "minecraft:block.amethyst_block.resonate";
+
     // Son de Tir réflexe : l'alerte de l'intrus est un son vanilla joué directement (pas de clé du pack).
     /** Le « non » d'un villageois : l'intrus l'entend 0,2 s avant chaque villageois. */
     public static final String TIR_WARNING = "minecraft:entity.villager.no";
