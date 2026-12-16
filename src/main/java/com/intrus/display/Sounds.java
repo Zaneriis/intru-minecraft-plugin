@@ -80,6 +80,13 @@ public final class Sounds {
     /** Note de l'intrus quand il vise un coffre de pommes ; la hauteur donne le nombre de pommes. */
     public static final String COFFRES_HINT = "dulia:coffres.hint";
 
+    // Sons du couloir des portes (replis vanilla dans sounds.json).
+    /** Bonne porte : carillon clair, entendu du joueur. */
+    public static final String COULOIR_GOOD = "dulia:couloir.good";
+    /** Les blocs de la section suivante se fissurent. */
+    public static final String COULOIR_CRACK = "dulia:couloir.crack";
+    /** Éboulement : une section du sol disparaît. */
+    public static final String COULOIR_COLLAPSE = "dulia:couloir.collapse";
     // Sons de Woolbow.
     /** Un ballon éclate : son de laine cassée joué à l'endroit du ballon (événement du pack, qui renvoie au son vanilla). */
     public static final String WOOLBOW_POP = "dulia:woolbow.pop";

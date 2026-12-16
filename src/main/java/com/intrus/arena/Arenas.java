@@ -108,6 +108,9 @@ public final class Arenas {
         if (ArenaDefinitions.SUMO.equals(gameId)) {
             return com.intrus.minigame.sumo.SumoLayout.issues(this);
         }
+        if (ArenaDefinitions.COULOIR.equals(gameId)) {
+            return com.intrus.minigame.couloir.CouloirLayout.issues(this);
+        }
         return ArenaDefinitions.BON_BLOC.equals(gameId)
                 ? com.intrus.minigame.bonbloc.BonBlocLayout.issues(this)
                 : List.of();
