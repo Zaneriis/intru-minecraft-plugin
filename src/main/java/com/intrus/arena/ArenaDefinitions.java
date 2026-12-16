@@ -179,6 +179,18 @@ public final class ArenaDefinitions {
                     PointType.block(COFFRE, "Coffre", COFFRES_MAX, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
+        if (TROUVE_BLOC.equals(gameId)) {
+            List<PointType> types = new java.util.ArrayList<>();
+            types.add(new PointType(SPAWN, "Spawn joueur (attente)", MAX_PLAYERS));
+            for (int row = 1; row <= TROUVE_BLOC_ROWS; row++) {
+                boolean optional = row > TROUVE_BLOC_REQUIRED_ROWS;
+                types.add(PointType.block(rowStart(row), "Rangée " + row + " : premier bloc", 1, optional));
+                types.add(PointType.block(rowEnd(row), "Rangée " + row + " : dernier bloc", 1, optional));
+                types.add(new PointType(rowPlace(row), "Rangée " + row + " : place du joueur", 1, optional));
+            }
+            types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
+            return types;
+        }
         if (COULOIR.equals(gameId)) {
             List<PointType> types = new java.util.ArrayList<>();
             types.add(new PointType(SPAWN, "Spawn joueur (plateforme de départ)", MAX_PLAYERS));
@@ -213,6 +225,9 @@ public final class ArenaDefinitions {
         }
         if (COFFRES.equals(gameId)) {
             return "Les coffres de mémoire";
+        }
+        if (TROUVE_BLOC.equals(gameId)) {
+            return "Trouve ton bloc";
         }
         if (COULOIR.equals(gameId)) {
             return "Le couloir des portes";
