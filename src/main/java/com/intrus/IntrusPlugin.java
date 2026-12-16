@@ -25,6 +25,8 @@ import com.intrus.minigame.bonbloc.BonBlocGuard;
 import com.intrus.minigame.bonbloc.BukkitBonBlocField;
 import com.intrus.minigame.coffres.BukkitCoffresField;
 import com.intrus.minigame.coffres.CoffresGame;
+import com.intrus.minigame.couloir.BukkitCouloirField;
+import com.intrus.minigame.couloir.CouloirGame;
 import com.intrus.minigame.infection.BukkitInfectionField;
 import com.intrus.minigame.infection.InfectionGame;
 import com.intrus.setup.BukkitSetupView;
@@ -111,6 +113,15 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new com.intrus.minigame.chrono.ChronoGame(chronoField, display, new Random())));
         getServer().getPluginManager().registerEvents(chronoField, this);
+        BukkitCouloirField couloirField =
+                new BukkitCouloirField(this, arenas, new Random());
+        registry.register(new MiniGameRegistry.Entry(
+                ArenaDefinitions.COULOIR,
+                "Le couloir des portes",
+                "Chaque rangée a une seule bonne porte. Les autres sont piégées. Le sol s'effondre derrière vous : avancez !",
+                false,
+                () -> new CouloirGame(couloirField, display, new Random())));
+        getServer().getPluginManager().registerEvents(couloirField, this);
         com.intrus.minigame.woolbow.BukkitWoolbowField woolbowField =
                 new com.intrus.minigame.woolbow.BukkitWoolbowField(this, arenas, new Random());
         registry.register(new MiniGameRegistry.Entry(

@@ -82,6 +82,13 @@ public final class Sounds {
     /** Clic du bouton quand le joueur appuie. */
     public static final String CHRONO_PRESS = "minecraft:block.stone_button.click_on";
 
+    // Sons du couloir des portes (replis vanilla dans sounds.json).
+    /** Bonne porte : carillon clair, entendu du joueur. */
+    public static final String COULOIR_GOOD = "dulia:couloir.good";
+    /** Les blocs de la section suivante se fissurent. */
+    public static final String COULOIR_CRACK = "dulia:couloir.crack";
+    /** Éboulement : une section du sol disparaît. */
+    public static final String COULOIR_COLLAPSE = "dulia:couloir.collapse";
     // Sons de Woolbow.
     /** Un ballon éclate : son de laine cassée joué à l'endroit du ballon (événement du pack, qui renvoie au son vanilla). */
     public static final String WOOLBOW_POP = "dulia:woolbow.pop";
