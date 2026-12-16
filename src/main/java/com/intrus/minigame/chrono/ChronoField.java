@@ -21,6 +21,11 @@ public interface ChronoField {
     /** Le tick serveur courant : l'appui est daté au tick où le serveur le reçoit. */
     long currentTick();
 
+    /** Un instant en millisecondes (horloge réelle) : l'appui est daté au centième près, pas au tick. */
+    default long currentMillis() {
+        return currentTick() * ChronoRules.TICK_MS;
+    }
+
     /** Arrivée : protège les joueurs et leur attribue le bouton de leur cabine (le plus proche d'eux). */
     void equip(List<UUID> players);
 

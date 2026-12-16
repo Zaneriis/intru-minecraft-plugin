@@ -63,6 +63,27 @@ public final class ChronoRules {
         return (ticks < 0 ? "−" : "") + hundredths / 100 + "," + (hundredths % 100 < 10 ? "0" : "") + hundredths % 100;
     }
 
+    /** Durée d'un tick serveur en millisecondes. */
+    public static final long TICK_MS = 50;
+
+    /** Un temps en millisecondes, arrondi au centième : 13 804 ms → « 13,80 ». */
+    public static String formatMillis(long millis) {
+        long hundredths = Math.round(Math.abs(millis) / 10.0);
+        return (millis < 0 && hundredths > 0 ? "−" : "") + hundredths / 100 + "," + (hundredths % 100 < 10 ? "0" : "") + hundredths % 100;
+    }
+
+    public static String secondsMillis(long millis) {
+        return formatMillis(millis) + " s";
+    }
+
+    /** Écart signé en millisecondes : « +0,05 s » / « −0,30 s » ; « 0,00 s » s'il arrondit à zéro. */
+    public static String signedMillis(long diffMillis) {
+        if (Math.round(Math.abs(diffMillis) / 10.0) == 0) {
+            return "0,00 s";
+        }
+        return (diffMillis > 0 ? "+" : "−") + secondsMillis(Math.abs(diffMillis));
+    }
+
     /** Un temps avec son unité : « 13,80 s ». */
     public static String seconds(long ticks) {
         return format(ticks) + " s";

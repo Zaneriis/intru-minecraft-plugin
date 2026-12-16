@@ -113,7 +113,7 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new com.intrus.minigame.escalier.EscalierGame(escalierField, display)));
         getServer().getPluginManager().registerEvents(escalierField, this);
-        com.intrus.minigame.chrono.BukkitChronoField chronoField = new com.intrus.minigame.chrono.BukkitChronoField(arenas);
+        com.intrus.minigame.chrono.BukkitChronoField chronoField = new com.intrus.minigame.chrono.BukkitChronoField(this, arenas);
         registry.register(new MiniGameRegistry.Entry(
                 ArenaDefinitions.CHRONO,
                 "Chrono caché",
@@ -187,6 +187,10 @@ public class IntrusPlugin extends JavaPlugin {
         }
         if (gameManager != null) {
             gameManager.stop();
+        }
+        if (getServer().getPluginManager().getPlugin("ProtocolLib") != null) {
+            // Désenregistre tous les écouteurs de paquets du plugin (HeldItemHider de Bon bloc, Infection et Sumo).
+            com.comphenix.protocol.ProtocolLibrary.getProtocolManager().removePacketListeners(this);
         }
         getLogger().info("L'intrus est arrêté.");
     }

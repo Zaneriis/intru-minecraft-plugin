@@ -35,7 +35,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
     private MiniGameContext ctx;
     private List<UUID> players = new ArrayList<>();
     private final Map<UUID, Long> totals = new LinkedHashMap<>();
-    /** Appuis de la manche en cours : joueur → temps écoulé (ticks) à l'appui. */
+    /** Appuis de la manche en cours : joueur → temps écoulé (ms) à l'appui. */
     private final Map<UUID, Long> pressed = new LinkedHashMap<>();
     private final List<Ticker.Handle> handles = new ArrayList<>();
     /** Le prochain tick programmé (un seul à la fois). */
@@ -48,6 +48,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
     private int round;
     private int target;
     private long startTick;
+    private long startMillis;
     private long nextSecond;
     private boolean hidden;
     private boolean running;
@@ -135,6 +136,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         hidden = false;
         nextSecond = 0;
         startTick = field.currentTick();
+        startMillis = field.currentMillis();
         display.title(audience(), MessageKind.SUCCESS, "Go !", "");
         later(ChronoRules.timeoutTicks(target), () -> endRound(r));
         tick(r);
@@ -160,7 +162,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
             hidden = true;
             display.sound(audience(), Sounds.CHRONO_HIDDEN);
         }
-        String shown = hidden ? "???" : ChronoRules.seconds(elapsed);
+        String shown = hidden ? "???" : ChronoRules.secondsMillis(Math.max(0, field.currentMillis() - startMillis));
         field.setPanel("Objectif : " + ChronoRules.seconds(target), shown);
         List<UUID> waiting = new ArrayList<>(audience());
         waiting.removeAll(pressed.keySet());
@@ -175,7 +177,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         if (over || !running || !totals.containsKey(player) || pressed.containsKey(player)) {
             return; // avant le « Go », hors manche, ou déjà appuyé : le temps enregistré ne change plus
         }
-        pressed.put(player, Math.max(0, field.currentTick() - startTick));
+        pressed.put(player, Math.max(0, field.currentMillis() - startMillis));
         display.sound(List.of(player), Sounds.CHRONO_PRESS);
         display.actionBar(List.of(player), MessageKind.SUCCESS, "Appuyé !");
         scheduleEarlyEnd(round);
@@ -209,7 +211,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         Map<UUID, Long> gaps = new LinkedHashMap<>();
         for (UUID id : players) {
             Long at = pressed.get(id);
-            long gap = at == null ? ChronoRules.NO_PRESS_GAP_TICKS : ChronoRules.gap(at, target);
+            long gap = at == null ? ChronoRules.NO_PRESS_GAP_TICKS * ChronoRules.TICK_MS : Math.abs(at - target * ChronoRules.TICK_MS);
             if (at == null) {
                 missed.add(id);
             }
@@ -225,16 +227,16 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
                 display.title(List.of(id), MessageKind.LOSS, "Trop tard !", "Tu n'as pas appuyé");
                 env().send(id, MessageKind.LOSS, "Tu n'as pas appuyé à temps.");
             } else {
-                display.title(List.of(id), ChronoRules.seconds(at), "Écart : " + ChronoRules.seconds(gaps.get(id)));
-                env().send(id, MessageKind.INFO, "Ton temps : " + ChronoRules.seconds(at) + " (" + ChronoRules.signedSeconds(at - target) + ")");
-                labels.put(id, ChronoRules.signedSeconds(at - target));
+                display.title(List.of(id), ChronoRules.secondsMillis(at), "Écart : " + ChronoRules.secondsMillis(gaps.get(id)));
+                env().send(id, MessageKind.INFO, "Ton temps : " + ChronoRules.secondsMillis(at) + " (" + ChronoRules.signedMillis(at - target * ChronoRules.TICK_MS) + ")");
+                labels.put(id, ChronoRules.signedMillis(at - target * ChronoRules.TICK_MS));
             }
         }
         env().broadcast(MessageKind.RESULT, "Manche " + round + "/" + ChronoRules.ROUNDS + " – objectif " + ChronoRules.seconds(target) + " :");
         for (UUID id : byGap) {
             Long at = pressed.get(id);
             env().broadcast(MessageKind.RESULT, env().name(id) + " : "
-                    + (at == null ? "pas appuyé" : ChronoRules.seconds(at) + " (" + ChronoRules.signedSeconds(at - target) + ")"));
+                    + (at == null ? "pas appuyé" : ChronoRules.secondsMillis(at) + " (" + ChronoRules.signedMillis(at - target * ChronoRules.TICK_MS) + ")"));
         }
         field.showGaps(labels);
         field.setPanel("Objectif : " + ChronoRules.seconds(target), "Résultats");
@@ -260,7 +262,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
 
     private String totalText(UUID id) {
         long total = totals.getOrDefault(id, 0L);
-        return missed.contains(id) ? "au moins une manche sans appui" : "écart total " + ChronoRules.seconds(total);
+        return missed.contains(id) ? "au moins une manche sans appui" : "écart total " + ChronoRules.secondsMillis(total);
     }
 
     private void endGame() {
