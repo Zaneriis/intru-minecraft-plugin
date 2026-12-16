@@ -103,6 +103,12 @@ public final class Sounds {
     public static final String COULOIR_CRACK = "dulia:couloir.crack";
     /** Éboulement : une section du sol disparaît. */
     public static final String COULOIR_COLLAPSE = "dulia:couloir.collapse";
+    // Sons de Trouve ton bloc (replis vanilla dans sounds.json). L'appel du tour réutilise bonbloc.announce, le succès bonbloc.notif, le raté tir « basedrum ».
+    /** Note discrète de l'intrus quand il vise son propre bloc. */
+    public static final String TROUVEBLOC_HINT = "dulia:trouvebloc.hint";
+    /** Un bloc se casse et révèle une tête (vanilla, joué depuis le bloc). */
+    public static final String TROUVEBLOC_REVEAL = "minecraft:block.stone.break";
+
     // Sons de Woolbow.
     /** Un ballon éclate : son de laine cassée joué à l'endroit du ballon (événement du pack, qui renvoie au son vanilla). */
     public static final String WOOLBOW_POP = "dulia:woolbow.pop";

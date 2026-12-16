@@ -37,6 +37,7 @@ public final class Musics {
             Map.of(ArenaDefinitions.BON_BLOC, SPOT_THE_SNEAK, ArenaDefinitions.TIR_REFLEXE, TIME_BOMB,
                     ArenaDefinitions.COFFRES, RAM_JAM, ArenaDefinitions.INFECTION, ZOMBIE_TAG,
                     ArenaDefinitions.COULOIR, TIME_BOMB,
+                    ArenaDefinitions.TROUVE_BLOC, SPOT_THE_SNEAK,
                     ArenaDefinitions.WOOLBOW, PARTY_GAME_8BIT,
                     ArenaDefinitions.SUMO, GLITCHING_THROUGH_THE_SKY);
 

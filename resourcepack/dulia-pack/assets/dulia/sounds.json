@@ -346,6 +346,14 @@
       }
     ]
   },
+  "trouvebloc.hint": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.chime",
+        "type": "event"
+      }
+    ]
+  },
   "music.party_game_8bit": {
     "sounds": [
       {
