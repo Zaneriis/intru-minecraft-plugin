@@ -22,6 +22,9 @@ module.exports = {
     const isBlock = async (x, y, z, block, word) =>
       (await ctx.raw(`/execute if block ${x} ${y} ${z} ${block} run tellraw Admin {"text":"${word}"}`, 400)).some((t) => t.includes(word));
 
+    // 0. La zone est chargée en permanence : sans cela les /setblock hors de portée des bots échouent (« position non chargée »).
+    await ctx.raw('/forceload add 470 495 535 535', 400);
+
     // 1. Le décor : deux blocs de coin (x 500 à 528, y -50 à -30), deux briques témoins (une dans la colonne 511, une dans le blanc 512),
     // 15 spawns, un spectateur.
     await ctx.raw(`/setblock ${WALL_X} ${WALL_BOTTOM} ${WALL_Z} minecraft:stone_bricks`, 300);
@@ -81,6 +84,7 @@ module.exports = {
     for (const [x, y] of [[WALL_X, WALL_BOTTOM], [WALL_X + 28, WALL_TOP], [511, WALL_BOTTOM + 1], [512, WALL_BOTTOM + 1]]) {
       await ctx.raw(`/setblock ${x} ${y} ${WALL_Z} minecraft:air`, 300);
     }
+    await ctx.raw('/forceload remove 470 495 535 535', 400);
     lines = (await ctx.cmd(`point liste ${game}`)).join(' | ');
     assert.match(lines, /Spawn joueur 0\/15/, lines);
   },
