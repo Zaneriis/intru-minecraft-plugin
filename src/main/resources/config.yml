@@ -8,7 +8,7 @@ rounds: 10
 start-score: 100
 
 # Épreuves qui peuvent être tirées par la roue. Liste vide = toutes.
-# Identifiants : bon_bloc, infection, tir_reflexe, coffres, couloir, woolbow, sumo (voir /intrus verifier).
+# Identifiants : bon_bloc, infection, tir_reflexe, coffres, couloir, woolbow, sumo, chrono (voir /intrus verifier).
 # En jeu : /intrus config games bon_bloc,infection   (all = toutes)
 games: []
 

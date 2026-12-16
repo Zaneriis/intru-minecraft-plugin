@@ -86,6 +86,16 @@ public final class Sounds {
     /** Note de bloc musical jouée à chaque case qui se remplit ; la hauteur monte avec la case (1 à 20). */
     public static final String ESCALIER_NOTE = "minecraft:block.note_block.harp";
 
+    // Sons de Chrono caché (replis vanilla dans sounds.json).
+    /** Bip de chaque seconde de 0 à 4, pour tous. */
+    public static final String CHRONO_SECOND = "dulia:chrono.second";
+    /** Le chrono disparaît à 5 s : son « mystère », différent du bip. */
+    public static final String CHRONO_HIDDEN = "dulia:chrono.hidden";
+    /** Pouvoir de l'intrus : tic-tac discret à chaque seconde pleine, pour lui seul. */
+    public static final String CHRONO_TICK = "dulia:chrono.tick";
+    /** Clic du bouton quand le joueur appuie. */
+    public static final String CHRONO_PRESS = "minecraft:block.stone_button.click_on";
+
     // Sons du couloir des portes (replis vanilla dans sounds.json).
     /** Bonne porte : carillon clair, entendu du joueur. */
     public static final String COULOIR_GOOD = "dulia:couloir.good";
