@@ -79,7 +79,6 @@ public final class Sounds {
     public static final String COULOIR_CRACK = "dulia:couloir.crack";
     /** Éboulement : une section du sol disparaît. */
     public static final String COULOIR_COLLAPSE = "dulia:couloir.collapse";
-
     // Sons de Woolbow.
     /** Un ballon éclate : son de laine cassée joué à l'endroit du ballon (événement du pack, qui renvoie au son vanilla). */
     public static final String WOOLBOW_POP = "dulia:woolbow.pop";

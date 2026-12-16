@@ -89,6 +89,7 @@ public final class ArenaDefinitions {
     public static String couloirSection(int row) {
         return "section" + row + "_coin";
     }
+
     /**
      * Woolbow : les joueurs sont placés sur leurs spawns, face à une zone d'apparition des ballons posée avec deux coins
      * (debout à deux coins opposés du volume : les ballons y apparaissent à des positions aléatoires).
