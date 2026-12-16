@@ -21,6 +21,9 @@ public final class Musics {
     /** « Time Bomb » (3 min 0,1 s) : Tir réflexe. */
     public static final Music TIME_BOMB = new Music("dulia:music.time_bomb", 3602);
 
+    /** « Play Me Like That Video Game » (Josef Bel Habib, 1 min 31,6 s) : Woolbow, reprise de Celestia. */
+    public static final Music PARTY_GAME_8BIT = new Music("dulia:music.party_game_8bit", 1831);
+
     /** « Ram Jam » (2 min 20 s) : Les coffres de mémoire. */
     public static final Music RAM_JAM = new Music("dulia:music.ram_jam", 2801);
 
@@ -30,7 +33,8 @@ public final class Musics {
     private static final Map<String, Music> BY_GAME =
             Map.of(ArenaDefinitions.BON_BLOC, SPOT_THE_SNEAK, ArenaDefinitions.TIR_REFLEXE, TIME_BOMB,
                     ArenaDefinitions.COFFRES, RAM_JAM, ArenaDefinitions.INFECTION, ZOMBIE_TAG,
-                    ArenaDefinitions.COULOIR, TIME_BOMB);
+                    ArenaDefinitions.COULOIR, TIME_BOMB,
+                    ArenaDefinitions.WOOLBOW, PARTY_GAME_8BIT);
 
     /** La musique de l'épreuve {@code gameId}, s'il y en a une. */
     public static Optional<Music> forGame(String gameId) {
