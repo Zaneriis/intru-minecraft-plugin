@@ -411,6 +411,25 @@ class ChronoGameTest {
     // -------------------------------------------------------------- règles
 
     @Test
+    void formatsMillisecondsAtTheHundredth() {
+        assertEquals("13,80 s", ChronoRules.secondsMillis(13_804));
+        assertEquals("13,81 s", ChronoRules.secondsMillis(13_805));
+        assertEquals("0,05 s", ChronoRules.secondsMillis(50));
+        assertEquals("0,07 s", ChronoRules.secondsMillis(70));
+        assertEquals("0,00 s", ChronoRules.secondsMillis(4));
+        assertEquals("0,00 s", ChronoRules.signedMillis(-4));
+        assertEquals("+0,05 s", ChronoRules.signedMillis(50));
+        assertEquals("−0,37 s", ChronoRules.signedMillis(-370));
+    }
+
+    @Test
+    void gapIsRoundedToTheHundredthSoTotalsMatchTheDisplay() {
+        assertEquals(370, ChronoRules.gapMillis(10_000 - 370 + 3, 200));
+        assertEquals(370, ChronoRules.gapMillis(10_000 + 366, 200));
+        assertEquals(0, ChronoRules.gapMillis(10_004, 200));
+    }
+
+    @Test
     void formatsTimesAtTheHundredth() {
         assertEquals("13,80 s", ChronoRules.seconds(276));
         assertEquals("13,85 s", ChronoRules.seconds(277));
