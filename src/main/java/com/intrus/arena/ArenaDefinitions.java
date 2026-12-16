@@ -56,6 +56,16 @@ public final class ArenaDefinitions {
     public static final String COFFRE = "coffre";
     public static final int COFFRES_MAX = 60;
 
+    /**
+     * Chrono caché : une cabine par joueur (15) avec son point d'apparition, son bouton (vrai bloc bouton, un point posé
+     * debout dessus) et un seul panneau d'affichage au-dessus de l'arène (position du centre du texte, à hauteur d'yeux).
+     * Le bouton d'un joueur est celui de sa cabine : le plus proche de son point d'apparition.
+     */
+    public static final String CHRONO = "chrono";
+
+    public static final String CHRONO_BOUTON = "bouton";
+    public static final String CHRONO_PANNEAU = "panneau";
+
     public static String plancherCorner(int floor) {
         return "plancher" + floor + "_coin";
     }
@@ -169,6 +179,13 @@ public final class ArenaDefinitions {
                     PointType.block(COFFRE, "Coffre", COFFRES_MAX, false),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
+        if (CHRONO.equals(gameId)) {
+            return List.of(
+                    new PointType(SPAWN, "Spawn joueur (cabine)", MAX_PLAYERS),
+                    PointType.block(CHRONO_BOUTON, "Bouton de la cabine (bloc)", MAX_PLAYERS, false),
+                    new PointType(CHRONO_PANNEAU, "Panneau d'affichage (centre du texte, à hauteur d'yeux)", 1),
+                    new PointType(SPECTATEUR, "Point spectateur", 1));
+        }
         if (COULOIR.equals(gameId)) {
             List<PointType> types = new java.util.ArrayList<>();
             types.add(new PointType(SPAWN, "Spawn joueur (plateforme de départ)", MAX_PLAYERS));
@@ -206,6 +223,9 @@ public final class ArenaDefinitions {
         }
         if (COFFRES.equals(gameId)) {
             return "Les coffres de mémoire";
+        }
+        if (CHRONO.equals(gameId)) {
+            return "Chrono caché";
         }
         if (COULOIR.equals(gameId)) {
             return "Le couloir des portes";
