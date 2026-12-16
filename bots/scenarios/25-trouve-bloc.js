@@ -26,7 +26,9 @@ module.exports = {
       return false;
     };
     try {
-      // 1. Le décor : trois rangées de pierre, des spawns, un point spectateur.
+      // 1. Le décor : trois rangées de pierre, des spawns, un point spectateur. Admin va d'abord sur place : /fill échoue
+      // dans un chunk non chargé (le scénario précédent se joue loin d'ici).
+      await ctx.raw('/tp Admin 507.5 -60 500.5', 1500);
       for (const z of ROWS) await ctx.raw(`/fill 500 -61 ${z} 514 -61 ${z} minecraft:stone`, 150);
       for (const [x, z] of SPAWNS) await ctx.placeAt(x + 0.5, Y, z + 0.5, `point poser ${game} spawn`);
       await ctx.placeAt(500.5, Y, 480.5, `point poser ${game} spectateur`);
@@ -86,6 +88,7 @@ module.exports = {
       }
     } finally {
       // Pas de trace : points retirés, blocs remis à l'herbe.
+      await ctx.raw('/tp Admin 507.5 -60 500.5', 1000);
       try {
         await ctx.cmd('stop', 300);
       } catch (e) {
