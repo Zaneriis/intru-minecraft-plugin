@@ -197,11 +197,11 @@ public final class BukkitChronoField implements ChronoField, Listener {
     }
 
     /**
-     * Orientation d'un texte fixe : il se lit depuis l'endroit vers lequel regardait l'admin en posant le point
-     * (le texte tourne le dos à ce regard, comme un panneau vu de face par quelqu'un qui regarde dans ce sens).
+     * Orientation d'un texte fixe : sa face regarde dans le sens du regard de l'admin à la pose du point (l'admin se
+     * place à l'emplacement du texte et regarde vers les joueurs qui doivent le lire).
      */
     private static float facing(float adminYaw) {
-        return adminYaw + 180f;
+        return adminYaw;
     }
 
     private static Spot nearest(List<Spot> spots, Spot from) {
@@ -283,7 +283,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
     /** Affichage de l'objectif (ligne 1) et du chrono en cours (ligne 2, sur un ou deux écrans identiques). */
     @Override
     public void setPanel(String line1, String line2) {
-        goalPanel = show(goalPanel, ArenaDefinitions.CHRONO_OBJECTIF, Component.text(line1, NamedTextColor.WHITE), GOAL_SCALE);
+        goalPanel = show(goalPanel, ArenaDefinitions.CHRONO_OBJECTIF, Component.text(line1, NamedTextColor.YELLOW, TextDecoration.BOLD, TextDecoration.UNDERLINED), GOAL_SCALE);
         Component time = Component.text(line2 == null ? "" : line2, NamedTextColor.GOLD);
         timePanels.put(ArenaDefinitions.CHRONO_TEMPS, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS), ArenaDefinitions.CHRONO_TEMPS, time, TIME_SCALE));
         timePanels.put(ArenaDefinitions.CHRONO_TEMPS2, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS2), ArenaDefinitions.CHRONO_TEMPS2, time, TIME_SCALE));

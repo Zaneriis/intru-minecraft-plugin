@@ -110,7 +110,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         display.clearCountdown();
         field.clearGaps();
         field.resetPresses();
-        field.setPanel("Objectif : " + ChronoRules.seconds(target), "");
+        field.setPanel(ChronoRules.seconds(target), "");
         display.title(audience(), MessageKind.INFO, ChronoRules.seconds(target), "Manche " + n + "/" + ChronoRules.ROUNDS + " – Objectif");
         int r = n;
         later(ChronoRules.ANNOUNCE_TICKS, () -> count(r, 3));
@@ -166,7 +166,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
             display.sound(audience(), Sounds.CHRONO_HIDDEN);
         }
         String shown = hidden ? "???" : ChronoRules.secondsMillis(Math.max(0, field.currentMillis() - startMillis));
-        field.setPanel("Objectif : " + ChronoRules.seconds(target), shown);
+        field.setPanel(ChronoRules.seconds(target), shown);
         List<UUID> waiting = new ArrayList<>(audience());
         waiting.removeAll(pressed.keySet());
         display.actionBar(waiting, MessageKind.INFO, shown);
@@ -243,7 +243,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
                     + (at == null ? "pas appuyé" : ChronoRules.secondsMillis(at) + " (" + ChronoRules.signedMillis(at - target * ChronoRules.TICK_MS) + ")"));
         }
         field.showGaps(labels);
-        field.setPanel("Objectif : " + ChronoRules.seconds(target), "Résultats");
+        field.setPanel(ChronoRules.seconds(target), "Résultats");
         if (round < ChronoRules.ROUNDS) {
             display.countdown(audience(), MessageKind.INFO, "Manche " + (round + 1) + "/" + ChronoRules.ROUNDS, ChronoRules.RESULT_PAUSE_TICKS);
             int next = round + 1;
