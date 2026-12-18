@@ -18,6 +18,7 @@ const SECTIONS = [
 const SPAWNS = [];
 for (let i = 0; i < 15; i++) SPAWNS.push([500.5 + (i % 5), Y, 500.5 + Math.floor(i / 5)]);
 const ARRIVAL = [503.5, Y, 528.5];
+const ARRIVAL_2 = [505.5, Y, 530.5];
 const SPECTATOR = [520.5, Y, 500.5];
 
 module.exports = {
@@ -45,6 +46,9 @@ module.exports = {
       lines = (await ctx.cmd('verifier')).join(' | ');
       assert.match(lines, /✘ Le couloir des portes/, `sans arrivée l'arène est incomplète. ${lines}`);
       await ctx.placeAt(...ARRIVAL, `point poser ${game} arrivee`);
+      lines = (await ctx.cmd('verifier')).join(' | ');
+      assert.match(lines, /✘ Le couloir des portes/, `un seul coin d'arrivée : incomplet. ${lines}`);
+      await ctx.placeAt(...ARRIVAL_2, `point poser ${game} arrivee`);
       lines = (await ctx.cmd('verifier')).join(' | ');
       assert.match(lines, /✔ Le couloir des portes/, lines);
 
@@ -121,6 +125,7 @@ module.exports = {
         for (const [x, y, z] of SECTIONS[r]) await ctx.placeAt(x, y, z, `point retirer ${game} section${r + 1}_coin`);
       }
       await ctx.placeAt(...ARRIVAL, `point retirer ${game} arrivee`);
+      await ctx.placeAt(...ARRIVAL_2, `point retirer ${game} arrivee`);
     }
     const lines = (await ctx.cmd(`point liste ${game}`)).join(' | ');
     assert.match(lines, /Spawn joueur \(plateforme de départ\) 0\/15/, lines);
