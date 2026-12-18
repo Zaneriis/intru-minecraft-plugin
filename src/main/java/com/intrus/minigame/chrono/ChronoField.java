@@ -26,10 +26,13 @@ public interface ChronoField {
         return currentTick() * ChronoRules.TICK_MS;
     }
 
-    /** Arrivée : protège les joueurs, les rend invisibles dans la cage, leur donne l'objet d'arrêt et leur attribue un pupitre (mannequin et levier). */
+    /** Arrivée : protège les joueurs, les rend invisibles dans la cage, et leur attribue un pupitre (mannequin et levier). */
     void equip(List<UUID> players);
 
     void listen(Events events);
+
+    /** Début de l'épreuve (après le « prêt ») : l'inventaire est mis de côté et l'objet d'arrêt est donné. */
+    default void arm() {}
 
     /** L'appui d'un joueur est pris en compte : son mannequin abaisse le levier devant lui. */
     default void showPress(UUID player) {}

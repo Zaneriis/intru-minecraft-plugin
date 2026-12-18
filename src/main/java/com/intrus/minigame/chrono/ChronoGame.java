@@ -83,6 +83,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
             finish(ranking());
             return;
         }
+        field.arm();
         beginRound(1);
     }
 

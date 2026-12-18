@@ -129,10 +129,6 @@ public final class BukkitChronoField implements ChronoField, Listener {
             player.setInvisible(true);
             invulnerable.add(id);
             locked.add(id);
-            savedInventory.put(id, player.getInventory().getContents());
-            player.getInventory().clear();
-            player.getInventory().setItem(0, stopItem());
-            player.getInventory().setHeldItemSlot(0);
             if (i < desks.size()) {
                 Spot desk = desks.get(i++);
                 World world = Bukkit.getWorld(desk.world());
@@ -159,6 +155,20 @@ public final class BukkitChronoField implements ChronoField, Listener {
                     setLever(blockOf(best), world, false);
                 }
             }
+        }
+    }
+
+    @Override
+    public void arm() {
+        for (UUID id : locked) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || savedInventory.containsKey(id)) {
+                continue;
+            }
+            savedInventory.put(id, player.getInventory().getContents());
+            player.getInventory().clear();
+            player.getInventory().setItem(0, stopItem());
+            player.getInventory().setHeldItemSlot(0);
         }
     }
 
