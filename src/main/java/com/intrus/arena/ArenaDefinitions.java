@@ -90,12 +90,13 @@ public final class ArenaDefinitions {
     /**
      * Chrono caché : tous les joueurs sont invisibles dans une même cage (un seul point d'apparition). Devant le panneau
      * d'affichage, un pupitre par joueur (15) : le point « pupitre » est l'endroit où se tient son mannequin (dans le
-     * sens du regard), le point « levier » est le vrai levier posé devant lui (le plus proche du pupitre).
+     * sens du regard), le point « levier » est le vrai levier posé devant lui (le plus proche du pupitre), et le point « score » (facultatif) est le centre du texte des résultats, le plus proche du pupitre ; sans lui, le texte flotte au-dessus du mannequin.
      */
     public static final String CHRONO = "chrono";
 
     public static final String CHRONO_PUPITRE = "pupitre";
     public static final String CHRONO_LEVIER = "levier";
+    public static final String CHRONO_SCORE = "score";
     public static final String CHRONO_PANNEAU = "panneau";
 
     public static String plancherCorner(int floor) {
@@ -234,6 +235,7 @@ public final class ArenaDefinitions {
                     new PointType(SPAWN, "Spawn des joueurs (dans la cage, un seul point)", 1),
                     new PointType(CHRONO_PUPITRE, "Pupitre : où se tient le mannequin (regard vers le levier)", MAX_PLAYERS),
                     PointType.block(CHRONO_LEVIER, "Levier devant le mannequin (bloc)", MAX_PLAYERS, false),
+                    new PointType(CHRONO_SCORE, "Texte du score devant le pupitre (centre du texte, optionnel)", MAX_PLAYERS, true),
                     new PointType(CHRONO_PANNEAU, "Panneau d'affichage (centre du texte, à hauteur d'yeux)", 1),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }

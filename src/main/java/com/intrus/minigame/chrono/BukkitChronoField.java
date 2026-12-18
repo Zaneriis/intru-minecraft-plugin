@@ -69,6 +69,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
     /** Mannequin et levier de chaque joueur. */
     private final Map<UUID, Mannequin> mannequinOf = new HashMap<>();
     private final Map<UUID, Pos> leverOf = new HashMap<>();
+    /** Centre du texte des résultats de chaque joueur (point « score » le plus proche de son pupitre). */
+    private final Map<UUID, Spot> scoreOf = new HashMap<>();
     private final NamespacedKey stopKey;
     /** Inventaire et invisibilité d'avant l'épreuve, rendus à la fin. */
     private final Map<UUID, ItemStack[]> savedInventory = new HashMap<>();
@@ -115,6 +117,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
     public void equip(List<UUID> players) {
         List<Spot> desks = arenas.spots(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PUPITRE);
         List<Spot> levers = new ArrayList<>(arenas.spots(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_LEVIER));
+        List<Spot> scores = new ArrayList<>(arenas.spots(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_SCORE));
         int i = 0;
         for (UUID id : players) {
             Player player = Bukkit.getPlayer(id);
@@ -136,6 +139,11 @@ public final class BukkitChronoField implements ChronoField, Listener {
                 if (world != null) {
                     mannequinOf.put(id, spawnMannequin(world, desk, player));
                 }
+                Spot score = nearest(scores, desk);
+                if (score != null) {
+                    scores.remove(score);
+                    scoreOf.put(id, score);
+                }
                 Spot best = null;
                 double bestDistance = Double.MAX_VALUE;
                 for (Spot lever : levers) {
@@ -152,6 +160,19 @@ public final class BukkitChronoField implements ChronoField, Listener {
                 }
             }
         }
+    }
+
+    private static Spot nearest(List<Spot> spots, Spot from) {
+        Spot best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Spot spot : spots) {
+            double d = Math.pow(spot.x() - from.x(), 2) + Math.pow(spot.y() - from.y(), 2) + Math.pow(spot.z() - from.z(), 2);
+            if (d < bestDistance) {
+                bestDistance = d;
+                best = spot;
+            }
+        }
+        return best;
     }
 
     private ItemStack stopItem() {
@@ -245,8 +266,11 @@ public final class BukkitChronoField implements ChronoField, Listener {
             if (mannequin == null || !mannequin.isValid()) {
                 return;
             }
-            // devant le pupitre : au-dessus du mannequin, visible de tous
-            Location at = mannequin.getLocation().add(0, GAP_HEIGHT, 0);
+            // à l'endroit configuré (point « score ») ; à défaut, au-dessus du mannequin
+            Spot score = scoreOf.get(id);
+            World scoreWorld = score == null ? null : Bukkit.getWorld(score.world());
+            Location at = scoreWorld != null ? new Location(scoreWorld, score.x(), score.y(), score.z())
+                    : mannequin.getLocation().add(0, GAP_HEIGHT, 0);
             Component text = Component.empty();
             String[] lines = label.split("\n");
             for (int i = 0; i < lines.length; i++) {
@@ -289,6 +313,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
         if (mannequin != null) {
             mannequin.remove();
         }
+        scoreOf.remove(id);
         Pos lever = leverOf.remove(id);
         if (lever != null) {
             setLever(lever, chronoWorld(), false);
@@ -305,6 +330,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
         wasInvisible.clear();
         mannequinOf.clear();
         leverOf.clear();
+        scoreOf.clear();
         clearGaps();
         if (panel != null) {
             panel.remove();
