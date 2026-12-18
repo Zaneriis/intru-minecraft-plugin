@@ -30,9 +30,7 @@ module.exports = {
       let lines = (await ctx.cmd('verifier')).join(' | ');
       assert.match(lines, /✘ Chrono caché/, `14 leviers sur 15 : incomplet. ${lines}`);
       await ctx.placeAt(528.5, Y + 1, 503.5, `point poser ${game} levier`);
-      await ctx.placeAt(...PANEL, `point poser ${game} objectif`);
-      await ctx.placeAt(PANEL[0] + 4, PANEL[1], PANEL[2], `point poser ${game} temps`);
-      await ctx.placeAt(PANEL[0] + 8, PANEL[1], PANEL[2], `point poser ${game} temps2`);
+      await ctx.placeAt(...PANEL, `point poser ${game} panneau`);
       await ctx.placeAt(500.5, Y, 515.5, `point poser ${game} spectateur`);
       lines = (await ctx.cmd('verifier')).join(' | ');
       assert.match(lines, /✔ Chrono caché/, lines);
@@ -89,9 +87,7 @@ module.exports = {
         await ctx.placeAt(x + 0.5, Y + 1, 503.5, `point retirer ${game} levier`).catch(() => {});
       }
       await ctx.placeAt(500.5, Y, 520.5, `point retirer ${game} spawn`).catch(() => {});
-      await ctx.placeAt(...PANEL, `point retirer ${game} objectif`).catch(() => {});
-      await ctx.placeAt(PANEL[0] + 4, PANEL[1], PANEL[2], `point retirer ${game} temps`).catch(() => {});
-      await ctx.placeAt(PANEL[0] + 8, PANEL[1], PANEL[2], `point retirer ${game} temps2`).catch(() => {});
+      await ctx.placeAt(...PANEL, `point retirer ${game} panneau`).catch(() => {});
       await ctx.placeAt(500.5, Y, 515.5, `point retirer ${game} spectateur`).catch(() => {});
       await ctx.raw('/fill 500 -60 503 530 -60 503 minecraft:air', 150).catch(() => {});
     }
