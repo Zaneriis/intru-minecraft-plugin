@@ -1,8 +1,8 @@
 'use strict';
-// Chrono caché : on pose l'arène (15 spawns de cabine, 15 boutons posés sur de vrais blocs bouton, le panneau d'affichage, un spectateur),
+// Chrono caché : on pose l'arène (une cage (un spawn), 15 pupitres, 15 leviers posés sur de vrais blocs levier, le panneau d'affichage, un spectateur),
 // puis on lance l'épreuve avec Bob intrus. Vérifie : arène complète, objectif annoncé en titre, 3, 2, 1, « Go ! », chrono dans la barre
 // d'action puis caché (« ??? ») après 5 s, panneau d'affichage présent, pouvoir de l'intrus annoncé à lui seul, manche close faute d'appui
-// (« Trop tard ! »), puis tout remis à neuf. Le clic droit sur un bouton n'est pas joué : Mineflayer n'a jamais réussi à déclencher
+// (« Trop tard ! »), puis tout remis à neuf. Le clic droit sur l'objet d'arrêt n'est pas joué : Mineflayer n'a jamais réussi à déclencher
 // une interaction de bloc sur ce serveur (voir le scénario 23). L'appui et le classement sont couverts par ChronoGameTest.
 // Les bots n'envoient aucun mouvement : ils sont placés par la partie (téléportation sur les spawns).
 const assert = require('node:assert/strict');
@@ -12,23 +12,24 @@ const Y = -60; // les pieds ; le sol est au bloc y = -61
 const PANEL = [507.5, Y, 510.5];
 
 module.exports = {
-  name: 'Chrono caché : arène de 15 cabines, objectif, 3-2-1, chrono caché à 5 s, pouvoir de l\'intrus, tout remis à neuf',
+  name: 'Chrono caché : arène cage, 15 pupitres et leviers, objectif, 3-2-1, chrono caché à 5 s, pouvoir de l\'intrus, tout remis à neuf',
   timeout: 300000,
   async run(ctx) {
     const game = 'chrono';
     const placed = [];
     try {
-      // 1. Le décor : 15 cabines côte à côte (spawn + bouton par cabine, deux blocs d'écart), le panneau, un spectateur.
+      // 1. Le décor : une cage et 15 pupitres côte à côte (pupitre + levier, deux blocs d'écart), le panneau, un spectateur.
       for (let i = 0; i < 15; i++) {
         const x = 500 + 2 * i;
-        await ctx.raw(`/setblock ${x} -60 503 minecraft:stone_button[face=floor]`, 60);
+        await ctx.raw(`/setblock ${x} -60 503 minecraft:lever[face=floor]`, 60);
         placed.push(x);
-        await ctx.placeAt(x + 0.5, Y, 500.5, `point poser ${game} spawn`);
+        await ctx.placeAt(x + 0.5, Y, 500.5, `point poser ${game} pupitre`);
       }
-      for (let i = 0; i < 14; i++) await ctx.placeAt(500.5 + 2 * i, Y + 1, 503.5, `point poser ${game} bouton`);
+      await ctx.placeAt(500.5, Y, 520.5, `point poser ${game} spawn`);
+      for (let i = 0; i < 14; i++) await ctx.placeAt(500.5 + 2 * i, Y + 1, 503.5, `point poser ${game} levier`);
       let lines = (await ctx.cmd('verifier')).join(' | ');
-      assert.match(lines, /✘ Chrono caché/, `14 boutons sur 15 : incomplet. ${lines}`);
-      await ctx.placeAt(528.5, Y + 1, 503.5, `point poser ${game} bouton`);
+      assert.match(lines, /✘ Chrono caché/, `14 leviers sur 15 : incomplet. ${lines}`);
+      await ctx.placeAt(528.5, Y + 1, 503.5, `point poser ${game} levier`);
       await ctx.placeAt(...PANEL, `point poser ${game} panneau`);
       await ctx.placeAt(500.5, Y, 515.5, `point poser ${game} spectateur`);
       lines = (await ctx.cmd('verifier')).join(' | ');
@@ -82,14 +83,15 @@ module.exports = {
       await ctx.cmd('stop', 300).catch(() => {});
       for (let i = 0; i < 15; i++) {
         const x = 500 + 2 * i;
-        await ctx.placeAt(x + 0.5, Y, 500.5, `point retirer ${game} spawn`).catch(() => {});
-        await ctx.placeAt(x + 0.5, Y + 1, 503.5, `point retirer ${game} bouton`).catch(() => {});
+        await ctx.placeAt(x + 0.5, Y, 500.5, `point retirer ${game} pupitre`).catch(() => {});
+        await ctx.placeAt(x + 0.5, Y + 1, 503.5, `point retirer ${game} levier`).catch(() => {});
       }
+      await ctx.placeAt(500.5, Y, 520.5, `point retirer ${game} spawn`).catch(() => {});
       await ctx.placeAt(...PANEL, `point retirer ${game} panneau`).catch(() => {});
       await ctx.placeAt(500.5, Y, 515.5, `point retirer ${game} spectateur`).catch(() => {});
       await ctx.raw('/fill 500 -60 503 530 -60 503 minecraft:air', 150).catch(() => {});
     }
     const lines = (await ctx.cmd(`point liste ${game}`)).join(' | ');
-    assert.match(lines, /Spawn joueur \(cabine\) 0\/15/, lines);
+    assert.match(lines, /Pupitre : où se tient le mannequin \(regard vers le levier\) 0\/15/, lines);
   },
 };
