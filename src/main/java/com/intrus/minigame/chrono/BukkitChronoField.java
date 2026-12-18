@@ -68,6 +68,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
     private final Arenas arenas;
 
     private final Set<UUID> locked = new HashSet<>();
+    /** Joueurs dont l'objet d'arrêt est donné (épreuve lancée) : avant, le « prêt » reste utilisable. */
+    private final Set<UUID> armed = new HashSet<>();
     private final Set<UUID> invulnerable = new HashSet<>();
     /** Mannequin et levier de chaque joueur. */
     private final Map<UUID, Mannequin> mannequinOf = new HashMap<>();
@@ -179,6 +181,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
             if (player == null || savedInventory.containsKey(id)) {
                 continue;
             }
+            armed.add(id);
             savedInventory.put(id, player.getInventory().getContents());
             player.getInventory().clear();
             player.getInventory().setItem(0, stopItem());
@@ -342,6 +345,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
         }
         invulnerable.remove(id);
         locked.remove(id);
+        armed.remove(id);
         Mannequin mannequin = mannequinOf.remove(id);
         if (mannequin != null) {
             mannequin.remove();
@@ -359,6 +363,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
             release(id);
         }
         locked.clear();
+        armed.clear();
         motionOf.clear();
         savedInventory.clear();
         wasInvisible.clear();
@@ -378,7 +383,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        if (!locked.contains(id)) {
+        if (!armed.contains(id)) {
             return;
         }
         event.setCancelled(true); // aucun bouton, porte ou levier ne fonctionne pendant l'épreuve
@@ -407,14 +412,14 @@ public final class BukkitChronoField implements ChronoField, Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onInventory(InventoryClickEvent event) {
-        if (locked.contains(event.getWhoClicked().getUniqueId())) {
+        if (armed.contains(event.getWhoClicked().getUniqueId())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent event) {
-        if (locked.contains(event.getPlayer().getUniqueId())) {
+        if (armed.contains(event.getPlayer().getUniqueId())) {
             event.setCancelled(true);
         }
     }
