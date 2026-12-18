@@ -20,7 +20,7 @@ public final class CouloirLayout {
     /** Le sol de l'ensemble des sections ne doit pas dépasser ce nombre de blocs (copie et effondrement sur le thread principal). */
     public static final long MAX_CELLS = 500_000;
 
-    public record Row(int number, List<Spot> doors, Region section) {}
+    public record Row(int number, List<Spot> doors, Region section, Optional<Spot> panel) {}
 
     public record Layout(List<Row> rows, Region arrival, double standY) {}
 
@@ -117,7 +117,8 @@ public final class CouloirLayout {
             if (section.isEmpty()) {
                 return Optional.empty();
             }
-            rows.add(new Row(row, arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)), section.get()));
+            rows.add(new Row(row, arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)), section.get(),
+                    arenas.first(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirPanel(row))));
         }
         double standY = corners.stream().mapToDouble(Spot::y).max().orElse(arrival.get().maxY() + 1);
         return Optional.of(new Layout(rows, arrival.get(), standY));

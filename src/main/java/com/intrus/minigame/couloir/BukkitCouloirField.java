@@ -171,10 +171,16 @@ public final class BukkitCouloirField implements CouloirField, Listener {
             cx /= row.doors().size();
             cz /= row.doors().size();
             Location above = new Location(world, cx, top + 3.2, cz);
+            boolean fixed = row.panel().isPresent() && row.panel().get().world().equals(world.getName());
+            if (fixed) {
+                Spot s = row.panel().get();
+                above = new Location(world, s.x(), s.y() + 1.62, s.z(), s.yaw(), 0f);
+            }
+            final boolean fixedPanel = fixed;
             int number = row.number();
             boards.add(world.spawn(above, TextDisplay.class, td -> {
                 td.setPersistent(false);
-                td.setBillboard(Display.Billboard.CENTER);
+                td.setBillboard(fixedPanel ? Display.Billboard.FIXED : Display.Billboard.CENTER);
                 td.setBackgroundColor(Color.fromARGB(110, 0, 0, 0));
                 td.text(Component.text("Rangée " + number + "/" + total, NamedTextColor.GOLD));
                 td.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(2f, 2f, 2f), new AxisAngle4f()));

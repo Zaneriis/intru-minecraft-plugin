@@ -277,10 +277,11 @@ class CouloirGameTest {
         ticker.advance(2);
         Animation animation = field.eliminations.get(bob);
         assertNotNull(animation);
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Éliminé") && t.subtitle().equals(animation.subtitle()) && t.to().equals(Set.of(bob))));
+        assertFalse(display.titles.stream().anyMatch(t -> t.title().equals("Éliminé")), "le titre attend la fin de l'animation");
         assertTrue(env.said("Bob a pris la mauvaise porte (rangée 1)"));
         assertFalse(env.spectatorMode.contains(bob), "il reste en jeu pendant l'événement");
         ticker.advance(CouloirRules.ELIMINATION_TICKS);
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Éliminé") && t.subtitle().equals(animation.subtitle()) && t.to().equals(Set.of(bob))));
         assertEquals(List.of(bob), field.endedEliminations);
         assertEquals(List.of(bob), field.spectated);
         assertTrue(env.spectatorMode.contains(bob));
