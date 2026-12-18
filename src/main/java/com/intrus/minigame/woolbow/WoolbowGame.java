@@ -96,6 +96,9 @@ public final class WoolbowGame implements MiniGame, WoolbowField.Events {
         }
         round++;
         roundActive = true;
+        if (round > 1) {
+            ctx.startMusic(); // la musique repart au début de chaque manche (la 1re démarre au « Go »)
+        }
         int mult = WoolbowRules.multiplier(round);
         display.title(audience(), MessageKind.INFO, "Manche " + round + "/" + WoolbowRules.ROUNDS, "Points ×" + mult);
         display.countdown(audience(), MessageKind.COUNTDOWN, "Manche " + round + "/" + WoolbowRules.ROUNDS, WoolbowRules.ROUND_TICKS);
@@ -148,6 +151,7 @@ public final class WoolbowGame implements MiniGame, WoolbowField.Events {
         field.setShooting(false);
         field.clearBalloons();
         display.clearCountdown();
+        ctx.stopMusic(); // silence entre les manches
         if (round >= WoolbowRules.ROUNDS) {
             endGame();
             return;
