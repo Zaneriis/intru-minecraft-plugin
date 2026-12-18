@@ -216,7 +216,7 @@ class ChronoGameTest {
         startAll(Set.of());
         int target = ChronoRules.randomTarget(new Random(SEED));
         assertEquals(List.of(alice, bob, carol), field.equipped.get(0));
-        assertEquals("Objectif : " + ChronoRules.seconds(target) + "|", field.panels.get(0));
+        assertEquals(ChronoRules.seconds(target) + "|", field.panels.get(0));
         RecordingDisplay.Title first = display.titles.get(0);
         assertEquals(ChronoRules.seconds(target), first.title());
         assertEquals("Manche 1/3 – Objectif", first.subtitle());
