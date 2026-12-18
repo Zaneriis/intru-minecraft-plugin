@@ -189,6 +189,14 @@ public final class BukkitChronoField implements ChronoField, Listener {
         }
     }
 
+    /**
+     * Orientation d'un texte fixe : il se lit depuis l'endroit vers lequel regardait l'admin en posant le point
+     * (le texte tourne le dos à ce regard, comme un panneau vu de face par quelqu'un qui regarde dans ce sens).
+     */
+    private static float facing(float adminYaw) {
+        return adminYaw + 180f;
+    }
+
     private static Spot nearest(List<Spot> spots, Spot from) {
         Spot best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -276,8 +284,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
                 ? Component.text(line1, NamedTextColor.WHITE)
                 : Component.text(line1, NamedTextColor.WHITE).appendNewline().append(Component.text(line2, NamedTextColor.GOLD));
         if (panel == null || !panel.isValid()) {
-            panel = world.spawn(new Location(world, spot.x(), spot.y() + PANEL_HEIGHT, spot.z()), TextDisplay.class, e -> {
-                e.setBillboard(Display.Billboard.CENTER);
+            panel = world.spawn(new Location(world, spot.x(), spot.y() + PANEL_HEIGHT, spot.z(), facing(spot.yaw()), 0f), TextDisplay.class, e -> {
+                e.setBillboard(Display.Billboard.FIXED);
                 e.setPersistent(false);
                 e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(PANEL_SCALE, PANEL_SCALE, PANEL_SCALE), new AxisAngle4f()));
             });
@@ -296,8 +304,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
             // à l'endroit configuré (point « score ») ; à défaut, au-dessus du mannequin
             Spot score = scoreOf.get(id);
             World scoreWorld = score == null ? null : Bukkit.getWorld(score.world());
-            Location at = scoreWorld != null ? new Location(scoreWorld, score.x(), score.y(), score.z())
-                    : mannequin.getLocation().add(0, GAP_HEIGHT, 0);
+            Location at = scoreWorld != null ? new Location(scoreWorld, score.x(), score.y(), score.z(), facing(score.yaw()), 0f)
+                    : mannequin.getLocation().add(0, GAP_HEIGHT, 0).setRotation(mannequin.getLocation().getYaw(), 0f);
             Component text = Component.empty();
             String[] lines = label.split("\n");
             for (int i = 0; i < lines.length; i++) {
@@ -306,7 +314,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
             Component shown = text;
             gapLabels.put(id, mannequin.getWorld().spawn(at, TextDisplay.class, e -> {
                 e.text(shown);
-                e.setBillboard(Display.Billboard.CENTER);
+                e.setBillboard(Display.Billboard.FIXED);
                 e.setPersistent(false);
             }));
         });

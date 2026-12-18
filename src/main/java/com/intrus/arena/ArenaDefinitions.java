@@ -235,8 +235,8 @@ public final class ArenaDefinitions {
                     new PointType(SPAWN, "Spawn des joueurs (dans la cage, un seul point)", 1),
                     new PointType(CHRONO_PUPITRE, "Pupitre : où se tient le mannequin (regard vers le levier)", MAX_PLAYERS),
                     PointType.block(CHRONO_LEVIER, "Levier devant le mannequin (bloc)", MAX_PLAYERS, false),
-                    new PointType(CHRONO_SCORE, "Texte du score devant le pupitre (centre du texte, optionnel)", MAX_PLAYERS, true),
-                    new PointType(CHRONO_PANNEAU, "Panneau d'affichage (centre du texte, à hauteur d'yeux)", 1),
+                    new PointType(CHRONO_SCORE, "Texte du score devant le pupitre (centre du texte, sens de lecture = ton regard, optionnel)", MAX_PLAYERS, true),
+                    new PointType(CHRONO_PANNEAU, "Panneau d'affichage (centre du texte, à hauteur d'yeux ; pose-le en regardant dans le sens de lecture)", 1),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
         if (COULOIR.equals(gameId)) {
