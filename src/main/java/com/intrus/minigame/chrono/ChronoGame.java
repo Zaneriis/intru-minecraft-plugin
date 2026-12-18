@@ -232,7 +232,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
             } else {
                 display.title(List.of(id), ChronoRules.secondsMillis(at), "Écart : " + ChronoRules.secondsMillis(gaps.get(id)));
                 env().send(id, MessageKind.INFO, "Ton temps : " + ChronoRules.secondsMillis(at) + " (" + ChronoRules.signedMillis(at - target * ChronoRules.TICK_MS) + ")");
-                labels.put(id, ChronoRules.signedMillis(at - target * ChronoRules.TICK_MS));
+                labels.put(id, ChronoRules.secondsMillis(at) + "\n" + ChronoRules.signedMillis(at - target * ChronoRules.TICK_MS));
             }
         }
         env().broadcast(MessageKind.RESULT, "Manche " + round + "/" + ChronoRules.ROUNDS + " – objectif " + ChronoRules.seconds(target) + " :");

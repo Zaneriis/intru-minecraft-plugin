@@ -309,7 +309,7 @@ class ChronoGameTest {
         assertEquals(2, display.titles.stream().filter(t -> t.subtitle().equals("Écart : 0,00 s")).count());
         assertEquals(1, display.titles.stream().filter(t -> t.subtitle().equals("Écart : 0,25 s")).count());
         assertEquals(Set.of(alice, bob, carol), field.gaps.get(0).keySet());
-        assertEquals("0,00 s", field.gaps.get(0).get(alice));
+        assertTrue(field.gaps.get(0).get(alice).endsWith("\n0,00 s"), field.gaps.get(0).get(alice));
         assertEquals(1, display.countdowns.size(), "la pause avant la manche suivante est affichée");
     }
 
@@ -341,7 +341,7 @@ class ChronoGameTest {
         steps(11);
         assertTrue(env.privates.get(alice).contains("Ton temps : " + ChronoRules.seconds(target - 6) + " (−0,30 s)"), env.privates.get(alice).toString());
         assertTrue(env.privates.get(bob).contains("Ton temps : " + ChronoRules.seconds(target + 1) + " (+0,05 s)"), env.privates.get(bob).toString());
-        assertEquals("−0,30 s", field.gaps.get(0).get(alice));
+        assertTrue(field.gaps.get(0).get(alice).endsWith("\n−0,30 s"), field.gaps.get(0).get(alice));
     }
 
     // ---------------------------------------------------------- classement

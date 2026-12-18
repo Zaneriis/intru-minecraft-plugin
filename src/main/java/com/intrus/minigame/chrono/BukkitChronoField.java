@@ -42,7 +42,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
@@ -59,8 +58,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
     /** Hauteur du centre du texte au-dessus du point posé par l'admin (hauteur d'yeux d'un joueur debout). */
     private static final double PANEL_HEIGHT = 1.62;
     private static final float PANEL_SCALE = 3f;
-    /** Hauteur de l'écart au-dessus de la tête du joueur (au-dessus de son pseudo). */
-    private static final double GAP_HEIGHT = 2.6;
+    /** Hauteur du texte de résultat au-dessus des pieds du mannequin. */
+    private static final double GAP_HEIGHT = 2.3;
 
     private final Plugin plugin;
     private final Arenas arenas;
@@ -76,7 +75,6 @@ public final class BukkitChronoField implements ChronoField, Listener {
     private final Map<UUID, Boolean> wasInvisible = new HashMap<>();
     /** Écarts affichés : le texte suit son joueur (il se déplace pendant la pause entre deux manches). */
     private final Map<UUID, TextDisplay> gapLabels = new HashMap<>();
-    private BukkitTask followTask;
     private TextDisplay panel;
     private Events events = player -> {};
 
@@ -243,38 +241,28 @@ public final class BukkitChronoField implements ChronoField, Listener {
     public void showGaps(Map<UUID, String> labels) {
         clearGaps();
         labels.forEach((id, label) -> {
-            Player player = Bukkit.getPlayer(id);
-            if (player == null) {
+            Mannequin mannequin = mannequinOf.get(id);
+            if (mannequin == null || !mannequin.isValid()) {
                 return;
             }
-            Location at = player.getLocation().add(0, GAP_HEIGHT, 0);
-            gapLabels.put(id, player.getWorld().spawn(at, TextDisplay.class, e -> {
-                e.text(Component.text(label, NamedTextColor.GOLD));
+            // devant le pupitre : au-dessus du mannequin, visible de tous
+            Location at = mannequin.getLocation().add(0, GAP_HEIGHT, 0);
+            Component text = Component.empty();
+            String[] lines = label.split("\n");
+            for (int i = 0; i < lines.length; i++) {
+                text = text.append(i == 0 ? Component.text(lines[i], NamedTextColor.WHITE) : Component.newline().append(Component.text(lines[i], NamedTextColor.GOLD)));
+            }
+            Component shown = text;
+            gapLabels.put(id, mannequin.getWorld().spawn(at, TextDisplay.class, e -> {
+                e.text(shown);
                 e.setBillboard(Display.Billboard.CENTER);
                 e.setPersistent(false);
             }));
-        });
-        if (!gapLabels.isEmpty()) {
-            followTask = Bukkit.getScheduler().runTaskTimer(plugin, this::followPlayers, 1L, 1L);
-        }
-    }
-
-    /** Replace chaque texte au-dessus de la tête de son joueur. */
-    private void followPlayers() {
-        gapLabels.forEach((id, label) -> {
-            Player player = Bukkit.getPlayer(id);
-            if (player != null && label.isValid()) {
-                label.teleport(player.getLocation().add(0, GAP_HEIGHT, 0));
-            }
         });
     }
 
     @Override
     public void clearGaps() {
-        if (followTask != null) {
-            followTask.cancel();
-            followTask = null;
-        }
         gapLabels.values().forEach(Entity::remove);
         gapLabels.clear();
     }
