@@ -62,10 +62,10 @@ public final class BukkitChronoField implements ChronoField, Listener {
     private static final double PANEL_HEIGHT = 1.62;
     /**
      * Un texte d'échelle 1 fait 0,25 bloc de haut par ligne (10 pixels de police × 0,025) : l'échelle donne la hauteur
-     * d'une ligne en blocs × 4. L'objectif fait 5 blocs de haut, le chrono 3.
+     * d'une ligne en blocs × 4. L'objectif est à l'échelle 10, le chrono à 6.
      */
-    private static final float GOAL_SCALE = 20f;
-    private static final float TIME_SCALE = 12f;
+    private static final float GOAL_SCALE = 10f;
+    private static final float TIME_SCALE = 6f;
     /** Hauteur du texte de résultat au-dessus des pieds du mannequin. */
     private static final double GAP_HEIGHT = 2.3;
 
