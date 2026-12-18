@@ -20,7 +20,10 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.block.data.type.Switch;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Mannequin;
@@ -75,6 +78,10 @@ public final class BukkitChronoField implements ChronoField, Listener {
     /** Inventaire et invisibilité d'avant l'épreuve, rendus à la fin. */
     private final Map<UUID, ItemStack[]> savedInventory = new HashMap<>();
     private final Map<UUID, Boolean> wasInvisible = new HashMap<>();
+    /** Vitesse, saut et collision d'avant l'épreuve. */
+    private record Motion(float walkSpeed, double jump, boolean collidable) {}
+
+    private final Map<UUID, Motion> motionOf = new HashMap<>();
     /** Écarts affichés : le texte suit son joueur (il se déplace pendant la pause entre deux manches). */
     private final Map<UUID, TextDisplay> gapLabels = new HashMap<>();
     private TextDisplay panel;
@@ -126,6 +133,13 @@ public final class BukkitChronoField implements ChronoField, Listener {
             }
             player.setInvulnerable(true);
             wasInvisible.put(id, player.isInvisible());
+            AttributeInstance jump = player.getAttribute(Attribute.JUMP_STRENGTH);
+            motionOf.put(id, new Motion(player.getWalkSpeed(), jump == null ? 0 : jump.getBaseValue(), player.isCollidable()));
+            player.setWalkSpeed(0f);
+            player.setCollidable(false);
+            if (jump != null) {
+                jump.setBaseValue(0);
+            }
             player.setInvisible(true);
             invulnerable.add(id);
             locked.add(id);
@@ -309,6 +323,15 @@ public final class BukkitChronoField implements ChronoField, Listener {
         if (player != null && invulnerable.contains(id)) {
             player.setInvulnerable(false);
         }
+        Motion motion = motionOf.remove(id);
+        if (player != null && motion != null) {
+            player.setWalkSpeed(motion.walkSpeed());
+            player.setCollidable(motion.collidable());
+            AttributeInstance jump = player.getAttribute(Attribute.JUMP_STRENGTH);
+            if (jump != null) {
+                jump.setBaseValue(motion.jump());
+            }
+        }
         ItemStack[] saved = savedInventory.remove(id);
         Boolean invisible = wasInvisible.remove(id);
         if (player != null && saved != null) {
@@ -336,6 +359,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
             release(id);
         }
         locked.clear();
+        motionOf.clear();
         savedInventory.clear();
         wasInvisible.clear();
         mannequinOf.clear();
@@ -370,6 +394,14 @@ public final class BukkitChronoField implements ChronoField, Listener {
         var b = event.getClickedBlock();
         if (b != null && !leverOf.isEmpty() && leverOf.containsValue(new Pos(b.getX(), b.getY(), b.getZ()))) {
             event.setCancelled(true);
+        }
+    }
+
+    /** Personne ne bouge pendant l'épreuve (la tête peut tourner). */
+    @EventHandler(ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        if (locked.contains(event.getPlayer().getUniqueId()) && event.hasChangedPosition()) {
+            event.setTo(event.getFrom().clone().setDirection(event.getTo().getDirection()));
         }
     }
 
