@@ -530,7 +530,12 @@ public final class BukkitCouloirField implements CouloirField, Listener {
         if (player == null || layout == null) {
             return;
         }
-        Location arrival = at(world, layout.arrival());
+        CouloirLayout.Layout l = layout;
+        Region zone = l.arrival();
+        // Un point au hasard dans la zone (centre de bloc), pour ne pas empiler les arrivants.
+        double x = zone.minX() + random.nextInt(zone.sizeX()) + 0.5;
+        double z = zone.minZ() + random.nextInt(zone.sizeZ()) + 0.5;
+        Location arrival = new Location(world, x, l.standY(), z, player.getLocation().getYaw(), 0f);
         player.setVelocity(new Vector(0, 0, 0));
         player.teleport(arrival);
         world.spawn(arrival, Firework.class, f -> {

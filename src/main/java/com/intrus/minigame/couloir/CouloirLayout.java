@@ -22,7 +22,7 @@ public final class CouloirLayout {
 
     public record Row(int number, List<Spot> doors, Region section) {}
 
-    public record Layout(List<Row> rows, Spot arrival) {}
+    public record Layout(List<Row> rows, Region arrival, double standY) {}
 
     private static boolean complete(Arenas arenas, int row) {
         return arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)) >= CouloirRules.DOORS_PER_ROW
@@ -91,9 +91,22 @@ public final class CouloirLayout {
         return Optional.of(Region.of(corners.get(0), corners.get(1)));
     }
 
+    /** La zone d'arrivée : deux coins (un seul coin = une zone d'un bloc, comme avant). */
+    static Optional<Region> arrivalZone(List<Spot> corners) {
+        if (corners.isEmpty()) {
+            return Optional.empty();
+        }
+        Spot b = corners.size() > 1 ? corners.get(1) : corners.get(0);
+        if (!corners.get(0).world().equals(b.world())) {
+            return Optional.empty();
+        }
+        return Optional.of(Region.of(corners.get(0), b));
+    }
+
     /** L'arène prête à jouer pour au plus {@code maxRows} rangées, ou vide si rien n'est jouable. */
     public static Optional<Layout> read(Arenas arenas, int maxRows) {
-        Optional<Spot> arrival = arenas.first(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE);
+        List<Spot> corners = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE);
+        Optional<Region> arrival = arrivalZone(corners);
         int usable = Math.min(maxRows, usableRows(arenas));
         if (arrival.isEmpty() || usable <= 0) {
             return Optional.empty();
@@ -106,6 +119,7 @@ public final class CouloirLayout {
             }
             rows.add(new Row(row, arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)), section.get()));
         }
-        return Optional.of(new Layout(rows, arrival.get()));
+        double standY = corners.stream().mapToDouble(Spot::y).max().orElse(arrival.get().maxY() + 1);
+        return Optional.of(new Layout(rows, arrival.get(), standY));
     }
 }

@@ -246,7 +246,7 @@ public final class ArenaDefinitions {
         if (COULOIR.equals(gameId)) {
             List<PointType> types = new java.util.ArrayList<>();
             types.add(new PointType(SPAWN, "Spawn joueur (plateforme de départ)", MAX_PLAYERS));
-            types.add(PointType.block(COULOIR_ARRIVEE, "Arrivée (bloc)", 1, false));
+            types.add(PointType.block(COULOIR_ARRIVEE, "Arrivée : coin de la zone (bloc)", 2, false));
             for (int row = 1; row <= COULOIR_ROWS; row++) {
                 boolean optional = row > COULOIR_REQUIRED_ROWS;
                 types.add(PointType.block(couloirDoor(row), "Rangée " + row + " : porte (bloc au centre de l'embrasure)", COULOIR_DOORS, optional));
