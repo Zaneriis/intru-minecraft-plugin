@@ -20,7 +20,10 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.block.data.type.Switch;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Mannequin;
@@ -57,7 +60,12 @@ public final class BukkitChronoField implements ChronoField, Listener {
 
     /** Hauteur du centre du texte au-dessus du point posé par l'admin (hauteur d'yeux d'un joueur debout). */
     private static final double PANEL_HEIGHT = 1.62;
-    private static final float PANEL_SCALE = 3f;
+    /**
+     * Un texte d'échelle 1 fait 0,25 bloc de haut par ligne (10 pixels de police × 0,025) : l'échelle donne la hauteur
+     * d'une ligne en blocs × 4. L'objectif fait 5 blocs de haut, le chrono 3.
+     */
+    private static final float GOAL_SCALE = 20f;
+    private static final float TIME_SCALE = 12f;
     /** Hauteur du texte de résultat au-dessus des pieds du mannequin. */
     private static final double GAP_HEIGHT = 2.3;
 
@@ -65,6 +73,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
     private final Arenas arenas;
 
     private final Set<UUID> locked = new HashSet<>();
+    /** Joueurs dont l'objet d'arrêt est donné (épreuve lancée) : avant, le « prêt » reste utilisable. */
+    private final Set<UUID> armed = new HashSet<>();
     private final Set<UUID> invulnerable = new HashSet<>();
     /** Mannequin et levier de chaque joueur. */
     private final Map<UUID, Mannequin> mannequinOf = new HashMap<>();
@@ -75,9 +85,14 @@ public final class BukkitChronoField implements ChronoField, Listener {
     /** Inventaire et invisibilité d'avant l'épreuve, rendus à la fin. */
     private final Map<UUID, ItemStack[]> savedInventory = new HashMap<>();
     private final Map<UUID, Boolean> wasInvisible = new HashMap<>();
+    /** Vitesse, saut et collision d'avant l'épreuve. */
+    private record Motion(float walkSpeed, double jump, boolean collidable) {}
+
+    private final Map<UUID, Motion> motionOf = new HashMap<>();
     /** Écarts affichés : le texte suit son joueur (il se déplace pendant la pause entre deux manches). */
     private final Map<UUID, TextDisplay> gapLabels = new HashMap<>();
-    private TextDisplay panel;
+    private TextDisplay goalPanel;
+    private final Map<String, TextDisplay> timePanels = new HashMap<>();
     private Events events = player -> {};
 
     public BukkitChronoField(Plugin plugin, Arenas arenas) {
@@ -95,7 +110,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
         return arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.SPAWN) > 0
                 && arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PUPITRE) > 0
                 && arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_LEVIER) > 0
-                && arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PANNEAU).isPresent();
+                && arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_OBJECTIF).isPresent()
+                && arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_TEMPS).isPresent();
     }
 
     @Override
@@ -126,13 +142,16 @@ public final class BukkitChronoField implements ChronoField, Listener {
             }
             player.setInvulnerable(true);
             wasInvisible.put(id, player.isInvisible());
+            AttributeInstance jump = player.getAttribute(Attribute.JUMP_STRENGTH);
+            motionOf.put(id, new Motion(player.getWalkSpeed(), jump == null ? 0 : jump.getBaseValue(), player.isCollidable()));
+            player.setWalkSpeed(0f);
+            player.setCollidable(false);
+            if (jump != null) {
+                jump.setBaseValue(0);
+            }
             player.setInvisible(true);
             invulnerable.add(id);
             locked.add(id);
-            savedInventory.put(id, player.getInventory().getContents());
-            player.getInventory().clear();
-            player.getInventory().setItem(0, stopItem());
-            player.getInventory().setHeldItemSlot(0);
             if (i < desks.size()) {
                 Spot desk = desks.get(i++);
                 World world = Bukkit.getWorld(desk.world());
@@ -160,6 +179,29 @@ public final class BukkitChronoField implements ChronoField, Listener {
                 }
             }
         }
+    }
+
+    @Override
+    public void arm() {
+        for (UUID id : locked) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || savedInventory.containsKey(id)) {
+                continue;
+            }
+            armed.add(id);
+            savedInventory.put(id, player.getInventory().getContents());
+            player.getInventory().clear();
+            player.getInventory().setItem(0, stopItem());
+            player.getInventory().setHeldItemSlot(0);
+        }
+    }
+
+    /**
+     * Orientation d'un texte fixe : il se lit depuis l'endroit vers lequel regardait l'admin en posant le point
+     * (le texte tourne le dos à ce regard, comme un panneau vu de face par quelqu'un qui regarde dans ce sens).
+     */
+    private static float facing(float adminYaw) {
+        return adminYaw + 180f;
     }
 
     private static Spot nearest(List<Spot> spots, Spot from) {
@@ -213,7 +255,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
     }
 
     private World chronoWorld() {
-        return arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PANNEAU).map(sp -> Bukkit.getWorld(sp.world())).orElse(null);
+        return arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_OBJECTIF).map(sp -> Bukkit.getWorld(sp.world())).orElse(null);
     }
 
     @Override
@@ -238,24 +280,33 @@ public final class BukkitChronoField implements ChronoField, Listener {
 
     // --------------------------------------------------------------- affichage
 
+    /** Affichage de l'objectif (ligne 1) et du chrono en cours (ligne 2, sur un ou deux écrans identiques). */
     @Override
     public void setPanel(String line1, String line2) {
-        Spot spot = arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PANNEAU).orElse(null);
+        goalPanel = show(goalPanel, ArenaDefinitions.CHRONO_OBJECTIF, Component.text(line1, NamedTextColor.WHITE), GOAL_SCALE);
+        Component time = Component.text(line2 == null ? "" : line2, NamedTextColor.GOLD);
+        timePanels.put(ArenaDefinitions.CHRONO_TEMPS, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS), ArenaDefinitions.CHRONO_TEMPS, time, TIME_SCALE));
+        timePanels.put(ArenaDefinitions.CHRONO_TEMPS2, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS2), ArenaDefinitions.CHRONO_TEMPS2, time, TIME_SCALE));
+    }
+
+    /** Pose (ou met à jour) un texte fixe au point d'arène donné ; sans point posé, rien ne s'affiche. */
+    private TextDisplay show(TextDisplay current, String type, Component text, float scale) {
+        Spot spot = arenas.first(ArenaDefinitions.CHRONO, type).orElse(null);
         World world = spot == null ? null : Bukkit.getWorld(spot.world());
         if (world == null) {
-            return;
+            return null;
         }
-        Component text = line2 == null || line2.isEmpty()
-                ? Component.text(line1, NamedTextColor.WHITE)
-                : Component.text(line1, NamedTextColor.WHITE).appendNewline().append(Component.text(line2, NamedTextColor.GOLD));
-        if (panel == null || !panel.isValid()) {
-            panel = world.spawn(new Location(world, spot.x(), spot.y() + PANEL_HEIGHT, spot.z()), TextDisplay.class, e -> {
-                e.setBillboard(Display.Billboard.CENTER);
+        TextDisplay display = current;
+        if (display == null || !display.isValid()) {
+            display = world.spawn(new Location(world, spot.x(), spot.y() + PANEL_HEIGHT, spot.z(), facing(spot.yaw()), 0f), TextDisplay.class, e -> {
+                e.setBillboard(Display.Billboard.FIXED);
                 e.setPersistent(false);
-                e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(PANEL_SCALE, PANEL_SCALE, PANEL_SCALE), new AxisAngle4f()));
+                e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(scale, scale, scale), new AxisAngle4f()));
+                e.setViewRange(3f);
             });
         }
-        panel.text(text);
+        display.text(text);
+        return display;
     }
 
     @Override
@@ -269,8 +320,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
             // à l'endroit configuré (point « score ») ; à défaut, au-dessus du mannequin
             Spot score = scoreOf.get(id);
             World scoreWorld = score == null ? null : Bukkit.getWorld(score.world());
-            Location at = scoreWorld != null ? new Location(scoreWorld, score.x(), score.y(), score.z())
-                    : mannequin.getLocation().add(0, GAP_HEIGHT, 0);
+            Location at = scoreWorld != null ? new Location(scoreWorld, score.x(), score.y(), score.z(), facing(score.yaw()), 0f)
+                    : mannequin.getLocation().add(0, GAP_HEIGHT, 0).setRotation(mannequin.getLocation().getYaw(), 0f);
             Component text = Component.empty();
             String[] lines = label.split("\n");
             for (int i = 0; i < lines.length; i++) {
@@ -279,7 +330,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
             Component shown = text;
             gapLabels.put(id, mannequin.getWorld().spawn(at, TextDisplay.class, e -> {
                 e.text(shown);
-                e.setBillboard(Display.Billboard.CENTER);
+                e.setBillboard(Display.Billboard.FIXED);
                 e.setPersistent(false);
             }));
         });
@@ -299,6 +350,15 @@ public final class BukkitChronoField implements ChronoField, Listener {
         if (player != null && invulnerable.contains(id)) {
             player.setInvulnerable(false);
         }
+        Motion motion = motionOf.remove(id);
+        if (player != null && motion != null) {
+            player.setWalkSpeed(motion.walkSpeed());
+            player.setCollidable(motion.collidable());
+            AttributeInstance jump = player.getAttribute(Attribute.JUMP_STRENGTH);
+            if (jump != null) {
+                jump.setBaseValue(motion.jump());
+            }
+        }
         ItemStack[] saved = savedInventory.remove(id);
         Boolean invisible = wasInvisible.remove(id);
         if (player != null && saved != null) {
@@ -309,6 +369,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
         }
         invulnerable.remove(id);
         locked.remove(id);
+        armed.remove(id);
         Mannequin mannequin = mannequinOf.remove(id);
         if (mannequin != null) {
             mannequin.remove();
@@ -326,16 +387,20 @@ public final class BukkitChronoField implements ChronoField, Listener {
             release(id);
         }
         locked.clear();
+        armed.clear();
+        motionOf.clear();
         savedInventory.clear();
         wasInvisible.clear();
         mannequinOf.clear();
         leverOf.clear();
         scoreOf.clear();
         clearGaps();
-        if (panel != null) {
-            panel.remove();
-            panel = null;
+        if (goalPanel != null) {
+            goalPanel.remove();
+            goalPanel = null;
         }
+        timePanels.values().stream().filter(java.util.Objects::nonNull).forEach(Entity::remove);
+        timePanels.clear();
         events = player -> {};
     }
 
@@ -344,7 +409,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        if (!locked.contains(id)) {
+        if (!armed.contains(id)) {
             return;
         }
         event.setCancelled(true); // aucun bouton, porte ou levier ne fonctionne pendant l'épreuve
@@ -363,16 +428,24 @@ public final class BukkitChronoField implements ChronoField, Listener {
         }
     }
 
+    /** Personne ne bouge pendant l'épreuve (la tête peut tourner). */
+    @EventHandler(ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        if (locked.contains(event.getPlayer().getUniqueId()) && event.hasChangedPosition()) {
+            event.setTo(event.getFrom().clone().setDirection(event.getTo().getDirection()));
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onInventory(InventoryClickEvent event) {
-        if (locked.contains(event.getWhoClicked().getUniqueId())) {
+        if (armed.contains(event.getWhoClicked().getUniqueId())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent event) {
-        if (locked.contains(event.getPlayer().getUniqueId())) {
+        if (armed.contains(event.getPlayer().getUniqueId())) {
             event.setCancelled(true);
         }
     }
