@@ -60,7 +60,12 @@ public final class BukkitChronoField implements ChronoField, Listener {
 
     /** Hauteur du centre du texte au-dessus du point posé par l'admin (hauteur d'yeux d'un joueur debout). */
     private static final double PANEL_HEIGHT = 1.62;
-    private static final float PANEL_SCALE = 3f;
+    /**
+     * Un texte d'échelle 1 fait 0,25 bloc de haut par ligne (10 pixels de police × 0,025) : l'échelle donne la hauteur
+     * d'une ligne en blocs × 4. L'objectif fait 5 blocs de haut, le chrono 3.
+     */
+    private static final float GOAL_SCALE = 20f;
+    private static final float TIME_SCALE = 12f;
     /** Hauteur du texte de résultat au-dessus des pieds du mannequin. */
     private static final double GAP_HEIGHT = 2.3;
 
@@ -278,14 +283,14 @@ public final class BukkitChronoField implements ChronoField, Listener {
     /** Affichage de l'objectif (ligne 1) et du chrono en cours (ligne 2, sur un ou deux écrans identiques). */
     @Override
     public void setPanel(String line1, String line2) {
-        goalPanel = show(goalPanel, ArenaDefinitions.CHRONO_OBJECTIF, Component.text(line1, NamedTextColor.WHITE));
+        goalPanel = show(goalPanel, ArenaDefinitions.CHRONO_OBJECTIF, Component.text(line1, NamedTextColor.WHITE), GOAL_SCALE);
         Component time = Component.text(line2 == null ? "" : line2, NamedTextColor.GOLD);
-        timePanels.put(ArenaDefinitions.CHRONO_TEMPS, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS), ArenaDefinitions.CHRONO_TEMPS, time));
-        timePanels.put(ArenaDefinitions.CHRONO_TEMPS2, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS2), ArenaDefinitions.CHRONO_TEMPS2, time));
+        timePanels.put(ArenaDefinitions.CHRONO_TEMPS, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS), ArenaDefinitions.CHRONO_TEMPS, time, TIME_SCALE));
+        timePanels.put(ArenaDefinitions.CHRONO_TEMPS2, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS2), ArenaDefinitions.CHRONO_TEMPS2, time, TIME_SCALE));
     }
 
     /** Pose (ou met à jour) un texte fixe au point d'arène donné ; sans point posé, rien ne s'affiche. */
-    private TextDisplay show(TextDisplay current, String type, Component text) {
+    private TextDisplay show(TextDisplay current, String type, Component text, float scale) {
         Spot spot = arenas.first(ArenaDefinitions.CHRONO, type).orElse(null);
         World world = spot == null ? null : Bukkit.getWorld(spot.world());
         if (world == null) {
@@ -296,7 +301,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
             display = world.spawn(new Location(world, spot.x(), spot.y() + PANEL_HEIGHT, spot.z(), facing(spot.yaw()), 0f), TextDisplay.class, e -> {
                 e.setBillboard(Display.Billboard.FIXED);
                 e.setPersistent(false);
-                e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(PANEL_SCALE, PANEL_SCALE, PANEL_SCALE), new AxisAngle4f()));
+                e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(scale, scale, scale), new AxisAngle4f()));
+                e.setViewRange(3f);
             });
         }
         display.text(text);
