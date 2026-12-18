@@ -71,6 +71,9 @@ public final class BukkitChronoField implements ChronoField, Listener {
     private final Map<UUID, Mannequin> mannequinOf = new HashMap<>();
     private final Map<UUID, Pos> leverOf = new HashMap<>();
     private final NamespacedKey stopKey;
+    /** Inventaire et invisibilité d'avant l'épreuve, rendus à la fin. */
+    private final Map<UUID, ItemStack[]> savedInventory = new HashMap<>();
+    private final Map<UUID, Boolean> wasInvisible = new HashMap<>();
     /** Écarts affichés : le texte suit son joueur (il se déplace pendant la pause entre deux manches). */
     private final Map<UUID, TextDisplay> gapLabels = new HashMap<>();
     private BukkitTask followTask;
@@ -121,9 +124,11 @@ public final class BukkitChronoField implements ChronoField, Listener {
                 continue;
             }
             player.setInvulnerable(true);
+            wasInvisible.put(id, player.isInvisible());
             player.setInvisible(true);
             invulnerable.add(id);
             locked.add(id);
+            savedInventory.put(id, player.getInventory().getContents());
             player.getInventory().clear();
             player.getInventory().setItem(0, stopItem());
             player.getInventory().setHeldItemSlot(0);
@@ -282,9 +287,13 @@ public final class BukkitChronoField implements ChronoField, Listener {
         if (player != null && invulnerable.contains(id)) {
             player.setInvulnerable(false);
         }
-        if (player != null && locked.contains(id)) {
-            player.setInvisible(false);
-            player.getInventory().clear();
+        ItemStack[] saved = savedInventory.remove(id);
+        Boolean invisible = wasInvisible.remove(id);
+        if (player != null && saved != null) {
+            player.getInventory().setContents(saved);
+        }
+        if (player != null && invisible != null) {
+            player.setInvisible(invisible);
         }
         invulnerable.remove(id);
         locked.remove(id);
@@ -304,6 +313,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
             release(id);
         }
         locked.clear();
+        savedInventory.clear();
+        wasInvisible.clear();
         mannequinOf.clear();
         leverOf.clear();
         clearGaps();
@@ -326,6 +337,15 @@ public final class BukkitChronoField implements ChronoField, Listener {
         if ((event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK)
                 && event.getHand() == EquipmentSlot.HAND && isStopItem(event.getItem())) {
             events.press(id);
+        }
+    }
+
+    /** Les leviers sont de vrais blocs : personne (spectateur compris) ne les bascule pendant l'épreuve. */
+    @EventHandler
+    public void onLeverTouch(PlayerInteractEvent event) {
+        var b = event.getClickedBlock();
+        if (b != null && !leverOf.isEmpty() && leverOf.containsValue(new Pos(b.getX(), b.getY(), b.getZ()))) {
+            event.setCancelled(true);
         }
     }
 
