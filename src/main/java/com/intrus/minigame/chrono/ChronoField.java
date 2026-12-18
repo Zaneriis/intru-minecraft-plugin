@@ -5,17 +5,17 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Tout ce que Chrono caché demande au monde : cabines et boutons, panneau d'affichage, textes au-dessus des têtes.
+ * Tout ce que Chrono caché demande au monde : cage, pupitres et leviers, panneau d'affichage, textes au-dessus des têtes.
  * {@link BukkitChronoField} l'adapte à Paper ; les tests utilisent une version simulée.
  */
 public interface ChronoField {
 
-    /** Ce que le monde raconte à l'épreuve : un joueur appuie sur son bouton. */
+    /** Ce que le monde raconte à l'épreuve : un joueur utilise son objet pour arrêter son chrono. */
     interface Events {
         void press(UUID player);
     }
 
-    /** Les boutons et le panneau sont-ils posés et utilisables ? */
+    /** La cage, les pupitres, les leviers et le panneau sont-ils posés et utilisables ? */
     boolean usable();
 
     /** Le tick serveur courant : l'appui est daté au tick où le serveur le reçoit. */
@@ -26,10 +26,16 @@ public interface ChronoField {
         return currentTick() * ChronoRules.TICK_MS;
     }
 
-    /** Arrivée : protège les joueurs et leur attribue le bouton de leur cabine (le plus proche d'eux). */
+    /** Arrivée : protège les joueurs, les rend invisibles dans la cage, leur donne l'objet d'arrêt et leur attribue un pupitre (mannequin et levier). */
     void equip(List<UUID> players);
 
     void listen(Events events);
+
+    /** L'appui d'un joueur est pris en compte : son mannequin abaisse le levier devant lui. */
+    default void showPress(UUID player) {}
+
+    /** Nouvelle manche : les leviers reviennent en position haute. */
+    default void resetPresses() {}
 
     /** Texte du panneau d'affichage : deux lignes (la seconde peut être vide). */
     void setPanel(String line1, String line2);

@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /**
  * Chrono caché (document : « Épreuve 4 »). Un objectif de temps est annoncé (10,0 à 20,0 s), un chrono part de 0 et
- * disparaît à 5 s ; chaque joueur appuie sur le bouton de sa cabine quand il pense avoir atteint l'objectif. Trois
+ * disparaît à 5 s ; chaque joueur arrête son chrono (objet en main, son mannequin abaisse son levier) quand il pense avoir atteint l'objectif. Trois
  * manches ; le classement suit la somme des écarts absolus. L'intrus entend un tic-tac à chaque seconde pleine.
  *
  * <p>Du Java pur : le monde passe par {@link ChronoField}, le temps par le {@link Ticker} du contexte. Les temps se
@@ -79,7 +79,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         players = new ArrayList<>(context.participants());
         players.forEach(id -> totals.put(id, 0L));
         if (!field.usable()) {
-            env().broadcast(MessageKind.ERROR, "Chrono caché : les boutons ou le panneau ne sont pas posés (/intrus verifier), l'épreuve est annulée.");
+            env().broadcast(MessageKind.ERROR, "Chrono caché : la cage, les pupitres, les leviers ou le panneau ne sont pas posés (/intrus verifier), l'épreuve est annulée.");
             finish(ranking());
             return;
         }
@@ -108,6 +108,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         target = ChronoRules.randomTarget(random);
         display.clearCountdown();
         field.clearGaps();
+        field.resetPresses();
         field.setPanel("Objectif : " + ChronoRules.seconds(target), "");
         display.title(audience(), MessageKind.INFO, ChronoRules.seconds(target), "Manche " + n + "/" + ChronoRules.ROUNDS + " – Objectif");
         int r = n;
@@ -179,6 +180,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
             return; // avant le « Go », hors manche, ou déjà appuyé : le temps enregistré ne change plus
         }
         pressed.put(player, Math.max(0, field.currentMillis() - startMillis));
+        field.showPress(player);
         display.sound(List.of(player), Sounds.CHRONO_PRESS);
         display.actionBar(List.of(player), MessageKind.SUCCESS, "Appuyé !");
         scheduleEarlyEnd(round);

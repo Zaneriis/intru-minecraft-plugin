@@ -46,6 +46,19 @@ class ChronoGameTest {
             equipped.add(new ArrayList<>(players));
         }
 
+        final List<UUID> shownPresses = new ArrayList<>();
+        int leverResets;
+
+        @Override
+        public void showPress(UUID player) {
+            shownPresses.add(player);
+        }
+
+        @Override
+        public void resetPresses() {
+            leverResets++;
+        }
+
         @Override
         public void listen(Events events) {
             this.events = events;
@@ -251,6 +264,18 @@ class ChronoGameTest {
     }
 
     // -------------------------------------------------------------- appuis
+
+    @Test
+    void leverMovesOnlyForAcceptedPressAndResetsEachRound() {
+        startAll(Set.of());
+        assertEquals(1, field.leverResets);
+        field.events.press(alice); // avant le « Go » : ignoré
+        untilGo(1);
+        steps(40);
+        field.events.press(alice);
+        field.events.press(alice); // second appui ignoré
+        assertEquals(List.of(alice), field.shownPresses);
+    }
 
     @Test
     void pressBeforeGoAndSecondPressAreIgnored() {
