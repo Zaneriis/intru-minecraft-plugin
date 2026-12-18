@@ -117,7 +117,7 @@ public class IntrusPlugin extends JavaPlugin {
         registry.register(new MiniGameRegistry.Entry(
                 ArenaDefinitions.CHRONO,
                 "Chrono caché",
-                "Un temps cible s'affiche. Le chrono disparaît à 5 secondes : appuie sur le bouton de ta cabine au plus près du temps cible. 3 manches.",
+                "Un temps cible s'affiche. Le chrono disparaît à 5 secondes : clique sur ton objet au plus près du temps cible : ton mannequin abaisse son levier. 3 manches.",
                 false,
                 () -> new com.intrus.minigame.chrono.ChronoGame(chronoField, display, new Random())));
         getServer().getPluginManager().registerEvents(chronoField, this);

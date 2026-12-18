@@ -14,8 +14,21 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.World;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.type.Switch;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
@@ -29,15 +42,14 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 /**
- * Chrono caché sur Paper. Chaque joueur a une cabine : son bouton est le bouton posé le plus proche de lui à l'arrivée.
- * Le clic droit sur ce bouton est intercepté (aucun signal de redstone, aucun autre bouton ne compte). Le panneau
- * d'affichage et les écarts au-dessus des têtes sont des entités d'affichage de texte.
+ * Chrono caché sur Paper. Les joueurs sont invisibles dans une même cage, avec un objet en main : son clic droit arrête
+ * leur chrono. Devant le panneau, chaque joueur a un pupitre : un mannequin à sa skin, et un vrai levier devant lui que le
+ * mannequin « abaisse » (bras + levier) quand l'appui est pris en compte. Les leviers ne réagissent à aucun joueur.
  */
 public final class BukkitChronoField implements ChronoField, Listener {
 
@@ -46,24 +58,32 @@ public final class BukkitChronoField implements ChronoField, Listener {
     /** Hauteur du centre du texte au-dessus du point posé par l'admin (hauteur d'yeux d'un joueur debout). */
     private static final double PANEL_HEIGHT = 1.62;
     private static final float PANEL_SCALE = 3f;
-    /** Hauteur de l'écart au-dessus de la tête du joueur (au-dessus de son pseudo). */
-    private static final double GAP_HEIGHT = 2.6;
+    /** Hauteur du texte de résultat au-dessus des pieds du mannequin. */
+    private static final double GAP_HEIGHT = 2.3;
 
     private final Plugin plugin;
     private final Arenas arenas;
 
     private final Set<UUID> locked = new HashSet<>();
     private final Set<UUID> invulnerable = new HashSet<>();
-    private final Map<UUID, Pos> buttonOf = new HashMap<>();
+    /** Mannequin et levier de chaque joueur. */
+    private final Map<UUID, Mannequin> mannequinOf = new HashMap<>();
+    private final Map<UUID, Pos> leverOf = new HashMap<>();
+    /** Centre du texte des résultats de chaque joueur (point « score » le plus proche de son pupitre). */
+    private final Map<UUID, Spot> scoreOf = new HashMap<>();
+    private final NamespacedKey stopKey;
+    /** Inventaire et invisibilité d'avant l'épreuve, rendus à la fin. */
+    private final Map<UUID, ItemStack[]> savedInventory = new HashMap<>();
+    private final Map<UUID, Boolean> wasInvisible = new HashMap<>();
     /** Écarts affichés : le texte suit son joueur (il se déplace pendant la pause entre deux manches). */
     private final Map<UUID, TextDisplay> gapLabels = new HashMap<>();
-    private BukkitTask followTask;
     private TextDisplay panel;
     private Events events = player -> {};
 
     public BukkitChronoField(Plugin plugin, Arenas arenas) {
         this.plugin = plugin;
         this.arenas = arenas;
+        this.stopKey = new NamespacedKey(plugin, "chrono_stop");
     }
 
     private static Pos blockOf(Spot spot) {
@@ -72,7 +92,9 @@ public final class BukkitChronoField implements ChronoField, Listener {
 
     @Override
     public boolean usable() {
-        return arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_BOUTON) > 0
+        return arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.SPAWN) > 0
+                && arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PUPITRE) > 0
+                && arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_LEVIER) > 0
                 && arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PANNEAU).isPresent();
     }
 
@@ -93,33 +115,125 @@ public final class BukkitChronoField implements ChronoField, Listener {
 
     @Override
     public void equip(List<UUID> players) {
-        List<Spot> free = new ArrayList<>(arenas.spots(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_BOUTON));
+        List<Spot> desks = arenas.spots(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PUPITRE);
+        List<Spot> levers = new ArrayList<>(arenas.spots(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_LEVIER));
+        List<Spot> scores = new ArrayList<>(arenas.spots(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_SCORE));
+        int i = 0;
         for (UUID id : players) {
             Player player = Bukkit.getPlayer(id);
             if (player == null) {
                 continue;
             }
             player.setInvulnerable(true);
+            wasInvisible.put(id, player.isInvisible());
+            player.setInvisible(true);
             invulnerable.add(id);
             locked.add(id);
-            Location at = player.getLocation();
-            Spot best = null;
-            double bestDistance = Double.MAX_VALUE;
-            for (Spot button : free) {
-                if (!button.world().equals(at.getWorld().getName())) {
-                    continue;
+            savedInventory.put(id, player.getInventory().getContents());
+            player.getInventory().clear();
+            player.getInventory().setItem(0, stopItem());
+            player.getInventory().setHeldItemSlot(0);
+            if (i < desks.size()) {
+                Spot desk = desks.get(i++);
+                World world = Bukkit.getWorld(desk.world());
+                if (world != null) {
+                    mannequinOf.put(id, spawnMannequin(world, desk, player));
                 }
-                double d = Math.pow(button.x() - at.getX(), 2) + Math.pow(button.y() - at.getY(), 2) + Math.pow(button.z() - at.getZ(), 2);
-                if (d < bestDistance) {
-                    bestDistance = d;
-                    best = button;
+                Spot score = nearest(scores, desk);
+                if (score != null) {
+                    scores.remove(score);
+                    scoreOf.put(id, score);
                 }
-            }
-            if (best != null) {
-                free.remove(best);
-                buttonOf.put(id, blockOf(best));
+                Spot best = null;
+                double bestDistance = Double.MAX_VALUE;
+                for (Spot lever : levers) {
+                    double d = Math.pow(lever.x() - desk.x(), 2) + Math.pow(lever.y() - desk.y(), 2) + Math.pow(lever.z() - desk.z(), 2);
+                    if (d < bestDistance) {
+                        bestDistance = d;
+                        best = lever;
+                    }
+                }
+                if (best != null) {
+                    levers.remove(best);
+                    leverOf.put(id, blockOf(best));
+                    setLever(blockOf(best), world, false);
+                }
             }
         }
+    }
+
+    private static Spot nearest(List<Spot> spots, Spot from) {
+        Spot best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Spot spot : spots) {
+            double d = Math.pow(spot.x() - from.x(), 2) + Math.pow(spot.y() - from.y(), 2) + Math.pow(spot.z() - from.z(), 2);
+            if (d < bestDistance) {
+                bestDistance = d;
+                best = spot;
+            }
+        }
+        return best;
+    }
+
+    private ItemStack stopItem() {
+        ItemStack item = new ItemStack(Material.REDSTONE_BLOCK);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Component.text("Arrêter le chrono", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));
+        meta.lore(List.of(Component.text("Clic droit quand tu penses avoir atteint l'objectif", NamedTextColor.GRAY)
+                .decoration(TextDecoration.ITALIC, false)));
+        meta.getPersistentDataContainer().set(stopKey, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private boolean isStopItem(ItemStack item) {
+        return item != null && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(stopKey, PersistentDataType.BYTE);
+    }
+
+    private Mannequin spawnMannequin(World world, Spot desk, Player player) {
+        Location at = new Location(world, desk.x(), desk.y(), desk.z(), desk.yaw(), desk.pitch());
+        return world.spawn(at, Mannequin.class, m -> {
+            m.setProfile(ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
+            m.setDescription(Component.text(player.getName()));
+            m.setImmovable(true);
+            m.setInvulnerable(true);
+            m.setPersistent(false);
+        });
+    }
+
+    private static void setLever(Pos pos, World world, boolean powered) {
+        if (world == null) {
+            return;
+        }
+        Block block = world.getBlockAt(pos.x(), pos.y(), pos.z());
+        if (block.getBlockData() instanceof Switch lever && lever.isPowered() != powered) {
+            lever.setPowered(powered);
+            block.setBlockData(lever, false); // sans mise à jour de redstone : purement visuel
+        }
+    }
+
+    private World chronoWorld() {
+        return arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PANNEAU).map(sp -> Bukkit.getWorld(sp.world())).orElse(null);
+    }
+
+    @Override
+    public void showPress(UUID id) {
+        Mannequin mannequin = mannequinOf.get(id);
+        if (mannequin != null && mannequin.isValid()) {
+            mannequin.swingMainHand();
+        }
+        Pos lever = leverOf.get(id);
+        World world = mannequin != null ? mannequin.getWorld() : chronoWorld();
+        if (lever != null && world != null) {
+            setLever(lever, world, true);
+            world.playSound(new Location(world, lever.x() + 0.5, lever.y() + 0.5, lever.z() + 0.5), Sound.BLOCK_LEVER_CLICK, 1f, 0.6f);
+        }
+    }
+
+    @Override
+    public void resetPresses() {
+        World world = chronoWorld();
+        leverOf.values().forEach(pos -> setLever(pos, world, false));
     }
 
     // --------------------------------------------------------------- affichage
@@ -148,38 +262,31 @@ public final class BukkitChronoField implements ChronoField, Listener {
     public void showGaps(Map<UUID, String> labels) {
         clearGaps();
         labels.forEach((id, label) -> {
-            Player player = Bukkit.getPlayer(id);
-            if (player == null) {
+            Mannequin mannequin = mannequinOf.get(id);
+            if (mannequin == null || !mannequin.isValid()) {
                 return;
             }
-            Location at = player.getLocation().add(0, GAP_HEIGHT, 0);
-            gapLabels.put(id, player.getWorld().spawn(at, TextDisplay.class, e -> {
-                e.text(Component.text(label, NamedTextColor.GOLD));
+            // à l'endroit configuré (point « score ») ; à défaut, au-dessus du mannequin
+            Spot score = scoreOf.get(id);
+            World scoreWorld = score == null ? null : Bukkit.getWorld(score.world());
+            Location at = scoreWorld != null ? new Location(scoreWorld, score.x(), score.y(), score.z())
+                    : mannequin.getLocation().add(0, GAP_HEIGHT, 0);
+            Component text = Component.empty();
+            String[] lines = label.split("\n");
+            for (int i = 0; i < lines.length; i++) {
+                text = text.append(i == 0 ? Component.text(lines[i], NamedTextColor.WHITE) : Component.newline().append(Component.text(lines[i], NamedTextColor.GOLD)));
+            }
+            Component shown = text;
+            gapLabels.put(id, mannequin.getWorld().spawn(at, TextDisplay.class, e -> {
+                e.text(shown);
                 e.setBillboard(Display.Billboard.CENTER);
                 e.setPersistent(false);
             }));
-        });
-        if (!gapLabels.isEmpty()) {
-            followTask = Bukkit.getScheduler().runTaskTimer(plugin, this::followPlayers, 1L, 1L);
-        }
-    }
-
-    /** Replace chaque texte au-dessus de la tête de son joueur. */
-    private void followPlayers() {
-        gapLabels.forEach((id, label) -> {
-            Player player = Bukkit.getPlayer(id);
-            if (player != null && label.isValid()) {
-                label.teleport(player.getLocation().add(0, GAP_HEIGHT, 0));
-            }
         });
     }
 
     @Override
     public void clearGaps() {
-        if (followTask != null) {
-            followTask.cancel();
-            followTask = null;
-        }
         gapLabels.values().forEach(Entity::remove);
         gapLabels.clear();
     }
@@ -192,9 +299,25 @@ public final class BukkitChronoField implements ChronoField, Listener {
         if (player != null && invulnerable.contains(id)) {
             player.setInvulnerable(false);
         }
+        ItemStack[] saved = savedInventory.remove(id);
+        Boolean invisible = wasInvisible.remove(id);
+        if (player != null && saved != null) {
+            player.getInventory().setContents(saved);
+        }
+        if (player != null && invisible != null) {
+            player.setInvisible(invisible);
+        }
         invulnerable.remove(id);
         locked.remove(id);
-        buttonOf.remove(id);
+        Mannequin mannequin = mannequinOf.remove(id);
+        if (mannequin != null) {
+            mannequin.remove();
+        }
+        scoreOf.remove(id);
+        Pos lever = leverOf.remove(id);
+        if (lever != null) {
+            setLever(lever, chronoWorld(), false);
+        }
     }
 
     @Override
@@ -203,7 +326,11 @@ public final class BukkitChronoField implements ChronoField, Listener {
             release(id);
         }
         locked.clear();
-        buttonOf.clear();
+        savedInventory.clear();
+        wasInvisible.clear();
+        mannequinOf.clear();
+        leverOf.clear();
+        scoreOf.clear();
         clearGaps();
         if (panel != null) {
             panel.remove();
@@ -217,16 +344,36 @@ public final class BukkitChronoField implements ChronoField, Listener {
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        if (!locked.contains(id) || event.getClickedBlock() == null) {
+        if (!locked.contains(id)) {
             return;
         }
         event.setCancelled(true); // aucun bouton, porte ou levier ne fonctionne pendant l'épreuve
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND) {
-            return;
-        }
-        var b = event.getClickedBlock();
-        if (new Pos(b.getX(), b.getY(), b.getZ()).equals(buttonOf.get(id))) {
+        if ((event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK)
+                && event.getHand() == EquipmentSlot.HAND && isStopItem(event.getItem())) {
             events.press(id);
+        }
+    }
+
+    /** Les leviers sont de vrais blocs : personne (spectateur compris) ne les bascule pendant l'épreuve. */
+    @EventHandler
+    public void onLeverTouch(PlayerInteractEvent event) {
+        var b = event.getClickedBlock();
+        if (b != null && !leverOf.isEmpty() && leverOf.containsValue(new Pos(b.getX(), b.getY(), b.getZ()))) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInventory(InventoryClickEvent event) {
+        if (locked.contains(event.getWhoClicked().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        if (locked.contains(event.getPlayer().getUniqueId())) {
+            event.setCancelled(true);
         }
     }
 

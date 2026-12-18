@@ -46,6 +46,19 @@ class ChronoGameTest {
             equipped.add(new ArrayList<>(players));
         }
 
+        final List<UUID> shownPresses = new ArrayList<>();
+        int leverResets;
+
+        @Override
+        public void showPress(UUID player) {
+            shownPresses.add(player);
+        }
+
+        @Override
+        public void resetPresses() {
+            leverResets++;
+        }
+
         @Override
         public void listen(Events events) {
             this.events = events;
@@ -253,6 +266,18 @@ class ChronoGameTest {
     // -------------------------------------------------------------- appuis
 
     @Test
+    void leverMovesOnlyForAcceptedPressAndResetsEachRound() {
+        startAll(Set.of());
+        assertEquals(1, field.leverResets);
+        field.events.press(alice); // avant le « Go » : ignoré
+        untilGo(1);
+        steps(40);
+        field.events.press(alice);
+        field.events.press(alice); // second appui ignoré
+        assertEquals(List.of(alice), field.shownPresses);
+    }
+
+    @Test
     void pressBeforeGoAndSecondPressAreIgnored() {
         startAll(Set.of());
         field.events.press(alice); // pendant l'annonce
@@ -284,7 +309,7 @@ class ChronoGameTest {
         assertEquals(2, display.titles.stream().filter(t -> t.subtitle().equals("Écart : 0,00 s")).count());
         assertEquals(1, display.titles.stream().filter(t -> t.subtitle().equals("Écart : 0,25 s")).count());
         assertEquals(Set.of(alice, bob, carol), field.gaps.get(0).keySet());
-        assertEquals("0,00 s", field.gaps.get(0).get(alice));
+        assertTrue(field.gaps.get(0).get(alice).endsWith("\n0,00 s"), field.gaps.get(0).get(alice));
         assertEquals(1, display.countdowns.size(), "la pause avant la manche suivante est affichée");
     }
 
@@ -316,7 +341,7 @@ class ChronoGameTest {
         steps(11);
         assertTrue(env.privates.get(alice).contains("Ton temps : " + ChronoRules.seconds(target - 6) + " (−0,30 s)"), env.privates.get(alice).toString());
         assertTrue(env.privates.get(bob).contains("Ton temps : " + ChronoRules.seconds(target + 1) + " (+0,05 s)"), env.privates.get(bob).toString());
-        assertEquals("−0,30 s", field.gaps.get(0).get(alice));
+        assertTrue(field.gaps.get(0).get(alice).endsWith("\n−0,30 s"), field.gaps.get(0).get(alice));
     }
 
     // ---------------------------------------------------------- classement

@@ -88,13 +88,15 @@ public final class ArenaDefinitions {
     public static final String MUR_COIN = "mur_coin";
 
     /**
-     * Chrono caché : une cabine par joueur (15) avec son point d'apparition, son bouton (vrai bloc bouton, un point posé
-     * debout dessus) et un seul panneau d'affichage au-dessus de l'arène (position du centre du texte, à hauteur d'yeux).
-     * Le bouton d'un joueur est celui de sa cabine : le plus proche de son point d'apparition.
+     * Chrono caché : tous les joueurs sont invisibles dans une même cage (un seul point d'apparition). Devant le panneau
+     * d'affichage, un pupitre par joueur (15) : le point « pupitre » est l'endroit où se tient son mannequin (dans le
+     * sens du regard), le point « levier » est le vrai levier posé devant lui (le plus proche du pupitre), et le point « score » (facultatif) est le centre du texte des résultats, le plus proche du pupitre ; sans lui, le texte flotte au-dessus du mannequin.
      */
     public static final String CHRONO = "chrono";
 
-    public static final String CHRONO_BOUTON = "bouton";
+    public static final String CHRONO_PUPITRE = "pupitre";
+    public static final String CHRONO_LEVIER = "levier";
+    public static final String CHRONO_SCORE = "score";
     public static final String CHRONO_PANNEAU = "panneau";
 
     public static String plancherCorner(int floor) {
@@ -230,8 +232,10 @@ public final class ArenaDefinitions {
         }
         if (CHRONO.equals(gameId)) {
             return List.of(
-                    new PointType(SPAWN, "Spawn joueur (cabine)", MAX_PLAYERS),
-                    PointType.block(CHRONO_BOUTON, "Bouton de la cabine (bloc)", MAX_PLAYERS, false),
+                    new PointType(SPAWN, "Spawn des joueurs (dans la cage, un seul point)", 1),
+                    new PointType(CHRONO_PUPITRE, "Pupitre : où se tient le mannequin (regard vers le levier)", MAX_PLAYERS),
+                    PointType.block(CHRONO_LEVIER, "Levier devant le mannequin (bloc)", MAX_PLAYERS, false),
+                    new PointType(CHRONO_SCORE, "Texte du score devant le pupitre (centre du texte, optionnel)", MAX_PLAYERS, true),
                     new PointType(CHRONO_PANNEAU, "Panneau d'affichage (centre du texte, à hauteur d'yeux)", 1),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
