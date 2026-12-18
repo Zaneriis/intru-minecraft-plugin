@@ -79,7 +79,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
         players = new ArrayList<>(context.participants());
         players.forEach(id -> totals.put(id, 0L));
         if (!field.usable()) {
-            env().broadcast(MessageKind.ERROR, "Chrono caché : la cage, les pupitres, les leviers ou le panneau ne sont pas posés (/intrus verifier), l'épreuve est annulée.");
+            env().broadcast(MessageKind.ERROR, "Chrono caché : la cage, les pupitres, les leviers ou les affichages (objectif, chrono) ne sont pas posés (/intrus verifier), l'épreuve est annulée.");
             finish(ranking());
             return;
         }

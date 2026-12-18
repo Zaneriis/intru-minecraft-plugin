@@ -86,7 +86,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
     private final Map<UUID, Motion> motionOf = new HashMap<>();
     /** Écarts affichés : le texte suit son joueur (il se déplace pendant la pause entre deux manches). */
     private final Map<UUID, TextDisplay> gapLabels = new HashMap<>();
-    private TextDisplay panel;
+    private TextDisplay goalPanel;
+    private final Map<String, TextDisplay> timePanels = new HashMap<>();
     private Events events = player -> {};
 
     public BukkitChronoField(Plugin plugin, Arenas arenas) {
@@ -104,7 +105,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
         return arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.SPAWN) > 0
                 && arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PUPITRE) > 0
                 && arenas.count(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_LEVIER) > 0
-                && arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PANNEAU).isPresent();
+                && arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_OBJECTIF).isPresent()
+                && arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_TEMPS).isPresent();
     }
 
     @Override
@@ -248,7 +250,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
     }
 
     private World chronoWorld() {
-        return arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PANNEAU).map(sp -> Bukkit.getWorld(sp.world())).orElse(null);
+        return arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_OBJECTIF).map(sp -> Bukkit.getWorld(sp.world())).orElse(null);
     }
 
     @Override
@@ -273,24 +275,32 @@ public final class BukkitChronoField implements ChronoField, Listener {
 
     // --------------------------------------------------------------- affichage
 
+    /** Affichage de l'objectif (ligne 1) et du chrono en cours (ligne 2, sur un ou deux écrans identiques). */
     @Override
     public void setPanel(String line1, String line2) {
-        Spot spot = arenas.first(ArenaDefinitions.CHRONO, ArenaDefinitions.CHRONO_PANNEAU).orElse(null);
+        goalPanel = show(goalPanel, ArenaDefinitions.CHRONO_OBJECTIF, Component.text(line1, NamedTextColor.WHITE));
+        Component time = Component.text(line2 == null ? "" : line2, NamedTextColor.GOLD);
+        timePanels.put(ArenaDefinitions.CHRONO_TEMPS, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS), ArenaDefinitions.CHRONO_TEMPS, time));
+        timePanels.put(ArenaDefinitions.CHRONO_TEMPS2, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS2), ArenaDefinitions.CHRONO_TEMPS2, time));
+    }
+
+    /** Pose (ou met à jour) un texte fixe au point d'arène donné ; sans point posé, rien ne s'affiche. */
+    private TextDisplay show(TextDisplay current, String type, Component text) {
+        Spot spot = arenas.first(ArenaDefinitions.CHRONO, type).orElse(null);
         World world = spot == null ? null : Bukkit.getWorld(spot.world());
         if (world == null) {
-            return;
+            return null;
         }
-        Component text = line2 == null || line2.isEmpty()
-                ? Component.text(line1, NamedTextColor.WHITE)
-                : Component.text(line1, NamedTextColor.WHITE).appendNewline().append(Component.text(line2, NamedTextColor.GOLD));
-        if (panel == null || !panel.isValid()) {
-            panel = world.spawn(new Location(world, spot.x(), spot.y() + PANEL_HEIGHT, spot.z(), facing(spot.yaw()), 0f), TextDisplay.class, e -> {
+        TextDisplay display = current;
+        if (display == null || !display.isValid()) {
+            display = world.spawn(new Location(world, spot.x(), spot.y() + PANEL_HEIGHT, spot.z(), facing(spot.yaw()), 0f), TextDisplay.class, e -> {
                 e.setBillboard(Display.Billboard.FIXED);
                 e.setPersistent(false);
                 e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(PANEL_SCALE, PANEL_SCALE, PANEL_SCALE), new AxisAngle4f()));
             });
         }
-        panel.text(text);
+        display.text(text);
+        return display;
     }
 
     @Override
@@ -379,10 +389,12 @@ public final class BukkitChronoField implements ChronoField, Listener {
         leverOf.clear();
         scoreOf.clear();
         clearGaps();
-        if (panel != null) {
-            panel.remove();
-            panel = null;
+        if (goalPanel != null) {
+            goalPanel.remove();
+            goalPanel = null;
         }
+        timePanels.values().stream().filter(java.util.Objects::nonNull).forEach(Entity::remove);
+        timePanels.clear();
         events = player -> {};
     }
 
