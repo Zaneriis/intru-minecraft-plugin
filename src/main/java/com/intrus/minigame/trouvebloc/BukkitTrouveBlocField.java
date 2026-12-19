@@ -253,7 +253,9 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
         made.add(world.spawn(top, ItemDisplay.class, e -> {
             e.setItemStack(head);
             e.setBillboard(Display.Billboard.CENTER);
-            e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(1f, 1f, 1f), new AxisAngle4f()));
+            // Tourné d'un demi-tour sur lui-même : l'objet d'affichage fait face au joueur avec le dos de la tête, il faut donc
+            // la retourner pour que la tête regarde celui qui la regarde.
+            e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f((float) Math.PI, 0f, 1f, 0f), new Vector3f(1f, 1f, 1f), new AxisAngle4f()));
             e.setPersistent(false);
         }));
         heads.computeIfAbsent(row * 100 + idx, k -> new ArrayList<>()).addAll(made);
