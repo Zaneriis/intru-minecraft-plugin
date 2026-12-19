@@ -200,7 +200,7 @@ public final class ArenaDefinitions {
             return List.of(
                     PointType.block(ARENE_COIN, "Plateforme : coin", 2, false),
                     new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
-                    PointType.block(SUMO_ZONE_COIN, "Zone d'élimination : coin", 2, true),
+                    PointType.block(SUMO_ZONE_COIN, "Zone d'élimination : coin (le joueur debout dessus est éliminé aussi)", 2, true),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
         if (TIR_REFLEXE.equals(gameId)) {

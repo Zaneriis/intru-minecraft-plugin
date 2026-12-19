@@ -245,15 +245,23 @@ public final class BukkitSumoField implements SumoField, Listener {
             Player player = Bukkit.getPlayer(id);
             if (player == null) {
                 out.add(id);
-            } else if (layout != null && player.getLocation().getY() < SumoRules.fallY(layout.platform().minY(), layout.platform().maxY())) {
-                out.add(id);
-            } else if (layout != null && layout.eliminationZone().isPresent()
-                    && player.getWorld().getName().equals(layout.eliminationZone().get().world())
-                    && layout.eliminationZone().get().contains(player.getLocation().getX(), player.getLocation().getY(), player.getLocation().getZ())) {
+            } else if (layout != null && inEliminationArea(player)) {
                 out.add(id);
             }
         }
         return out;
+    }
+
+    /** Sous la plateforme, ou dans la zone d'élimination facultative (debout dessus compris). */
+    private boolean inEliminationArea(Player player) {
+        Location at = player.getLocation();
+        Region platform = layout.platform();
+        if (at.getY() < SumoRules.fallY(platform.minY(), platform.maxY())) {
+            return true;
+        }
+        Optional<Region> zone = layout.eliminationZone();
+        return zone.isPresent() && at.getWorld().getName().equals(zone.get().world())
+                && zone.get().containsStanding(at.getX(), at.getY(), at.getZ());
     }
 
     @Override

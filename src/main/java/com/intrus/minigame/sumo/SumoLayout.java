@@ -54,7 +54,7 @@ public final class SumoLayout {
         for (Spot spawn : arenas.spots(ArenaDefinitions.SUMO, ArenaDefinitions.SPAWN)) {
             int x = (int) Math.floor(spawn.x());
             int z = (int) Math.floor(spawn.z());
-            if (zone.isPresent() && spawn.world().equals(zone.get().world()) && zone.get().contains(spawn.x(), spawn.y(), spawn.z())) {
+            if (zone.isPresent() && spawn.world().equals(zone.get().world()) && zone.get().containsStanding(spawn.x(), spawn.y(), spawn.z())) {
                 inZone++;
             }
             if (!spawn.world().equals(p.world()) || x < p.minX() || x > p.maxX() || z < p.minZ() || z > p.maxZ()

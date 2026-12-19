@@ -53,4 +53,13 @@ class SumoRulesTest {
         assertEquals(false, zone.contains(2.0, -58.0, 2.0), "au-dessus du pavé");
         assertEquals(false, zone.contains(-0.1, -60.0, 2.0), "juste avant le bord");
     }
+
+    @Test
+    void aPlayerStandingOnTheEliminationZoneIsInsideIt() {
+        com.intrus.minigame.bonbloc.Region zone = new com.intrus.minigame.bonbloc.Region("w", 0, -61, 0, 4, -61, 4);
+        assertEquals(true, zone.containsStanding(2.5, -60.0, 2.5), "debout sur le dessus du pavé : pieds à maxY + 1");
+        assertEquals(false, zone.contains(2.5, -60.0, 2.5), "contains seul ne prend que les blocs du pavé");
+        assertEquals(false, zone.containsStanding(2.5, -58.0, 2.5), "deux blocs au-dessus : hors zone");
+        assertEquals(false, zone.containsStanding(5.5, -60.0, 2.5), "à côté du pavé");
+    }
 }
