@@ -295,7 +295,7 @@ public final class TrouveBlocGame implements MiniGame {
         return com.intrus.display.Style.name(name);
     }
 
-    /** Fin du tour : une seconde plus tard les blocs révélés redeviennent de la pierre, puis la main passe. */
+    /** Fin du tour : une seconde plus tard les blocs révélés redeviennent des blocs cachés, puis la main passe. */
     private void endTurnSoon(UUID id) {
         endingTurn = true;
         later(TrouveBlocRules.HIDE_AFTER_TICKS, () -> {

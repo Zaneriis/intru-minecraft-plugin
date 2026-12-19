@@ -1,7 +1,7 @@
 'use strict';
 // Trouve ton bloc : on pose l'arène (15 spawns d'attente, 3 rangées de 15 blocs avec premier bloc, dernier bloc et place,
 // un point spectateur), puis on lance l'épreuve avec Bob intrus. Vérifie : arène incomplète puis complète, titre d'arrivée
-// avec la couleur de chacun, pouvoir de l'intrus annoncé à lui seul, un seul joueur « À toi ! », plateau de pierre pour
+// avec la couleur de chacun, pouvoir de l'intrus annoncé à lui seul, un seul joueur « À toi ! », plateau de terracotta jaune vernissée au centre pour
 // les 4 joueurs (les blocs en trop sont retirés), puis arrêt et plateau remis à neuf. Le clic gauche sur un bloc n'est pas
 // joué ici (les bots n'envoient aucun paquet de creusement fiable via Via) : il est couvert par TrouveBlocGameTest.
 const assert = require('node:assert/strict');
@@ -12,12 +12,13 @@ const SPAWNS = [];
 for (let i = 0; i < 15; i++) SPAWNS.push([500 + i, 490]);
 
 module.exports = {
-  name: 'Trouve ton bloc : arène de 3 rangées, couleurs, tour du premier joueur, plateau de pierre puis remis à neuf',
+  name: 'Trouve ton bloc : arène de 3 rangées, couleurs, tour du premier joueur, terracotta jaune au centre puis remis à neuf',
   timeout: 300000,
   async run(ctx) {
     const game = 'trouve_bloc';
+    const TERRA = 'yellow_glazed_terracotta';
     // Réessaie quelques fois : la réponse du serveur peut arriver après le délai quand la CI est chargée.
-    const stoneAt = async (x, z, block) => {
+    const blockIs = async (x, z, block) => {
       const key = `TB_${x}_${z}_${block}`;
       for (let attempt = 0; attempt < 4; attempt++) {
         const lines = await ctx.raw(`/execute if block ${x} -61 ${z} minecraft:${block} run tellraw Admin {"text":"${key}"}`, 500);
@@ -26,10 +27,10 @@ module.exports = {
       return false;
     };
     try {
-      // 1. Le décor : trois rangées de pierre, des spawns, un point spectateur. Admin va d'abord sur place : /fill échoue
+      // 1. Le décor : trois rangées de terracotta jaune vernissée, des spawns, un point spectateur. Admin va d'abord sur place : /fill échoue
       // dans un chunk non chargé (le scénario précédent se joue loin d'ici).
       await ctx.raw('/tp Admin 507.5 -60 500.5', 1500);
-      for (const z of ROWS) await ctx.raw(`/fill 500 -61 ${z} 514 -61 ${z} minecraft:stone`, 150);
+      for (const z of ROWS) await ctx.raw(`/fill 500 -61 ${z} 514 -61 ${z} minecraft:yellow_glazed_terracotta`, 150);
       for (const [x, z] of SPAWNS) await ctx.placeAt(x + 0.5, Y, z + 0.5, `point poser ${game} spawn`);
       await ctx.placeAt(500.5, Y, 480.5, `point poser ${game} spectateur`);
       for (let i = 0; i < ROWS.length; i++) {
@@ -69,12 +70,15 @@ module.exports = {
       const called = ctx.everyone.filter((c) => c.find('title', (e) => e.text === 'À toi !'));
       assert.equal(called.length, 1, `un seul joueur est appelé : ${called.map((c) => c.name)}`);
 
-      // 5. Plateau : 4 joueurs, donc les 4 premiers blocs de chaque rangée sont de la pierre, les autres sont retirés.
+      // 5. Plateau : 4 joueurs sur des rangées de 15, donc les 4 blocs du centre (positions 6 à 9, x = 505 à 508) sont de la
+      // terracotta jaune vernissée, tous les autres sont retirés.
       for (const z of ROWS) {
-        assert.ok(await stoneAt(500, z, 'stone'), `bloc 1 de la rangée z=${z} en pierre`);
-        assert.ok(await stoneAt(503, z, 'stone'), `bloc 4 de la rangée z=${z} en pierre`);
-        assert.ok(await stoneAt(504, z, 'air'), `bloc 5 de la rangée z=${z} retiré`);
-        assert.ok(await stoneAt(514, z, 'air'), `bloc 15 de la rangée z=${z} retiré`);
+        assert.ok(await blockIs(505, z, TERRA), `bloc central 1 de la rangée z=${z}`);
+        assert.ok(await blockIs(508, z, TERRA), `bloc central 4 de la rangée z=${z}`);
+        assert.ok(await blockIs(504, z, 'air'), `bloc voisin à gauche de la rangée z=${z} retiré`);
+        assert.ok(await blockIs(509, z, 'air'), `bloc voisin à droite de la rangée z=${z} retiré`);
+        assert.ok(await blockIs(500, z, 'air'), `premier bloc de la rangée z=${z} retiré`);
+        assert.ok(await blockIs(514, z, 'air'), `dernier bloc de la rangée z=${z} retiré`);
       }
       assert.ok(!ctx.admin.find('chat', (e) => /Exception|erreur interne/i.test(e.text)), "aucune erreur dans le chat pendant l'épreuve");
 
@@ -83,8 +87,9 @@ module.exports = {
       await ctx.waitPhase('VOTE', 15000);
       await ctx.cmd('stop', 500);
       for (const z of ROWS) {
-        assert.ok(await stoneAt(504, z, 'stone'), `bloc 5 de la rangée z=${z} remis`);
-        assert.ok(await stoneAt(514, z, 'stone'), `bloc 15 de la rangée z=${z} remis`);
+        assert.ok(await blockIs(500, z, TERRA), `premier bloc de la rangée z=${z} remis`);
+        assert.ok(await blockIs(504, z, TERRA), `bloc 5 de la rangée z=${z} remis`);
+        assert.ok(await blockIs(514, z, TERRA), `dernier bloc de la rangée z=${z} remis`);
       }
     } finally {
       // Pas de trace : points retirés, blocs remis à l'herbe.

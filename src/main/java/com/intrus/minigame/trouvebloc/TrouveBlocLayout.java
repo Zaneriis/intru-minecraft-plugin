@@ -47,6 +47,15 @@ public final class TrouveBlocLayout {
         return Optional.of(out);
     }
 
+    /**
+     * Position du premier bloc utilisé dans une rangée de {@code length} blocs quand {@code players} blocs sont en jeu :
+     * on prend ceux du centre, côte à côte (4 sur 15 : les positions 5 à 8). Avec un nombre impair de blocs en trop, le
+     * décalage est arrondi vers le premier bloc.
+     */
+    public static int centerOffset(int length, int players) {
+        return Math.max(0, (length - players) / 2);
+    }
+
     private static int placed(Arenas arenas, int row) {
         int count = 0;
         for (String type : new String[] {ArenaDefinitions.rowStart(row), ArenaDefinitions.rowEnd(row), ArenaDefinitions.rowPlace(row)}) {

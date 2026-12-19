@@ -46,6 +46,16 @@ class TrouveBlocLayoutTest {
     }
 
     @Test
+    void theBlocksInPlayAreThoseOfTheCenter() {
+        assertEquals(5, TrouveBlocLayout.centerOffset(15, 4), "4 sur 15 : positions 5 à 8");
+        assertEquals(6, TrouveBlocLayout.centerOffset(15, 3), "3 sur 15 : positions 6 à 8");
+        assertEquals(5, TrouveBlocLayout.centerOffset(15, 5), "5 sur 15 : positions 5 à 9");
+        assertEquals(0, TrouveBlocLayout.centerOffset(15, 15));
+        assertEquals(3, TrouveBlocLayout.centerOffset(10, 4));
+        assertEquals(0, TrouveBlocLayout.centerOffset(4, 6), "jamais de décalage négatif");
+    }
+
+    @Test
     void aRowIsCappedAtFifteenBlocks() {
         assertEquals(15, TrouveBlocLayout.blocks(on(0, 63, 0), on(30, 63, 0)).orElseThrow().size());
     }

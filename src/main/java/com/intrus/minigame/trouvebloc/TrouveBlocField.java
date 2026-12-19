@@ -28,8 +28,8 @@ public interface TrouveBlocField {
     void assignColors(Map<UUID, PlayerColor> colors);
 
     /**
-     * Prépare le plateau : les {@code blocksPerRow} premiers blocs de chacune des {@code rows} premières rangées sont de
-     * la pierre ; tout le reste des rangées posées (blocs en trop, rangées inutilisées) est retiré jusqu'à
+     * Prépare le plateau : les {@code blocksPerRow} blocs du <b>centre</b> de chacune des {@code rows} premières rangées
+     * sont de la terracotta jaune vernissée ; tout le reste des rangées posées (blocs en trop, rangées inutilisées) est retiré jusqu'à
      * {@link #cleanup()}.
      */
     void load(int rows, int blocksPerRow);
@@ -49,7 +49,7 @@ public interface TrouveBlocField {
     /** Le bloc devient du béton de la couleur du propriétaire, surmonté de sa tête. */
     void reveal(int row, int index, UUID owner, PlayerColor color);
 
-    /** Le bloc redevient de la pierre, avec une bouffée de fumée. */
+    /** Le bloc redevient un bloc caché (terracotta jaune vernissée), avec une bouffée de fumée. */
     void conceal(int row, int index);
 
     /** Où l'épreuve est avertie des clics sur les blocs. */

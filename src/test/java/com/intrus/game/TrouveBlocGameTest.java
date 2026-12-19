@@ -342,7 +342,7 @@ class TrouveBlocGameTest {
         assertTrue(display.sounds.stream().anyMatch(s -> s.key().equals(Sounds.TIR_MISS)));
         assertTrue(field.concealed.isEmpty());
         ticker.advance(TrouveBlocRules.HIDE_AFTER_TICKS);
-        assertEquals(2, field.concealed.size(), "le bloc trouvé et le bloc raté redeviennent de la pierre");
+        assertEquals(2, field.concealed.size(), "le bloc trouvé et le bloc raté redeviennent cachés");
         assertEquals(List.of(id), field.endedTurns);
         ticker.advance(TrouveBlocRules.NEXT_TURN_TICKS);
         assertNotEquals(id, game.activePlayer(), "la main passe");

@@ -14,7 +14,7 @@ public final class TrouveBlocRules {
     /** Pause sur « Trouvé ! » avant de rejouer tout de suite sur la rangée suivante. */
     public static final long NEXT_ATTEMPT_TICKS = 20;
 
-    /** Un tour est fini : les blocs révélés pendant ce tour redeviennent de la pierre une seconde plus tard. */
+    /** Un tour est fini : les blocs révélés pendant ce tour redeviennent des blocs cachés une seconde plus tard. */
     public static final long HIDE_AFTER_TICKS = 20;
 
     /** Pause entre le recachage des blocs et le tour suivant. */

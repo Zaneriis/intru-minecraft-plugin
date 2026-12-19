@@ -58,7 +58,7 @@ import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 /**
- * Trouve ton bloc sur Paper. Les rangées sont de vrais blocs posés par l'admin (pierre pendant l'épreuve). Le clic
+ * Trouve ton bloc sur Paper. Les rangées sont de vrais blocs posés par l'admin (terracotta jaune vernissée pendant l'épreuve). Le clic
  * gauche sur un bloc est intercepté (jamais de vrai cassage) : la tête du propriétaire apparaît alors sur du béton à sa
  * couleur. Le plateau est remis à neuf à la fin (l'état d'origine des blocs est gardé en mémoire). Le joueur actif
  * reçoit la pioche dans la case 1 de sa barre (l'objet qui s'y trouvait est rendu à la fin de son tour).
@@ -67,12 +67,17 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
 
     private static final String TEAM_PREFIX = "itb_";
 
+    /** Le bloc caché : de la terracotta jaune vernissée. */
+    private static final Material HIDDEN = Material.YELLOW_GLAZED_TERRACOTTA;
+
     private final Arenas arenas;
 
     private World world;
     private List<Row> loaded = List.of();
     private int used;
     private int perRow;
+    /** Pour chaque rangée en jeu, position (dans la rangée posée) du premier bloc utilisé : les blocs en jeu sont ceux du centre. */
+    private int[] offsets = new int[0];
     private final Map<Pos, int[]> index = new HashMap<>();
     private final Map<Pos, BlockData> original = new HashMap<>();
     private final Map<Integer, List<Entity>> heads = new HashMap<>();
@@ -182,19 +187,22 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
         this.perRow = blocksPerRow;
         this.world = all.isEmpty() ? null : Bukkit.getWorld(all.get(0).world());
         index.clear();
+        offsets = new int[all.size()];
         if (world == null) {
             return;
         }
         for (int r = 0; r < all.size(); r++) {
             List<Pos> blocks = all.get(r).blocks();
+            offsets[r] = TrouveBlocLayout.centerOffset(blocks.size(), blocksPerRow);
             for (int i = 0; i < blocks.size(); i++) {
                 Pos p = blocks.get(i);
                 Block block = world.getBlockAt(p.x(), p.y(), p.z());
                 original.putIfAbsent(p, block.getBlockData());
-                boolean inPlay = r < used && i < blocksPerRow;
-                block.setType(inPlay ? Material.STONE : Material.AIR, false);
+                // Seuls les blocs du centre, autant que de joueurs, restent : les autres sont retirés jusqu'à la fin.
+                boolean inPlay = r < used && i >= offsets[r] && i < offsets[r] + blocksPerRow;
+                block.setType(inPlay ? HIDDEN : Material.AIR, false);
                 if (inPlay) {
-                    index.put(p, new int[] {r, i});
+                    index.put(p, new int[] {r, i - offsets[r]});
                 }
             }
         }
@@ -214,7 +222,7 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
     }
 
     private Block blockAt(int row, int idx) {
-        Pos p = loaded.get(row).blocks().get(idx);
+        Pos p = loaded.get(row).blocks().get(offsets[row] + idx);
         return world.getBlockAt(p.x(), p.y(), p.z());
     }
 
@@ -263,7 +271,7 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
             made.forEach(Entity::remove);
         }
         Block block = blockAt(row, idx);
-        block.setType(Material.STONE, false);
+        block.setType(HIDDEN, false);
         world.spawnParticle(Particle.LARGE_SMOKE, block.getLocation().add(0.5, 1.1, 0.5), 8, 0.25, 0.2, 0.25, 0.01);
     }
 
@@ -273,7 +281,7 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
             return;
         }
         List<Pos> blocks = loaded.get(row).blocks();
-        Pos mid = blocks.get(Math.min(perRow, blocks.size()) / 2);
+        Pos mid = blocks.get(Math.min(blocks.size() - 1, offsets[row] + perRow / 2));
         Location at = new Location(world, mid.x() + 0.5, mid.y() + 3, mid.z() + 0.5);
         Firework firework = world.spawn(at, Firework.class, fw -> {
             var meta = fw.getFireworkMeta();
@@ -398,6 +406,7 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
         loaded = List.of();
         used = 0;
         perRow = 0;
+        offsets = new int[0];
         world = null;
         handler = (id, row, idx) -> {};
     }
