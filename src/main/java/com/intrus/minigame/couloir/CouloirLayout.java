@@ -38,6 +38,29 @@ public final class CouloirLayout {
         return n;
     }
 
+    /**
+     * Ce qui cloche dans les décors facultatifs : jamais bloquant, le décor concerné est simplement ignoré au lancement.
+     * Dit par {@code /intrus verifier} sans empêcher de jouer.
+     */
+    public static List<String> warnings(Arenas arenas) {
+        List<String> warnings = new ArrayList<>();
+        for (int row = 1; row <= ArenaDefinitions.COULOIR_ROWS; row++) {
+            String label = "Rangée " + row;
+            int corners = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(row));
+            if (corners == 1) {
+                warnings.add(label + " : un seul coin de décor posé, le décor est ignoré.");
+            } else if (corners >= 2) {
+                Optional<Region> decor = decor(arenas, row);
+                if (decor.isEmpty()) {
+                    warnings.add(label + " : les deux coins du décor ne sont pas dans le même monde, le décor est ignoré.");
+                } else if (decor.get().cells() > MAX_CELLS) {
+                    warnings.add(label + " : décor trop grand (" + decor.get().cells() + " blocs, maximum " + MAX_CELLS + "), il est ignoré.");
+                }
+            }
+        }
+        return warnings;
+    }
+
     /** Ce qui empêche de jouer, parmi ce qui est déjà posé (ce qui manque encore est dit par le résumé des points). */
     public static List<String> issues(Arenas arenas) {
         List<String> issues = new ArrayList<>();
@@ -89,6 +112,19 @@ public final class CouloirLayout {
             }
         }
         return issues;
+    }
+
+    /** Le décor de la rangée {@code row} (deux coins posés dans le même monde), s'il est posé. */
+    public static Optional<Region> decor(Arenas arenas, int row) {
+        return decorOrTooBig(arenas, row).filter(r -> r.cells() <= MAX_CELLS);
+    }
+
+    private static Optional<Region> decorOrTooBig(Arenas arenas, int row) {
+        List<Spot> corners = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(row));
+        if (corners.size() < 2 || !corners.get(0).world().equals(corners.get(1).world())) {
+            return Optional.empty();
+        }
+        return Optional.of(Region.of(corners.get(0), corners.get(1)));
     }
 
     private static Optional<Region> section(Arenas arenas, int row) {

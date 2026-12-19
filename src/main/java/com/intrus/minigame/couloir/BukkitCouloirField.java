@@ -165,16 +165,29 @@ public final class BukkitCouloirField implements CouloirField, Listener {
         eliminationY = lowest - 1;
         hiddenRegions.clear();
         hiddenOriginals.clear();
+        // Rangées non jouées : le sol de leur section et leur décor (portes, murs) sont retirés, puis remis à la fin.
+        // Tout est lu avant de rien vider, pour que deux volumes qui se recouvrent se restaurent correctement.
+        int played = layout.rows().size();
         Optional<CouloirLayout.Layout> full = CouloirLayout.read(arenas, ArenaDefinitions.COULOIR_ROWS);
         if (full.isPresent()) {
             for (CouloirLayout.Row extra : full.get().rows()) {
                 Region r = extra.section();
-                if (extra.number() > layout.rows().size() && r.world().equals(w.getName())) {
+                if (extra.number() > played && r.world().equals(w.getName())) {
                     hiddenRegions.add(r);
-                    hiddenOriginals.add(save(r));
-                    fill(r, AIR);
                 }
             }
+        }
+        for (int number = played + 1; number <= ArenaDefinitions.COULOIR_ROWS; number++) {
+            Optional<Region> decor = CouloirLayout.decor(arenas, number);
+            if (decor.isPresent() && decor.get().world().equals(w.getName())) {
+                hiddenRegions.add(decor.get());
+            }
+        }
+        for (Region r : hiddenRegions) {
+            hiddenOriginals.add(save(r));
+        }
+        for (Region r : hiddenRegions) {
+            fill(r, AIR);
         }
         int total = layout.rows().size();
         for (CouloirLayout.Row row : layout.rows()) {

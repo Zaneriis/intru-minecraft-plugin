@@ -119,6 +119,11 @@ public final class Arenas {
                 : List.of();
     }
 
+    /** Avertissements qui n'empêchent pas de jouer (un décor facultatif ignoré par exemple). */
+    public List<String> warnings(String gameId) {
+        return ArenaDefinitions.COULOIR.equals(gameId) ? com.intrus.minigame.couloir.CouloirLayout.warnings(this) : List.of();
+    }
+
     public Line line(String gameId) {
         List<PointType> types = ArenaDefinitions.types(gameId);
         String missing = types.stream()
@@ -130,7 +135,8 @@ public final class Arenas {
                 gameId,
                 ArenaDefinitions.title(gameId),
                 isComplete(gameId),
-                summary(gameId) + problems(gameId).stream().map(p -> "\n⚠ " + p).collect(java.util.stream.Collectors.joining()),
+                summary(gameId) + java.util.stream.Stream.concat(problems(gameId).stream(), warnings(gameId).stream())
+                        .map(p -> "\n⚠ " + p).collect(java.util.stream.Collectors.joining()),
                 "/intrus point poser " + gameId + " " + missing);
     }
 

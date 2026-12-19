@@ -149,6 +149,14 @@ public final class ArenaDefinitions {
     }
 
     /**
+     * Les deux coins du décor de la rangée {@code row} (portes, murs, tout ce qui la compose). Si la rangée n'est pas jouée
+     * (peu de joueurs), ce volume est vidé au lancement puis remis à la fin. Facultatif.
+     */
+    public static String couloirDecor(int row) {
+        return "decor" + row + "_coin";
+    }
+
+    /**
      * Woolbow : les joueurs sont placés sur leurs spawns, face à une zone d'apparition des ballons posée avec deux coins
      * (debout à deux coins opposés du volume : les ballons y apparaissent à des positions aléatoires).
      */
@@ -259,6 +267,7 @@ public final class ArenaDefinitions {
                 boolean optional = row > COULOIR_REQUIRED_ROWS;
                 types.add(PointType.block(couloirDoor(row), "Rangée " + row + " : porte (bloc au centre de l'embrasure)", COULOIR_DOORS, optional));
                 types.add(PointType.block(couloirSection(row), "Section " + row + " : coin du sol", 2, optional));
+                types.add(PointType.block(couloirDecor(row), "Rangée " + row + " : coin du décor à retirer si la rangée n'est pas jouée (portes, murs ; un coin au sol, l'autre sur le bloc le plus haut ; facultatif)", 2, true));
                 types.add(new PointType(couloirPanel(row), "Rangée " + row + " : panneau « Rangée " + row + "/N » (centre du texte, pose-toi à hauteur d'yeux en regardant vers ceux qui le liront, optionnel : sinon il est au-dessus des portes)", 1, true));
             }
             types.add(new PointType(SPECTATEUR, "Point spectateur", 1));
