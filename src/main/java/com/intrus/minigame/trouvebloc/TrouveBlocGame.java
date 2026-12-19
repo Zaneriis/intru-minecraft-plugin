@@ -91,7 +91,7 @@ public final class TrouveBlocGame implements MiniGame {
             return;
         }
         field.prepare(new ArrayList<>(order));
-        List<PlayerColor> palette = PlayerColor.shuffled(random);
+        List<PlayerColor> palette = PlayerColor.assign(n, random);
         for (int i = 0; i < n; i++) {
             colors.put(order.get(i), palette.get(i % palette.size()));
             progress.put(order.get(i), 0);

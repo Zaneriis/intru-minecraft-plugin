@@ -58,10 +58,21 @@ public enum PlayerColor {
         return teamColor;
     }
 
-    /** Les 15 couleurs dans un ordre tiré au hasard. */
-    public static List<PlayerColor> shuffled(Random random) {
-        List<PlayerColor> all = new ArrayList<>(List.of(values()));
-        Collections.shuffle(all, random);
-        return all;
+    /** Les couleurs attribuées en premier : rouge, bleu, vert, jaune (pour 4 joueurs, ce sont exactement celles-là). */
+    public static final List<PlayerColor> PRIORITY = List.of(RED, BLUE, GREEN, YELLOW);
+
+    /**
+     * {@code count} couleurs distinctes pour {@code count} joueurs, dans un ordre tiré au hasard : d'abord celles de
+     * {@link #PRIORITY}, puis les autres tirées au hasard ; au plus 15.
+     */
+    public static List<PlayerColor> assign(int count, Random random) {
+        List<PlayerColor> chosen = new ArrayList<>(PRIORITY);
+        List<PlayerColor> others = new ArrayList<>(List.of(values()));
+        others.removeAll(PRIORITY);
+        Collections.shuffle(others, random);
+        chosen.addAll(others);
+        chosen = new ArrayList<>(chosen.subList(0, Math.max(0, Math.min(count, chosen.size()))));
+        Collections.shuffle(chosen, random);
+        return chosen;
     }
 }

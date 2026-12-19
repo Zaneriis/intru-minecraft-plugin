@@ -277,6 +277,20 @@ class TrouveBlocGameTest {
     }
 
     @Test
+    void theFirstColorsGivenAreRedBlueGreenYellow() {
+        play(Set.of());
+        assertTrue(PlayerColor.PRIORITY.containsAll(field.colors.values()), "trois joueurs : trois des quatre couleurs prioritaires");
+        for (int seed = 0; seed < 20; seed++) {
+            List<PlayerColor> four = PlayerColor.assign(4, new Random(seed));
+            assertEquals(new HashSet<>(PlayerColor.PRIORITY), new HashSet<>(four), "quatre joueurs : exactement rouge, bleu, vert, jaune");
+            List<PlayerColor> seven = PlayerColor.assign(7, new Random(seed));
+            assertEquals(7, new HashSet<>(seven).size());
+            assertTrue(seven.containsAll(PlayerColor.PRIORITY), "les quatre prioritaires sont toujours données");
+        }
+        assertEquals(15, new HashSet<>(PlayerColor.assign(15, new Random(1))).size());
+    }
+
+    @Test
     void fewerRowsArePlayedWhenFewerArePlaced() {
         field.usableRows = 3;
         play(Set.of());
