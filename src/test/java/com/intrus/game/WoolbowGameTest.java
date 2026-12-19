@@ -174,7 +174,9 @@ class WoolbowGameTest {
     @Test
     void rulesFollowCelestiaPacing() {
         assertEquals(1, WoolbowRules.multiplier(1));
-        assertEquals(3, WoolbowRules.multiplier(3));
+        assertEquals(2, WoolbowRules.multiplier(2));
+        assertEquals(2, WoolbowRules.ROUNDS);
+        assertEquals(1800, WoolbowRules.ROUND_TICKS);
         assertEquals(6, WoolbowRules.initialBalloons(3));
         assertEquals(4, WoolbowRules.spawnInterval(15));
         assertEquals(15, WoolbowRules.spawnInterval(4));
@@ -281,7 +283,7 @@ class WoolbowGameTest {
     }
 
     @Test
-    void threeRoundsWithPausesAndMultipliersThenTheRanking() {
+    void twoRoundsWithPausesAndMultipliersThenTheRanking() {
         startAll(Set.of());
         // Manche 1 : Alice éclate un bon ballon (×1).
         int first = advanceToBalloon(false);
@@ -290,20 +292,21 @@ class WoolbowGameTest {
         ticker.advance(WoolbowRules.ROUND_TICKS);
         assertFalse(field.shooting, "plus de tir entre les manches");
         assertEquals(1, field.clears);
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Fin de la manche 1/3")));
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Fin de la manche 1/2")));
         assertEquals(1, display.soundCount(Sounds.WOOLBOW_ROUND_END), "le son de niveau gagné à la fin de la manche 1");
         ticker.advance(WoolbowRules.BETWEEN_ROUNDS_TICKS);
+        for (String n : List.of("3", "2", "1")) {
+            assertTrue(display.titles.stream().anyMatch(t -> t.title().equals(n)), "décompte " + n + " avant la manche 2");
+        }
+        assertEquals(1, display.soundCount(Sounds.START_GO), "le « Go » au départ de la manche 2");
         assertTrue(field.shooting);
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Manche 2/3") && t.subtitle().equals("Points ×2")));
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Manche 2/2") && t.subtitle().equals("Points ×2")));
         // Manche 2 : Bob éclate un bon ballon (×2).
         int second = advanceToNewBalloon(first);
         field.events.hit(bob, second);
         int p2 = field.planned.get(second).points() * 2;
         ticker.advance(WoolbowRules.ROUND_TICKS);
-        ticker.advance(WoolbowRules.BETWEEN_ROUNDS_TICKS);
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Manche 3/3") && t.subtitle().equals("Points ×3")));
-        ticker.advance(WoolbowRules.ROUND_TICKS);
-        assertEquals(2, display.soundCount(Sounds.WOOLBOW_ROUND_END), "pas de niveau gagné à la fin de la dernière manche");
+        assertEquals(1, display.soundCount(Sounds.WOOLBOW_ROUND_END), "pas de niveau gagné à la fin de la dernière manche");
         assertFalse(field.shooting);
         assertEquals(0, finishes, "le classement est rendu après la pause sur le titre de fin");
         ticker.advance(WoolbowRules.END_TITLE_TICKS);

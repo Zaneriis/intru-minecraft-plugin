@@ -160,7 +160,22 @@ public final class WoolbowGame implements MiniGame, WoolbowField.Events {
         display.title(audience(), MessageKind.INFO, "Fin de la manche " + round + "/" + WoolbowRules.ROUNDS, "Prochaine manche dans "
                 + WoolbowRules.BETWEEN_ROUNDS_TICKS / 20 + " s");
         broadcastRanking();
-        later(WoolbowRules.BETWEEN_ROUNDS_TICKS, this::beginRound);
+        // La pause : une boss bar donne le départ de la prochaine manche, puis 3, 2, 1 et le « Go » juste avant.
+        display.countdown(audience(), MessageKind.COUNTDOWN, "Manche " + (round + 1) + "/" + WoolbowRules.ROUNDS + " dans…",
+                WoolbowRules.BETWEEN_ROUNDS_TICKS);
+        later(WoolbowRules.BETWEEN_ROUNDS_TICKS - WoolbowRules.COUNTDOWN_TICKS, () -> nextRoundStep(3));
+    }
+
+    /** Le 3, 2, 1 avant la manche suivante, puis le « Go » : même titre et mêmes voix que le départ d'une épreuve. */
+    private void nextRoundStep(int n) {
+        if (n == 0) {
+            display.sound(audience(), Sounds.START_GO);
+            beginRound();
+            return;
+        }
+        display.title(audience(), MessageKind.COUNTDOWN, String.valueOf(n), "");
+        display.sound(audience(), Sounds.voice(n));
+        later(WoolbowRules.COUNTDOWN_TICKS / 3, () -> nextRoundStep(n - 1));
     }
 
     // ------------------------------------------------------------------ tirs

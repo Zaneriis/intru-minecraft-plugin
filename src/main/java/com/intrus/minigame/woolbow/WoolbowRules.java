@@ -5,16 +5,19 @@ public final class WoolbowRules {
 
     private WoolbowRules() {}
 
-    public static final int ROUNDS = 3;
+    public static final int ROUNDS = 2;
 
     /** Multiplicateur des points de chaque manche. */
-    public static final int[] MULTIPLIERS = {1, 2, 3};
+    public static final int[] MULTIPLIERS = {1, 2};
 
-    /** Durée d'une manche : 45 s (Celestia : 90 s). */
-    public static final long ROUND_TICKS = 900;
+    /** Durée d'une manche : 90 s, comme Celestia. */
+    public static final long ROUND_TICKS = 1800;
 
     /** Pause entre deux manches : 10 s (Celestia : 30 s). */
     public static final long BETWEEN_ROUNDS_TICKS = 200;
+
+    /** Le 3, 2, 1 qui clôt la pause : 1 s par chiffre, comme au départ d'une épreuve. */
+    public static final long COUNTDOWN_TICKS = 60;
 
     /** L'intrus voit chaque ballon 0,5 s avant son apparition. */
     public static final long INTRUS_LEAD_TICKS = 10;

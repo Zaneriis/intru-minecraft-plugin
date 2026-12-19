@@ -144,7 +144,7 @@ public class IntrusPlugin extends JavaPlugin {
         registry.register(new MiniGameRegistry.Entry(
                 ArenaDefinitions.WOOLBOW,
                 "Woolbow",
-                "Éclate les ballons à l'arc. Les couleurs chaudes rapportent des points, les ballons gris et noir en font perdre à tous les autres joueurs. 3 manches, points ×1, ×2 puis ×3.",
+                "Éclate les ballons à l'arc. Les couleurs chaudes rapportent des points, les ballons gris et noir en font perdre à tous les autres joueurs. 2 manches, points ×1 puis ×2.",
                 false,
                 () -> new com.intrus.minigame.woolbow.WoolbowGame(woolbowField, display, new Random())));
         getServer().getPluginManager().registerEvents(woolbowField, this);
