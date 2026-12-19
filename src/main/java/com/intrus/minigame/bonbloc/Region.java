@@ -55,4 +55,12 @@ public record Region(String world, int minX, int minY, int minZ, int maxX, int m
     public double eliminationY() {
         return minY - 1;
     }
+
+    /** Vrai si le bloc où se trouve ce point (pieds d'un joueur par exemple) est dans le pavé. */
+    public boolean contains(double x, double y, double z) {
+        int bx = (int) Math.floor(x);
+        int by = (int) Math.floor(y);
+        int bz = (int) Math.floor(z);
+        return bx >= minX && bx <= maxX && by >= minY && by <= maxY && bz >= minZ && bz <= maxZ;
+    }
 }

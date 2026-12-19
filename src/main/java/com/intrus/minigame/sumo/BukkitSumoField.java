@@ -247,6 +247,10 @@ public final class BukkitSumoField implements SumoField, Listener {
                 out.add(id);
             } else if (layout != null && player.getLocation().getY() < SumoRules.fallY(layout.platform().minY(), layout.platform().maxY())) {
                 out.add(id);
+            } else if (layout != null && layout.eliminationZone().isPresent()
+                    && player.getWorld().getName().equals(layout.eliminationZone().get().world())
+                    && layout.eliminationZone().get().contains(player.getLocation().getX(), player.getLocation().getY(), player.getLocation().getZ())) {
+                out.add(id);
             }
         }
         return out;

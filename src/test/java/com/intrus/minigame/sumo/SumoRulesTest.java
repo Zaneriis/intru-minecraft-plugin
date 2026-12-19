@@ -43,4 +43,14 @@ class SumoRulesTest {
     void aPlatformWithReliefKeepsTheLowLimit() {
         assertEquals(-63, SumoRules.fallY(-62, -61), 1e-9);
     }
+
+    @Test
+    void aRegionContainsTheBlocksBetweenItsCornersIncluded() {
+        com.intrus.minigame.bonbloc.Region zone = new com.intrus.minigame.bonbloc.Region("w", 0, -61, 0, 4, -59, 4);
+        assertEquals(true, zone.contains(0.2, -60.0, 4.9), "dans le pavé, bords compris");
+        assertEquals(true, zone.contains(2.5, -58.1, 2.5), "le bloc des pieds compte : -58,1 est dans le bloc -59");
+        assertEquals(false, zone.contains(5.0, -60.0, 2.0), "un bloc trop loin en x");
+        assertEquals(false, zone.contains(2.0, -58.0, 2.0), "au-dessus du pavé");
+        assertEquals(false, zone.contains(-0.1, -60.0, 2.0), "juste avant le bord");
+    }
 }
