@@ -91,7 +91,7 @@ public final class TrouveBlocGame implements MiniGame {
             return;
         }
         field.prepare(new ArrayList<>(order));
-        List<PlayerColor> palette = PlayerColor.shuffled(random);
+        List<PlayerColor> palette = PlayerColor.assign(n, random);
         for (int i = 0; i < n; i++) {
             colors.put(order.get(i), palette.get(i % palette.size()));
             progress.put(order.get(i), 0);
@@ -295,7 +295,7 @@ public final class TrouveBlocGame implements MiniGame {
         return com.intrus.display.Style.name(name);
     }
 
-    /** Fin du tour : une seconde plus tard les blocs révélés redeviennent de la pierre, puis la main passe. */
+    /** Fin du tour : une seconde plus tard les blocs révélés redeviennent des blocs cachés, puis la main passe. */
     private void endTurnSoon(UUID id) {
         endingTurn = true;
         later(TrouveBlocRules.HIDE_AFTER_TICKS, () -> {
