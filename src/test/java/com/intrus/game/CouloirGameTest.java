@@ -106,6 +106,19 @@ class CouloirGameTest {
             endedEliminations.add(player);
         }
 
+        final Map<UUID, Boolean> runs = new LinkedHashMap<>();
+        final Set<UUID> inArrival = new HashSet<>();
+
+        @Override
+        public void startRun(UUID player, boolean fast) {
+            runs.put(player, fast);
+        }
+
+        @Override
+        public boolean inArrival(UUID player) {
+            return inArrival.contains(player);
+        }
+
         @Override
         public void arrive(UUID player) {
             arrived.add(player);
@@ -262,6 +275,10 @@ class CouloirGameTest {
             field.standingAt.put(alice, game.goodDoorOf(row));
             ticker.advance(2);
         }
+        assertEquals(Map.of(alice, true), field.runs, "3 rangées : il court avec speed 2");
+        assertTrue(field.arrived.isEmpty(), "il doit encore rejoindre la zone");
+        field.inArrival.add(alice);
+        ticker.advance(2);
         assertEquals(List.of(alice), field.arrived);
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Arrivé !") && t.subtitle().equals("1er") && t.to().contains(alice)));
         assertTrue(env.said("Alice a traversé le couloir (1er)"));
@@ -277,10 +294,11 @@ class CouloirGameTest {
         ticker.advance(2);
         Animation animation = field.eliminations.get(bob);
         assertNotNull(animation);
-        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Éliminé") && t.subtitle().equals(animation.subtitle()) && t.to().equals(Set.of(bob))));
+        assertFalse(display.titles.stream().anyMatch(t -> t.title().equals("Éliminé")), "le titre attend la fin de l'animation");
         assertTrue(env.said("Bob a pris la mauvaise porte (rangée 1)"));
         assertFalse(env.spectatorMode.contains(bob), "il reste en jeu pendant l'événement");
         ticker.advance(CouloirRules.ELIMINATION_TICKS);
+        assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Éliminé") && t.subtitle().equals(animation.subtitle()) && t.to().equals(Set.of(bob))));
         assertEquals(List.of(bob), field.endedEliminations);
         assertEquals(List.of(bob), field.spectated);
         assertTrue(env.spectatorMode.contains(bob));
@@ -320,6 +338,8 @@ class CouloirGameTest {
             field.standingAt.put(alice, game.goodDoorOf(row));
             ticker.advance(2);
         }
+        field.inArrival.add(alice);
+        ticker.advance(2);
         ticker.advance(CouloirRules.ELIMINATION_TICKS);
         ticker.advance(CouloirRules.END_TITLE_TICKS);
         assertEquals(1, finishes);

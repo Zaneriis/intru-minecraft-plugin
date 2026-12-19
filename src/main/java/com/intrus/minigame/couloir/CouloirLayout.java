@@ -20,9 +20,9 @@ public final class CouloirLayout {
     /** Le sol de l'ensemble des sections ne doit pas dépasser ce nombre de blocs (copie et effondrement sur le thread principal). */
     public static final long MAX_CELLS = 500_000;
 
-    public record Row(int number, List<Spot> doors, Region section) {}
+    public record Row(int number, List<Spot> doors, Region section, Optional<Spot> panel) {}
 
-    public record Layout(List<Row> rows, Spot arrival) {}
+    public record Layout(List<Row> rows, Region arrival, double standY) {}
 
     private static boolean complete(Arenas arenas, int row) {
         return arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)) >= CouloirRules.DOORS_PER_ROW
@@ -73,6 +73,14 @@ public final class CouloirLayout {
         if (cells > MAX_CELLS) {
             issues.add("Sol des sections trop grand : " + cells + " blocs (maximum " + MAX_CELLS + ").");
         }
+        List<Spot> arrival = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE);
+        if (arrival.size() == 1) {
+            issues.add("Arrivée : un seul coin posé, il en faut deux.");
+        } else if (arrival.size() >= 2 && arrivalZone(arrival).isEmpty()) {
+            issues.add("Arrivée : les deux coins ne sont pas dans le même monde.");
+        } else if (arrival.size() >= 2 && Math.floor(arrival.get(0).y()) != Math.floor(arrival.get(1).y())) {
+            issues.add("Arrivée : les deux coins sont à des hauteurs différentes, les joueurs apparaîtront à la hauteur du plus haut (pose une zone plate).");
+        }
         int usable = usableRows(arenas);
         for (int row = usable + 2; row <= ArenaDefinitions.COULOIR_ROWS; row++) {
             if (complete(arenas, row)) {
@@ -91,9 +99,23 @@ public final class CouloirLayout {
         return Optional.of(Region.of(corners.get(0), corners.get(1)));
     }
 
+    /** La zone d'arrivée : deux coins posés dans le même monde. */
+    static Optional<Region> arrivalZone(List<Spot> corners) {
+        if (corners.size() < 2 || !corners.get(0).world().equals(corners.get(1).world())) {
+            return Optional.empty();
+        }
+        return Optional.of(Region.of(corners.get(0), corners.get(1)));
+    }
+
+    /** L'arrivée est-elle posée et utilisable (deux coins, même monde) ? */
+    public static boolean arrivalReady(Arenas arenas) {
+        return arrivalZone(arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE)).isPresent();
+    }
+
     /** L'arène prête à jouer pour au plus {@code maxRows} rangées, ou vide si rien n'est jouable. */
     public static Optional<Layout> read(Arenas arenas, int maxRows) {
-        Optional<Spot> arrival = arenas.first(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE);
+        List<Spot> corners = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE);
+        Optional<Region> arrival = arrivalZone(corners);
         int usable = Math.min(maxRows, usableRows(arenas));
         if (arrival.isEmpty() || usable <= 0) {
             return Optional.empty();
@@ -104,8 +126,10 @@ public final class CouloirLayout {
             if (section.isEmpty()) {
                 return Optional.empty();
             }
-            rows.add(new Row(row, arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)), section.get()));
+            rows.add(new Row(row, arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)), section.get(),
+                    arenas.first(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirPanel(row))));
         }
-        return Optional.of(new Layout(rows, arrival.get()));
+        double standY = corners.stream().mapToDouble(Spot::y).max().orElse(arrival.get().maxY() + 1);
+        return Optional.of(new Layout(rows, arrival.get(), standY));
     }
 }

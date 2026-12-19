@@ -47,6 +47,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -88,6 +90,10 @@ public final class BukkitCouloirField implements CouloirField, Listener {
     private final Map<UUID, Playing> playing = new HashMap<>();
     private final Set<UUID> invulnerable = new HashSet<>();
     private final Set<UUID> locked = new HashSet<>();
+    private final Set<UUID> speeding = new HashSet<>();
+    /** Sol des rangées posées mais non jouées, retiré pour la partie puis remis à neuf. */
+    private final List<Region> hiddenRegions = new ArrayList<>();
+    private final List<BlockData[]> hiddenOriginals = new ArrayList<>();
 
     public BukkitCouloirField(Plugin plugin, Arenas arenas, Random random) {
         this.plugin = plugin;
@@ -97,8 +103,7 @@ public final class BukkitCouloirField implements CouloirField, Listener {
 
     @Override
     public int availableRows() {
-        if (arenas.first(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE).isEmpty()
-                || !CouloirLayout.issues(arenas).isEmpty()) {
+        if (!CouloirLayout.arrivalReady(arenas) || !CouloirLayout.issues(arenas).isEmpty()) {
             return 0;
         }
         return CouloirLayout.usableRows(arenas);
@@ -158,6 +163,19 @@ public final class BukkitCouloirField implements CouloirField, Listener {
             lowest = Math.min(lowest, region.minY());
         }
         eliminationY = lowest - 1;
+        hiddenRegions.clear();
+        hiddenOriginals.clear();
+        Optional<CouloirLayout.Layout> full = CouloirLayout.read(arenas, ArenaDefinitions.COULOIR_ROWS);
+        if (full.isPresent()) {
+            for (CouloirLayout.Row extra : full.get().rows()) {
+                Region r = extra.section();
+                if (extra.number() > layout.rows().size() && r.world().equals(w.getName())) {
+                    hiddenRegions.add(r);
+                    hiddenOriginals.add(save(r));
+                    fill(r, AIR);
+                }
+            }
+        }
         int total = layout.rows().size();
         for (CouloirLayout.Row row : layout.rows()) {
             double cx = 0;
@@ -171,10 +189,16 @@ public final class BukkitCouloirField implements CouloirField, Listener {
             cx /= row.doors().size();
             cz /= row.doors().size();
             Location above = new Location(world, cx, top + 3.2, cz);
+            boolean fixed = row.panel().isPresent() && row.panel().get().world().equals(world.getName());
+            if (fixed) {
+                Spot s = row.panel().get();
+                above = new Location(world, s.x(), s.y() + 1.62, s.z(), s.yaw(), 0f);
+            }
+            final boolean fixedPanel = fixed;
             int number = row.number();
             boards.add(world.spawn(above, TextDisplay.class, td -> {
                 td.setPersistent(false);
-                td.setBillboard(Display.Billboard.CENTER);
+                td.setBillboard(fixedPanel ? Display.Billboard.FIXED : Display.Billboard.CENTER);
                 td.setBackgroundColor(Color.fromARGB(110, 0, 0, 0));
                 td.text(Component.text("Rangée " + number + "/" + total, NamedTextColor.GOLD));
                 td.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(2f, 2f, 2f), new AxisAngle4f()));
@@ -201,6 +225,44 @@ public final class BukkitCouloirField implements CouloirField, Listener {
             }
         }
         return -1;
+    }
+
+    private BlockData[] save(Region region) {
+        BlockData[] saved = new BlockData[(int) region.cells()];
+        int i = 0;
+        for (int x = region.minX(); x <= region.maxX(); x++) {
+            for (int y = region.minY(); y <= region.maxY(); y++) {
+                for (int z = region.minZ(); z <= region.maxZ(); z++) {
+                    saved[i++] = world.getBlockAt(x, y, z).getBlockData();
+                }
+            }
+        }
+        return saved;
+    }
+
+    private void fill(Region region, BlockData data) {
+        for (int x = region.minX(); x <= region.maxX(); x++) {
+            for (int y = region.minY(); y <= region.maxY(); y++) {
+                for (int z = region.minZ(); z <= region.maxZ(); z++) {
+                    world.getBlockAt(x, y, z).setBlockData(data, false);
+                }
+            }
+        }
+    }
+
+    private void restore(Region region, BlockData[] saved) {
+        int i = 0;
+        for (int x = region.minX(); x <= region.maxX(); x++) {
+            for (int y = region.minY(); y <= region.maxY(); y++) {
+                for (int z = region.minZ(); z <= region.maxZ(); z++) {
+                    BlockData data = saved[i++];
+                    Block block = world.getBlockAt(x, y, z);
+                    if (!block.getBlockData().equals(data)) {
+                        block.setBlockData(data, false);
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -525,15 +587,43 @@ public final class BukkitCouloirField implements CouloirField, Listener {
     // ---------------------------------------------------------------- arrivée
 
     @Override
+    public void startRun(UUID id, boolean fast) {
+        Player player = Bukkit.getPlayer(id);
+        if (player != null && fast) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 1, false, false));
+            speeding.add(id);
+        }
+    }
+
+    @Override
+    public boolean inArrival(UUID id) {
+        Player player = Bukkit.getPlayer(id);
+        if (player == null || layout == null || world == null || !player.getWorld().equals(world)) {
+            return false;
+        }
+        Region z = layout.arrival();
+        Location l = player.getLocation();
+        return l.getX() >= z.minX() && l.getX() < z.maxX() + 1 && l.getZ() >= z.minZ() && l.getZ() < z.maxZ() + 1
+                && l.getY() >= z.minY() && l.getY() <= layout.standY() + 3;
+    }
+
+    private void clearSpeed(UUID id) {
+        if (speeding.remove(id)) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) {
+                player.removePotionEffect(PotionEffectType.SPEED);
+            }
+        }
+    }
+
+    @Override
     public void arrive(UUID id) {
         Player player = Bukkit.getPlayer(id);
+        clearSpeed(id);
         if (player == null || layout == null) {
             return;
         }
-        Location arrival = at(world, layout.arrival());
-        player.setVelocity(new Vector(0, 0, 0));
-        player.teleport(arrival);
-        world.spawn(arrival, Firework.class, f -> {
+        world.spawn(player.getLocation(), Firework.class, f -> {
             FireworkMeta meta = f.getFireworkMeta();
             meta.addEffect(FireworkEffect.builder().withColor(Color.LIME, Color.WHITE, Color.AQUA).with(FireworkEffect.Type.BALL).build());
             f.setFireworkMeta(meta);
@@ -557,6 +647,7 @@ public final class BukkitCouloirField implements CouloirField, Listener {
 
     @Override
     public void release(UUID id) {
+        clearSpeed(id);
         endElimination(id);
         unreveal(id);
         Player player = Bukkit.getPlayer(id);
@@ -599,6 +690,16 @@ public final class BukkitCouloirField implements CouloirField, Listener {
             }
         }
         originals.clear();
+        if (world != null) {
+            for (int h = 0; h < hiddenRegions.size(); h++) {
+                restore(hiddenRegions.get(h), hiddenOriginals.get(h));
+            }
+        }
+        hiddenRegions.clear();
+        hiddenOriginals.clear();
+        for (UUID id : new ArrayList<>(speeding)) {
+            clearSpeed(id);
+        }
         collapsed.clear();
         layout = null;
         world = null;

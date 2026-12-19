@@ -59,6 +59,10 @@ public final class CouloirGame implements MiniGame {
     private final Map<UUID, Integer> progress = new LinkedHashMap<>();
     private final List<Group> arrivals = new ArrayList<>();
     private final List<Group> eliminated = new ArrayList<>();
+    /** Ceux qui ont franchi la dernière rangée et courent vers l'arrivée. */
+    private final Set<UUID> running = new LinkedHashSet<>();
+    /** Sous-titre du titre « Éliminé », montré à la fin de l'animation de mort. */
+    private final java.util.Map<UUID, String> pendingSubtitle = new java.util.HashMap<>();
     private final List<List<UUID>> leftovers = new ArrayList<>();
     private final List<Ticker.Handle> handles = new ArrayList<>();
     private Ticker.Handle poll;
@@ -140,6 +144,8 @@ public final class CouloirGame implements MiniGame {
         }
         spectating.clear();
         animating.clear();
+        pendingSubtitle.clear();
+        running.clear();
         display.clearCountdown();
     }
 
@@ -205,7 +211,16 @@ public final class CouloirGame implements MiniGame {
                 fall(id);
             }
         }
+        for (UUID id : new ArrayList<>(running)) {
+            if (alive.contains(id) && field.inArrival(id)) {
+                running.remove(id);
+                arrive(id);
+            }
+        }
         for (UUID id : new ArrayList<>(alive)) {
+            if (running.contains(id)) {
+                continue;
+            }
             int row = progress.getOrDefault(id, 0) + 1;
             int door = field.doorAt(id, row);
             if (door >= 0) {
@@ -222,6 +237,7 @@ public final class CouloirGame implements MiniGame {
 
     private void dropOffline(UUID id) {
         alive.remove(id);
+        running.remove(id);
         field.unreveal(id);
         field.release(id);
         join(eliminated, "quit:" + id, id);
@@ -229,6 +245,7 @@ public final class CouloirGame implements MiniGame {
 
     private void fall(UUID id) {
         alive.remove(id);
+        running.remove(id);
         field.unreveal(id);
         join(eliminated, "fall", id);
         env().broadcast(MessageKind.ALERT, env().name(id) + " est tombé dans le vide");
@@ -242,7 +259,9 @@ public final class CouloirGame implements MiniGame {
             int now = progress.merge(id, 1, Integer::sum);
             display.sound(List.of(id), Sounds.COULOIR_GOOD);
             if (now >= rows) {
-                arrive(id);
+                field.unreveal(id);
+                running.add(id);
+                field.startRun(id, rows < CouloirRules.FAST_RUN_BELOW_ROWS);
             } else if (ctx.intrus().contains(id)) {
                 reveal(id, now + 1);
             }
@@ -253,7 +272,7 @@ public final class CouloirGame implements MiniGame {
         join(eliminated, "door:" + row + ":" + door, id);
         Animation animation = animations.get(row - 1).get(door);
         env().broadcast(MessageKind.ALERT, env().name(id) + " a pris la mauvaise porte (rangée " + row + ")");
-        display.title(List.of(id), MessageKind.LOSS, "Éliminé", animation.subtitle());
+        pendingSubtitle.put(id, animation.subtitle());
         animating.add(id);
         field.startElimination(id, animation);
         later(CouloirRules.ELIMINATION_TICKS, () -> endAnimation(id));
@@ -264,6 +283,10 @@ public final class CouloirGame implements MiniGame {
             return;
         }
         field.endElimination(id);
+        String subtitle = pendingSubtitle.remove(id);
+        if (subtitle != null && env().onlinePlayers().contains(id)) {
+            display.title(List.of(id), MessageKind.LOSS, "Éliminé", subtitle);
+        }
         if (env().onlinePlayers().contains(id)) {
             sendToSpectators(id);
         }

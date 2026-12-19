@@ -15,6 +15,8 @@ public final class CouloirRules {
     public static final int MAX_ROWS = 10;
     public static final double ROWS_PER_PLAYER = 0.6;
 
+    /** En dessous de ce nombre de rangées jouées, le trajet jusqu'à l'arrivée se fait avec speed 2. */
+    public static final int FAST_RUN_BELOW_ROWS = 7;
     /** Avant le premier effondrement (la plateforme de départ) : 20 s. */
     public static final long FIRST_COLLAPSE_TICKS = 400;
     /** Entre deux effondrements : 15 s. */

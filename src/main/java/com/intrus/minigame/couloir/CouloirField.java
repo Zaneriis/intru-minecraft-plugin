@@ -48,7 +48,13 @@ public interface CouloirField {
     /** Fin de l'événement : le joueur est libéré, les entités de l'événement sont retirées. */
     void endElimination(UUID player);
 
-    /** Le joueur a traversé la dernière rangée : il rejoint l'arrivée (feu d'artifice). */
+    /** Le joueur a franchi la dernière rangée : il court vers l'arrivée, avec speed 2 si {@code fast}. */
+    void startRun(UUID player, boolean fast);
+
+    /** Vrai si le joueur est dans la zone d'arrivée. */
+    boolean inArrival(UUID player);
+
+    /** Le joueur est arrivé : plus de speed, feu d'artifice là où il se trouve. */
     void arrive(UUID player);
 
     /** Le joueur éliminé regarde la suite depuis le point spectateur. */
