@@ -243,7 +243,7 @@ public final class ChronoGame implements MiniGame, ChronoField.Events {
                     + (at == null ? "pas appuyé" : ChronoRules.secondsMillis(at) + " (" + ChronoRules.signedMillis(at - target * ChronoRules.TICK_MS) + ")"));
         }
         field.showGaps(labels);
-        field.setPanel(ChronoRules.seconds(target), "Résultats");
+        field.setPanel(ChronoRules.seconds(target), ""); // fin de manche : les écrans du chrono sont cachés
         if (round < ChronoRules.ROUNDS) {
             display.countdown(audience(), MessageKind.INFO, "Manche " + (round + 1) + "/" + ChronoRules.ROUNDS, ChronoRules.RESULT_PAUSE_TICKS);
             int next = round + 1;

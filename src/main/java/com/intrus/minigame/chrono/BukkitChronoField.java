@@ -284,7 +284,13 @@ public final class BukkitChronoField implements ChronoField, Listener {
     @Override
     public void setPanel(String line1, String line2) {
         goalPanel = show(goalPanel, ArenaDefinitions.CHRONO_OBJECTIF, Component.text(line1, NamedTextColor.YELLOW, TextDecoration.BOLD, TextDecoration.UNDERLINED), GOAL_SCALE);
-        Component time = Component.text(line2 == null ? "" : line2, NamedTextColor.GOLD);
+        if (line2 == null || line2.isEmpty()) {
+            // pas de chrono à montrer (avant le départ, fin de manche) : les écrans du chrono sont retirés
+            timePanels.values().stream().filter(java.util.Objects::nonNull).forEach(Entity::remove);
+            timePanels.clear();
+            return;
+        }
+        Component time = Component.text(line2, NamedTextColor.GOLD);
         timePanels.put(ArenaDefinitions.CHRONO_TEMPS, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS), ArenaDefinitions.CHRONO_TEMPS, time, TIME_SCALE));
         timePanels.put(ArenaDefinitions.CHRONO_TEMPS2, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS2), ArenaDefinitions.CHRONO_TEMPS2, time, TIME_SCALE));
     }
