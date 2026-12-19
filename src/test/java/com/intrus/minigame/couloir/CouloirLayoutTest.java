@@ -1,7 +1,6 @@
 package com.intrus.minigame.couloir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.intrus.arena.ArenaDefinitions;
@@ -35,10 +34,12 @@ class CouloirLayoutTest {
         String id = ArenaDefinitions.couloirDecor(4);
         assertTrue(CouloirLayout.decor(arenas, 4).isEmpty());
         arenas.place(ArenaDefinitions.COULOIR, id, spot(500.5, -50, 535.5));
-        assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("Rangée 4") && i.contains("un seul coin de décor")));
+        assertTrue(CouloirLayout.issues(arenas).isEmpty(), "un décor mal posé ne bloque jamais l'arène");
+        assertTrue(CouloirLayout.warnings(arenas).stream().anyMatch(i -> i.contains("Rangée 4") && i.contains("un seul coin de décor")));
+        assertTrue(arenas.line(ArenaDefinitions.COULOIR).detail().contains("un seul coin de décor"));
         assertTrue(CouloirLayout.decor(arenas, 4).isEmpty());
         arenas.place(ArenaDefinitions.COULOIR, id, spot(506.5, -46, 535.5));
-        assertFalse(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("décor")));
+        assertTrue(CouloirLayout.warnings(arenas).isEmpty());
         Optional<Region> decor = CouloirLayout.decor(arenas, 4);
         assertTrue(decor.isPresent());
         assertEquals(-51, decor.get().minY());
