@@ -250,7 +250,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
         Block block = world.getBlockAt(pos.x(), pos.y(), pos.z());
         if (block.getBlockData() instanceof Switch lever && lever.isPowered() != powered) {
             lever.setPowered(powered);
-            block.setBlockData(lever, false); // sans mise à jour de redstone : purement visuel
+            block.setBlockData(lever, true); // avec mise à jour : le levier alimente la redstone autour (lampes, etc.)
         }
     }
 
