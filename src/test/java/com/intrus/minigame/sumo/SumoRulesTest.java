@@ -29,4 +29,18 @@ class SumoRulesTest {
         assertEquals("+0,25 | 0%", SumoRules.punchBar(25));
         assertEquals("+0,25 | 40%", SumoRules.punchBar(35));
     }
+
+    @Test
+    void aFlatPlatformEliminatesAsSoonAsAPlayerDropsBelowItsSurface() {
+        // Blocs à y = -61 : la surface est à -60, les pieds d'un joueur debout dessus à -60.
+        assertEquals(-60.5, SumoRules.fallY(-61, -61), 1e-9);
+        // Un joueur atterri sur un sol un bloc plus bas (pieds à -61) est éliminé, pas celui qui saute sur la plateforme.
+        assertEquals(true, -61.0 < SumoRules.fallY(-61, -61));
+        assertEquals(false, -60.0 < SumoRules.fallY(-61, -61));
+    }
+
+    @Test
+    void aPlatformWithReliefKeepsTheLowLimit() {
+        assertEquals(-63, SumoRules.fallY(-62, -61), 1e-9);
+    }
 }

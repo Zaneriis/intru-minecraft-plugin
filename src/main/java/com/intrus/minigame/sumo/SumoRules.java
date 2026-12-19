@@ -67,4 +67,15 @@ public final class SumoRules {
     public static int heavyPercent() {
         return (int) Math.round(HEAVY_FEET_RESISTANCE * 100);
     }
+
+    /**
+     * Un joueur dont les pieds passent sous cette hauteur est tombé de la plateforme. Une plateforme plate (tous les
+     * blocs à la même hauteur) élimine dès qu'on descend d'un demi-bloc sous sa surface : un joueur repoussé qui atterrit
+     * sur le sol juste en dessous, ou dans l'eau, est éliminé tout de suite et n'a pas besoin de tomber dans le vide.
+     * Une plateforme en relief garde la limite d'avant (deux blocs sous son point le plus bas), car on peut y marcher
+     * plus bas que sa surface la plus haute.
+     */
+    public static double fallY(int minBlockY, int maxBlockY) {
+        return minBlockY == maxBlockY ? maxBlockY + 0.5 : minBlockY - 1;
+    }
 }

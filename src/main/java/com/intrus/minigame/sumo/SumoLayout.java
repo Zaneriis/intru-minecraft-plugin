@@ -49,7 +49,7 @@ public final class SumoLayout {
             int x = (int) Math.floor(spawn.x());
             int z = (int) Math.floor(spawn.z());
             if (!spawn.world().equals(p.world()) || x < p.minX() || x > p.maxX() || z < p.minZ() || z > p.maxZ()
-                    || spawn.y() < p.eliminationY()) {
+                    || spawn.y() < SumoRules.fallY(p.minY(), p.maxY())) {
                 bad++;
             }
         }
