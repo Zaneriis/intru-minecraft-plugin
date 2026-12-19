@@ -73,6 +73,14 @@ public final class CouloirLayout {
         if (cells > MAX_CELLS) {
             issues.add("Sol des sections trop grand : " + cells + " blocs (maximum " + MAX_CELLS + ").");
         }
+        List<Spot> arrival = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE);
+        if (arrival.size() == 1) {
+            issues.add("Arrivée : un seul coin posé, il en faut deux.");
+        } else if (arrival.size() >= 2 && arrivalZone(arrival).isEmpty()) {
+            issues.add("Arrivée : les deux coins ne sont pas dans le même monde.");
+        } else if (arrival.size() >= 2 && Math.floor(arrival.get(0).y()) != Math.floor(arrival.get(1).y())) {
+            issues.add("Arrivée : les deux coins sont à des hauteurs différentes, les joueurs apparaîtront à la hauteur du plus haut (pose une zone plate).");
+        }
         int usable = usableRows(arenas);
         for (int row = usable + 2; row <= ArenaDefinitions.COULOIR_ROWS; row++) {
             if (complete(arenas, row)) {
@@ -91,16 +99,17 @@ public final class CouloirLayout {
         return Optional.of(Region.of(corners.get(0), corners.get(1)));
     }
 
-    /** La zone d'arrivée : deux coins (un seul coin = une zone d'un bloc, comme avant). */
+    /** La zone d'arrivée : deux coins posés dans le même monde. */
     static Optional<Region> arrivalZone(List<Spot> corners) {
-        if (corners.isEmpty()) {
+        if (corners.size() < 2 || !corners.get(0).world().equals(corners.get(1).world())) {
             return Optional.empty();
         }
-        Spot b = corners.size() > 1 ? corners.get(1) : corners.get(0);
-        if (!corners.get(0).world().equals(b.world())) {
-            return Optional.empty();
-        }
-        return Optional.of(Region.of(corners.get(0), b));
+        return Optional.of(Region.of(corners.get(0), corners.get(1)));
+    }
+
+    /** L'arrivée est-elle posée et utilisable (deux coins, même monde) ? */
+    public static boolean arrivalReady(Arenas arenas) {
+        return arrivalZone(arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE)).isPresent();
     }
 
     /** L'arène prête à jouer pour au plus {@code maxRows} rangées, ou vide si rien n'est jouable. */

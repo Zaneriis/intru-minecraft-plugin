@@ -103,8 +103,7 @@ public final class BukkitCouloirField implements CouloirField, Listener {
 
     @Override
     public int availableRows() {
-        if (arenas.first(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE).isEmpty()
-                || !CouloirLayout.issues(arenas).isEmpty()) {
+        if (!CouloirLayout.arrivalReady(arenas) || !CouloirLayout.issues(arenas).isEmpty()) {
             return 0;
         }
         return CouloirLayout.usableRows(arenas);
