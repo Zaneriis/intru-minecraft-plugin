@@ -189,7 +189,7 @@ public class IntrusPlugin extends JavaPlugin {
             gameManager.stop();
         }
         try {
-            // Désenregistre tous les écouteurs de paquets du plugin (HeldItemHider de Bon bloc, Infection et Sumo).
+            // Désenregistre tous les écouteurs de paquets du plugin (HeldItemHider de Bon bloc, Infection, Sumo et Chrono).
             com.comphenix.protocol.ProtocolLibrary.getProtocolManager().removePacketListeners(this);
         } catch (RuntimeException | LinkageError e) {
             getLogger().log(Level.WARNING, "Impossible de désenregistrer les écouteurs ProtocolLib", e);

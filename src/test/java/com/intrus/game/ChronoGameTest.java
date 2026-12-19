@@ -278,6 +278,23 @@ class ChronoGameTest {
     }
 
     @Test
+    void chronoScreensAreHiddenAtRoundEndAndShownAgainNextRound() {
+        startAll(Set.of());
+        untilGo(1);
+        steps(40);
+        assertTrue(field.panels.get(field.panels.size() - 1).split("\\|", -1)[1].length() > 0, "chrono visible pendant la manche");
+        field.events.press(alice);
+        field.events.press(bob);
+        field.events.press(carol);
+        steps(11);
+        String last = field.panels.get(field.panels.size() - 1);
+        assertTrue(last.endsWith("|"), "fin de manche : écrans du chrono cachés (ligne vide) : " + last);
+        untilGo(2);
+        steps(2);
+        assertTrue(field.panels.get(field.panels.size() - 1).split("\\|", -1)[1].length() > 0, "le chrono revient à la manche suivante");
+    }
+
+    @Test
     void pressBeforeGoAndSecondPressAreIgnored() {
         startAll(Set.of());
         field.events.press(alice); // pendant l'annonce

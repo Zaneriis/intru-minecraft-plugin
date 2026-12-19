@@ -3,6 +3,7 @@ package com.intrus.minigame.chrono;
 import com.intrus.arena.ArenaDefinitions;
 import com.intrus.arena.Arenas;
 import com.intrus.arena.Spot;
+import com.intrus.minigame.bonbloc.HeldItemHider;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -82,6 +83,8 @@ public final class BukkitChronoField implements ChronoField, Listener {
     /** Centre du texte des résultats de chaque joueur (point « score » le plus proche de son pupitre). */
     private final Map<UUID, Spot> scoreOf = new HashMap<>();
     private final NamespacedKey stopKey;
+    /** Cache l'objet d'arrêt aux autres joueurs. Nul si ProtocolLib est absent (tests sans serveur). */
+    private final HeldItemHider hider;
     /** Inventaire et invisibilité d'avant l'épreuve, rendus à la fin. */
     private final Map<UUID, ItemStack[]> savedInventory = new HashMap<>();
     private final Map<UUID, Boolean> wasInvisible = new HashMap<>();
@@ -99,6 +102,13 @@ public final class BukkitChronoField implements ChronoField, Listener {
         this.plugin = plugin;
         this.arenas = arenas;
         this.stopKey = new NamespacedKey(plugin, "chrono_stop");
+        if (Bukkit.getPluginManager().getPlugin("ProtocolLib") != null) {
+            this.hider = new HeldItemHider(plugin);
+            hider.register();
+        } else {
+            this.hider = null;
+            plugin.getLogger().warning("ProtocolLib est absent : l'objet d'arrêt du Chrono sera visible dans la main des joueurs.");
+        }
     }
 
     private static Pos blockOf(Spot spot) {
@@ -189,6 +199,9 @@ public final class BukkitChronoField implements ChronoField, Listener {
                 continue;
             }
             armed.add(id);
+            if (hider != null) {
+                hider.hide(player.getEntityId());
+            }
             savedInventory.put(id, player.getInventory().getContents());
             player.getInventory().clear();
             player.getInventory().setItem(0, stopItem());
@@ -250,7 +263,7 @@ public final class BukkitChronoField implements ChronoField, Listener {
         Block block = world.getBlockAt(pos.x(), pos.y(), pos.z());
         if (block.getBlockData() instanceof Switch lever && lever.isPowered() != powered) {
             lever.setPowered(powered);
-            block.setBlockData(lever, false); // sans mise à jour de redstone : purement visuel
+            block.setBlockData(lever, true); // avec mise à jour : le levier alimente la redstone autour (lampes, etc.)
         }
     }
 
@@ -284,7 +297,13 @@ public final class BukkitChronoField implements ChronoField, Listener {
     @Override
     public void setPanel(String line1, String line2) {
         goalPanel = show(goalPanel, ArenaDefinitions.CHRONO_OBJECTIF, Component.text(line1, NamedTextColor.YELLOW, TextDecoration.BOLD, TextDecoration.UNDERLINED), GOAL_SCALE);
-        Component time = Component.text(line2 == null ? "" : line2, NamedTextColor.GOLD);
+        if (line2 == null || line2.isEmpty()) {
+            // pas de chrono à montrer (avant le départ, fin de manche) : les écrans du chrono sont retirés
+            timePanels.values().stream().filter(java.util.Objects::nonNull).forEach(Entity::remove);
+            timePanels.clear();
+            return;
+        }
+        Component time = Component.text(line2, NamedTextColor.GOLD);
         timePanels.put(ArenaDefinitions.CHRONO_TEMPS, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS), ArenaDefinitions.CHRONO_TEMPS, time, TIME_SCALE));
         timePanels.put(ArenaDefinitions.CHRONO_TEMPS2, show(timePanels.get(ArenaDefinitions.CHRONO_TEMPS2), ArenaDefinitions.CHRONO_TEMPS2, time, TIME_SCALE));
     }
@@ -359,6 +378,9 @@ public final class BukkitChronoField implements ChronoField, Listener {
                 jump.setBaseValue(motion.jump());
             }
         }
+        if (player != null && hider != null) {
+            hider.show(player.getEntityId());
+        }
         ItemStack[] saved = savedInventory.remove(id);
         Boolean invisible = wasInvisible.remove(id);
         if (player != null && saved != null) {
@@ -388,6 +410,9 @@ public final class BukkitChronoField implements ChronoField, Listener {
         }
         locked.clear();
         armed.clear();
+        if (hider != null) {
+            hider.clear();
+        }
         motionOf.clear();
         savedInventory.clear();
         wasInvisible.clear();
