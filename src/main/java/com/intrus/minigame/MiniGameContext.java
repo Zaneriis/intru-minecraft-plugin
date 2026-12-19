@@ -25,6 +25,9 @@ public interface MiniGameContext {
      */
     default void stopMusic() {}
 
+    /** (Re)lance la musique de l'épreuve depuis le début, après un {@link #stopMusic()}. Sans effet s'il n'y a pas de musique. */
+    default void startMusic() {}
+
     /**
      * Rend le classement du meilleur au moins bon ; les joueurs d'un même groupe sont ex æquo. Un participant
      * absent du classement est classé dernier. Ne fait rien si l'épreuve est déjà terminée.

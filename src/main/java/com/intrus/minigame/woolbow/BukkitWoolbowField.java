@@ -63,12 +63,12 @@ public final class BukkitWoolbowField implements WoolbowField, Listener {
     /** Une flèche qui n'a rien touché au bout de ce délai est retirée. */
     private static final long ARROW_LIFETIME_TICKS = 100;
     /** Taille du modèle affiché (à régler à l'œil : 1 = taille d'origine du modèle). */
-    private static final float BALLOON_SCALE = 0.5f;
+    private static final float BALLOON_SCALE = 0.7f;
     /** Moitié de la boîte de touche (largeur, hauteur, profondeur), centrée sur la position du ballon. */
-    private static final double HALF_WIDTH = 0.5;
-    private static final double HALF_HEIGHT = 0.6;
+    private static final double HALF_WIDTH = 0.7;
+    private static final double HALF_HEIGHT = 0.85;
     /** Distance minimale entre deux ballons, pour qu'ils ne se superposent pas. */
-    private static final double MIN_SPACING = 1.3;
+    private static final double MIN_SPACING = 1.7;
     private static final int PLACE_ATTEMPTS = 12;
     /** Portée du son d'éclatement (volume 2 : environ 32 blocs), comme chez Celestia. */
     private static final float POP_VOLUME = 2f;

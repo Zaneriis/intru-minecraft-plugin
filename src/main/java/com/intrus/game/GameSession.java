@@ -1005,6 +1005,13 @@ public final class GameSession {
         }
 
         @Override
+        public void startMusic() {
+            if (token == runToken && phase == Phase.RUNNING) {
+                GameSession.this.startMusic();
+            }
+        }
+
+        @Override
         public void stopMusic() {
             if (token == runToken && phase == Phase.RUNNING) {
                 GameSession.this.stopMusic();
