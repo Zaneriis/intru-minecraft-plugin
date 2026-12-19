@@ -58,7 +58,7 @@ public enum PlayerColor {
         return teamColor;
     }
 
-    /** Les couleurs attribuées en premier : rouge, bleu, vert, jaune (pour 4 joueurs, ce sont exactement celles-là). */
+    /** Les couleurs attribuées en premier : rouge, bleu, vert, jaune (à 4 joueurs ou plus elles sont toutes données ; en dessous, seulement une partie d'entre elles). */
     public static final List<PlayerColor> PRIORITY = List.of(RED, BLUE, GREEN, YELLOW);
 
     /**

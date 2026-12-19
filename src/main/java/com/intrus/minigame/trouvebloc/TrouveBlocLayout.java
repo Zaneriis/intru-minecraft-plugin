@@ -49,7 +49,7 @@ public final class TrouveBlocLayout {
 
     /**
      * Position du premier bloc utilisé dans une rangée de {@code length} blocs quand {@code players} blocs sont en jeu :
-     * on prend ceux du centre, côte à côte (4 sur 15 : les positions 5 à 8). Avec un nombre impair de blocs en trop, le
+     * on prend ceux du centre, côte à côte (4 sur 15 : les positions 5 à 8, comptées à partir de 0, soit 6 à 9 à partir de 1). Avec un nombre impair de blocs en trop, le
      * décalage est arrondi vers le premier bloc.
      */
     public static int centerOffset(int length, int players) {
