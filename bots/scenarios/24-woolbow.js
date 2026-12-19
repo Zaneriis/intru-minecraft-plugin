@@ -44,7 +44,7 @@ module.exports = {
     await ctx.cmd('skip', 300);
     await ctx.waitPhase('RUNNING', 10000);
     for (const c of ctx.everyone) await c.waitUntil(() => c.hotbar(0) === 'bow', { label: `arc de ${c.name} au départ`, timeout: 20000 });
-    await alice.waitFor('actionbar', (e) => /1er \/ 4 · 0 points · manche 1\/3 \(×1\)/.test(e.text), { label: 'rang et points d\'Alice', timeout: 15000 });
+    await alice.waitFor('actionbar', (e) => /1er \/ 4 · 0 points · manche 1\/2 \(×1\)/.test(e.text), { label: 'rang et points d\'Alice', timeout: 15000 });
 
     // 4. Un ballon apparaît dans la zone.
     const balloonHere = async () => (await ctx.raw('/execute if entity @e[type=minecraft:item_display,tag=intrus_ballon] run tellraw Admin {\"text\":\"BALLOON_HERE\"}', 450)).some((t) => t.includes('BALLOON_HERE'));
