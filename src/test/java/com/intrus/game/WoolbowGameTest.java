@@ -293,6 +293,10 @@ class WoolbowGameTest {
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Fin de la manche 1/3")));
         assertEquals(1, display.soundCount(Sounds.WOOLBOW_ROUND_END), "le son de niveau gagné à la fin de la manche 1");
         ticker.advance(WoolbowRules.BETWEEN_ROUNDS_TICKS);
+        for (String n : List.of("3", "2", "1")) {
+            assertTrue(display.titles.stream().anyMatch(t -> t.title().equals(n)), "décompte " + n + " avant la manche 2");
+        }
+        assertEquals(1, display.soundCount(Sounds.START_GO), "le « Go » au départ de la manche 2");
         assertTrue(field.shooting);
         assertTrue(display.titles.stream().anyMatch(t -> t.title().equals("Manche 2/3") && t.subtitle().equals("Points ×2")));
         // Manche 2 : Bob éclate un bon ballon (×2).

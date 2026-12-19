@@ -16,6 +16,9 @@ public final class WoolbowRules {
     /** Pause entre deux manches : 10 s (Celestia : 30 s). */
     public static final long BETWEEN_ROUNDS_TICKS = 200;
 
+    /** Le 3, 2, 1 qui clôt la pause : 1 s par chiffre, comme au départ d'une épreuve. */
+    public static final long COUNTDOWN_TICKS = 60;
+
     /** L'intrus voit chaque ballon 0,5 s avant son apparition. */
     public static final long INTRUS_LEAD_TICKS = 10;
 
