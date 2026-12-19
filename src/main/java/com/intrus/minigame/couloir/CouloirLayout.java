@@ -44,6 +44,17 @@ public final class CouloirLayout {
         long cells = 0;
         for (int row = 1; row <= ArenaDefinitions.COULOIR_ROWS; row++) {
             String label = "Rangée " + row;
+            int decorCorners = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(row));
+            if (decorCorners == 1) {
+                issues.add(label + " : un seul coin de décor posé, il en faut deux.");
+            } else if (decorCorners >= 2) {
+                Optional<Region> decor = decor(arenas, row);
+                if (decor.isEmpty()) {
+                    issues.add(label + " : les deux coins du décor ne sont pas dans le même monde.");
+                } else {
+                    cells += decor.get().cells();
+                }
+            }
             int doors = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row));
             int corners = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirSection(row));
             if (row > ArenaDefinitions.COULOIR_REQUIRED_ROWS && doors == 0 && corners == 0) {
@@ -89,6 +100,15 @@ public final class CouloirLayout {
             }
         }
         return issues;
+    }
+
+    /** Le décor de la rangée {@code row} (deux coins posés dans le même monde), s'il est posé. */
+    public static Optional<Region> decor(Arenas arenas, int row) {
+        List<Spot> corners = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(row));
+        if (corners.size() < 2 || !corners.get(0).world().equals(corners.get(1).world())) {
+            return Optional.empty();
+        }
+        return Optional.of(Region.of(corners.get(0), corners.get(1)));
     }
 
     private static Optional<Region> section(Arenas arenas, int row) {

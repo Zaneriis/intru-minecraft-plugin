@@ -17,6 +17,8 @@ const SECTIONS = [
 ];
 const SPAWNS = [];
 for (let i = 0; i < 15; i++) SPAWNS.push([500.5 + (i % 5), Y, 500.5 + Math.floor(i / 5)]);
+// Le décor d'une rangée 4 non jouée (4 joueurs : 3 rangées) : un mur de pierre, vidé au lancement puis remis à la fin.
+const DECOR = [[500.5, Y, 535.5], [506.5, Y + 4, 535.5]];
 const ARRIVAL = [503.5, Y, 528.5];
 const ARRIVAL_2 = [505.5, Y, 530.5];
 const SPECTATOR = [520.5, Y, 500.5];
@@ -35,6 +37,9 @@ module.exports = {
     try {
       // 1. Le décor : un long couloir de pierre en l'air, puis les points.
       await ctx.raw('/fill 500 -51 500 506 -51 530 minecraft:stone', 800);
+      await ctx.raw('/fill 500 -51 535 506 -47 535 minecraft:stone', 800);
+      assert.ok(await isBlock(503, -48, 535, 'stone'), 'le mur du décor est construit');
+      for (const [x, y, z] of DECOR) await ctx.placeAt(x, y, z, `point poser ${game} decor4_coin`);
       for (const [x, y, z] of SPAWNS) await ctx.placeAt(x, y, z, `point poser ${game} spawn`);
       await ctx.placeAt(...SPECTATOR, `point poser ${game} spectateur`);
       let lines = (await ctx.cmd('verifier')).join(' | ');
@@ -66,6 +71,7 @@ module.exports = {
       // 3. Départ : titre pour tous, boss bar d'effondrement, pouvoir de l'intrus annoncé à lui seul, barre d'action.
       for (const c of ctx.everyone) await c.waitFor('title', (e) => e.text === 'Choisis ta porte', { since: startMark.get(c), timeout: 30000, label: `départ pour ${c.name}` });
       assert.ok(await isBlock(503, -51, 503, 'stone'), 'la plateforme de départ est encore là au départ');
+      assert.ok(await isBlock(503, -48, 535, 'air'), 'le décor de la rangée 4, non jouée, est retiré au lancement');
       await ctx.admin.waitFor('bossbar_add', (e) => /Le sol s'effondre dans 20 s/.test(e.text), { since: startMark.get(ctx.admin), timeout: 15000, label: 'boss bar' });
       await bob.waitFor('actionbar', (e) => /Ton pouvoir : à chaque rangée, une porte s'éclaire/.test(e.text), { timeout: 10000, label: "pouvoir de l'intrus" });
       await ctx.admin.waitFor('actionbar', (e) => /Rangée 1\/3/.test(e.text), { timeout: 10000, label: 'barre d\'action de la rangée' });
@@ -111,6 +117,7 @@ module.exports = {
       // 8. Retour au conseil puis vote : le couloir est remis à neuf (la plateforme est revenue).
       await ctx.waitPhase('VOTE', 20000);
       assert.ok(await isBlock(503, -51, 503, 'stone'), 'la plateforme de départ est revenue à la fin');
+      assert.ok(await isBlock(503, -48, 535, 'stone'), 'le décor de la rangée 4 est revenu à la fin');
       await ctx.cmd('stop', 500);
       assert.ok(!(await exists('@e[type=minecraft:text_display,x=503.5,y=-47,z=516.5,distance=..2]', 'BOARD_LEFT')), 'les panneaux sont retirés');
       assert.ok(!(await exists('@e[type=minecraft:block_display,x=503.5,y=-50,z=508.5,distance=..8]', 'OUTLINE_LEFT')), 'le contour est retiré');
@@ -118,6 +125,8 @@ module.exports = {
       // 9. Pas de trace : points retirés, couloir effacé.
       await ctx.cmd('stop', 300).catch(() => {});
       await ctx.raw('/fill 500 -51 500 506 -51 530 minecraft:air', 800);
+      await ctx.raw('/fill 500 -51 535 506 -47 535 minecraft:air', 800);
+      for (const [x, y, z] of DECOR) await ctx.placeAt(x, y, z, `point retirer ${game} decor4_coin`);
       for (const [x, y, z] of SPAWNS) await ctx.placeAt(x, y, z, `point retirer ${game} spawn`);
       await ctx.placeAt(...SPECTATOR, `point retirer ${game} spectateur`);
       for (let r = 0; r < 3; r++) {

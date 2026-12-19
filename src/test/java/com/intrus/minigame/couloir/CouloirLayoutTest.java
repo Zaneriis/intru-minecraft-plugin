@@ -1,0 +1,58 @@
+package com.intrus.minigame.couloir;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.intrus.arena.ArenaDefinitions;
+import com.intrus.arena.Arenas;
+import com.intrus.arena.Spot;
+import com.intrus.minigame.bonbloc.Region;
+import java.io.File;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class CouloirLayoutTest {
+
+    @TempDir
+    File dir;
+
+    private static Spot spot(double x, double y, double z) {
+        return new Spot("world", x, y, z, 0f, 0f);
+    }
+
+    @Test
+    void decorCornersAreOptionalAndNeverBlockTheArena() {
+        assertTrue(ArenaDefinitions.type(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(4)).orElseThrow().optional());
+        assertTrue(ArenaDefinitions.type(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(1)).orElseThrow().optional());
+        assertEquals(2, ArenaDefinitions.type(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(4)).orElseThrow().needed());
+    }
+
+    @Test
+    void aLoneDecorCornerIsReportedAndTwoGiveAVolumeTallEnoughForTheWalls() {
+        Arenas arenas = new Arenas(dir);
+        String id = ArenaDefinitions.couloirDecor(4);
+        assertTrue(CouloirLayout.decor(arenas, 4).isEmpty());
+        arenas.place(ArenaDefinitions.COULOIR, id, spot(500.5, -50, 535.5));
+        assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("Rangée 4") && i.contains("un seul coin de décor")));
+        assertTrue(CouloirLayout.decor(arenas, 4).isEmpty());
+        arenas.place(ArenaDefinitions.COULOIR, id, spot(506.5, -46, 535.5));
+        assertFalse(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("décor")));
+        Optional<Region> decor = CouloirLayout.decor(arenas, 4);
+        assertTrue(decor.isPresent());
+        assertEquals(-51, decor.get().minY());
+        assertEquals(-47, decor.get().maxY());
+        assertEquals(7, decor.get().sizeX());
+        assertEquals(1, decor.get().sizeZ());
+    }
+
+    @Test
+    void decorsOfDifferentRowsAreKeptApart() {
+        Arenas arenas = new Arenas(dir);
+        arenas.place(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(5), spot(10.5, -50, 10.5));
+        arenas.place(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(5), spot(12.5, -50, 10.5));
+        assertTrue(CouloirLayout.decor(arenas, 5).isPresent());
+        assertTrue(CouloirLayout.decor(arenas, 4).isEmpty());
+    }
+}
