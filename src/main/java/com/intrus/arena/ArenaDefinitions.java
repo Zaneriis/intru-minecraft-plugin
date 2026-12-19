@@ -44,6 +44,9 @@ public final class ArenaDefinitions {
      */
     public static final String SUMO = "sumo";
 
+    /** Sumo, facultatif : deux coins d'une zone d'élimination (un joueur qui y entre est éliminé), en plus de la chute. */
+    public static final String SUMO_ZONE_COIN = "elimination_coin";
+
     public static final String ARENE_COIN = "arene_coin";
     public static final String BON_BLOC_SPAWN = "bonbloc_spawn";
 
@@ -197,6 +200,7 @@ public final class ArenaDefinitions {
             return List.of(
                     PointType.block(ARENE_COIN, "Plateforme : coin", 2, false),
                     new PointType(SPAWN, "Spawn joueur", MAX_PLAYERS),
+                    PointType.block(SUMO_ZONE_COIN, "Zone d'élimination : coin (le joueur debout dessus est éliminé aussi)", 2, true),
                     new PointType(SPECTATEUR, "Point spectateur", 1));
         }
         if (TIR_REFLEXE.equals(gameId)) {

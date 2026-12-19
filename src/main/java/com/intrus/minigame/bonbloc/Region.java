@@ -55,4 +55,24 @@ public record Region(String world, int minX, int minY, int minZ, int maxX, int m
     public double eliminationY() {
         return minY - 1;
     }
+
+    /** Vrai si le bloc où se trouve ce point (pieds d'un joueur par exemple) est dans le pavé. */
+    public boolean contains(double x, double y, double z) {
+        int bx = (int) Math.floor(x);
+        int by = (int) Math.floor(y);
+        int bz = (int) Math.floor(z);
+        return bx >= minX && bx <= maxX && by >= minY && by <= maxY && bz >= minZ && bz <= maxZ;
+    }
+
+    /**
+     * Vrai si un joueur dont les pieds sont à ce point est dans le pavé ou debout dessus : le bloc au-dessus du pavé
+     * compte aussi, pour qu'un joueur qui marche sur une zone d'élimination y soit pris (ses pieds sont alors à
+     * {@code maxY + 1}).
+     */
+    public boolean containsStanding(double x, double y, double z) {
+        int bx = (int) Math.floor(x);
+        int by = (int) Math.floor(y);
+        int bz = (int) Math.floor(z);
+        return bx >= minX && bx <= maxX && by >= minY && by <= maxY + 1 && bz >= minZ && bz <= maxZ;
+    }
 }
