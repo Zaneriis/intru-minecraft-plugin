@@ -106,6 +106,8 @@ public final class SetupManager {
         Arenas.Line line = arenas.line(session.gameId());
         StringBuilder text = new StringBuilder(line.title());
         arenas.summaryParts(session.gameId()).forEach(part -> text.append("\n• ").append(part));
+        arenas.problems(session.gameId()).forEach(problem -> text.append("\n⚠ ").append(problem));
+        arenas.warnings(session.gameId()).forEach(warning -> text.append("\n⚠ ").append(warning));
         return new Arenas.Result(line.ok(), text.toString());
     }
 
