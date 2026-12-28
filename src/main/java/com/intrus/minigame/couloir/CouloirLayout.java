@@ -73,7 +73,8 @@ public final class CouloirLayout {
                 doorCorners += arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row, d));
             }
             int corners = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirSection(row));
-            if (row > ArenaDefinitions.COULOIR_REQUIRED_ROWS && doorCorners == 0 && corners == 0) {
+            if (row > ArenaDefinitions.COULOIR_REQUIRED_ROWS && doorCorners == 0 && corners == 0
+                    && arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirLegacyDoor(row)) == 0) {
                 continue;
             }
             for (int d = 1; d <= ArenaDefinitions.COULOIR_DOORS; d++) {
@@ -83,6 +84,9 @@ public final class CouloirLayout {
                 } else if (n >= 2 && door(arenas, row, d).isEmpty()) {
                     issues.add(label + " : porte " + d + " : les deux coins ne sont pas dans le même monde.");
                 }
+            }
+            if (arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirLegacyDoor(row)) > 0) {
+                issues.add(label + " : anciennes portes (un seul point) ignorées : repose chaque porte avec ses deux coins.");
             }
             if (doorCorners > 0 && doors < CouloirRules.DOORS_PER_ROW) {
                 issues.add(label + " : " + doors + "/" + CouloirRules.DOORS_PER_ROW + " portes posées en entier, la rangée est ignorée.");

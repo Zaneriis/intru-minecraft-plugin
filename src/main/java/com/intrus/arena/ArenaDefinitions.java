@@ -139,6 +139,11 @@ public final class ArenaDefinitions {
         return "porte" + row + "_" + door + "_coin";
     }
 
+    /** Ancien format (un point par porte, avant les zones) : plus lu, mais signalé par le verify pour qu'on les repose. */
+    public static String couloirLegacyDoor(int row) {
+        return "porte" + row;
+    }
+
     /** Les deux coins du sol de la section {@code row}, celle qu'on traverse avant la rangée {@code row}. */
     public static String couloirPanel(int row) {
         return "panneau_" + row;
@@ -266,7 +271,7 @@ public final class ArenaDefinitions {
             for (int row = 1; row <= COULOIR_ROWS; row++) {
                 boolean optional = row > COULOIR_REQUIRED_ROWS;
                 for (int door = 1; door <= COULOIR_DOORS; door++) {
-                    types.add(PointType.block(couloirDoor(row, door), "Rangée " + row + " : coin de la porte " + door + " (deux coins opposés de l'embrasure : un bloc en bas, l'autre en haut ; toute la porte doit être entre les deux)", 2, optional));
+                    types.add(PointType.block(couloirDoor(row, door), "Rangée " + row + " : coin de la porte " + door + " (bloc en bas, puis bloc en haut de l'embrasure)", 2, optional));
                 }
                 types.add(PointType.block(couloirSection(row), "Section " + row + " : coin du sol", 2, optional));
                 types.add(PointType.block(couloirDecor(row), "Rangée " + row + " : coin du décor à retirer si la rangée n'est pas jouée (portes, murs ; un coin au sol, l'autre sur le bloc le plus haut ; facultatif)", 2, true));

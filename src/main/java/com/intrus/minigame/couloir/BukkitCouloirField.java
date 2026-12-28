@@ -229,15 +229,22 @@ public final class BukkitCouloirField implements CouloirField, Listener {
         Location l = player.getLocation();
         List<Region> doors = layout.rows().get(row - 1).doors();
         double m = CouloirRules.DOOR_MARGIN;
+        int best = -1;
+        double bestDistance = Double.MAX_VALUE;
         for (int i = 0; i < doors.size(); i++) {
             Region d = doors.get(i);
-            if (l.getX() >= d.minX() - m && l.getX() <= d.maxX() + 1 + m
-                    && l.getZ() >= d.minZ() - m && l.getZ() <= d.maxZ() + 1 + m
-                    && l.getY() >= d.minY() - CouloirRules.DOOR_BELOW && l.getY() <= d.maxY() + 1 + CouloirRules.DOOR_ABOVE) {
-                return i;
+            if (l.getY() < d.minY() - CouloirRules.DOOR_BELOW || l.getY() > d.maxY() + 1 + CouloirRules.DOOR_ABOVE) {
+                continue;
+            }
+            // Distance horizontale au pavé de la porte (0 dedans) : avec la marge, deux portes collées se chevauchent, on prend la plus proche.
+            double dx = Math.max(Math.max(d.minX() - l.getX(), 0), l.getX() - (d.maxX() + 1));
+            double dz = Math.max(Math.max(d.minZ() - l.getZ(), 0), l.getZ() - (d.maxZ() + 1));
+            if (dx <= m && dz <= m && dx * dx + dz * dz < bestDistance) {
+                best = i;
+                bestDistance = dx * dx + dz * dz;
             }
         }
-        return -1;
+        return best;
     }
 
     private BlockData[] save(Region region) {

@@ -83,4 +83,13 @@ class CouloirLayoutTest {
         }
         assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("Rangée 2") && i.contains("chevauchent")));
     }
+
+    @Test
+    void oldSinglePointDoorsAreReportedSoTheyGetPlacedAgain() throws java.io.IOException {
+        com.intrus.arena.ArenaData old = new com.intrus.arena.ArenaData();
+        old.add(ArenaDefinitions.couloirLegacyDoor(1), spot(10.5, -50, 10.5));
+        com.intrus.arena.ArenaStore.save(dir, ArenaDefinitions.COULOIR, old);
+        Arenas arenas = new Arenas(dir);
+        assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("Rangée 1") && i.contains("anciennes portes")));
+    }
 }
