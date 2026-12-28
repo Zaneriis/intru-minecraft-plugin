@@ -48,10 +48,12 @@ class EscalierRulesTest {
     }
 
     @Test
-    void everyoneChoosingTheSameMeansNobodyAdvances() {
+    void aSingleNonEmptyGroupIsTheOnlyMinorityAndAdvances() {
         EscalierRules.Outcome o = of(3, 3, 3);
-        assertTrue(o.nobody());
+        assertEquals(Set.of(3), o.advancing());
         assertEquals(EscalierRules.Reason.SAME, o.reason());
+        assertEquals(Set.of(1), of(1).advancing(), "0, 0 et 1 : seul le groupe non vide compte");
+        assertEquals(Set.of(5), of(5, 5).advancing());
     }
 
     @Test

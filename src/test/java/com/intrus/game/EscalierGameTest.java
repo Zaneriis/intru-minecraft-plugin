@@ -473,4 +473,15 @@ class EscalierGameTest {
         game.stop();
         assertEquals(1, field.cleanups, "cleanup remet midi côté Paper");
     }
+
+    @Test
+    void whenEveryoneChoosesTheSameTheOnlyNonEmptyGroupAdvances() {
+        start(Set.of());
+        playRound(3, 3, 3);
+        settle();
+        assertEquals(3, field.filled.get(alice));
+        assertEquals(3, field.filled.get(bob));
+        assertEquals(3, field.filled.get(carol));
+        assertTrue(display.titles.stream().anyMatch(t -> t.to().contains(alice) && t.title().equals("+3 marches")));
+    }
 }

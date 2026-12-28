@@ -69,7 +69,7 @@ public final class EscalierRules {
     public enum Reason {
         /** Personne n'a choisi. */
         NO_CHOICE,
-        /** Tous les choix sont identiques : il n'y a pas de minorité. */
+        /** Un seul groupe non vide (tous les choix sont identiques) : ce groupe est la seule minorité non nulle et avance. */
         SAME,
         /** Les trois groupes ont la même taille. */
         ALL_EQUAL,
@@ -89,7 +89,7 @@ public final class EscalierRules {
 
     /**
      * Applique la règle : le plus petit groupe non vide avance de sa valeur. Deux groupes à égalité pour la minorité
-     * avancent tous les deux ; trois groupes égaux, un seul groupe ou aucun choix : personne n'avance.
+     * avancent tous les deux ; trois groupes égaux ou aucun choix : personne n'avance. Un seul groupe non vide (0, 0 et 1) : il avance, les groupes vides ne comptent jamais.
      */
     public static Outcome resolve(Collection<Integer> picks) {
         Map<Integer, Integer> counts = new LinkedHashMap<>();
@@ -109,7 +109,7 @@ public final class EscalierRules {
             return new Outcome(counts, Set.of(), Reason.NO_CHOICE);
         }
         if (filled.size() == 1) {
-            return new Outcome(counts, Set.of(), Reason.SAME);
+            return new Outcome(counts, Set.of(filled.get(0)), Reason.SAME);
         }
         int min = Integer.MAX_VALUE;
         int max = 0;
