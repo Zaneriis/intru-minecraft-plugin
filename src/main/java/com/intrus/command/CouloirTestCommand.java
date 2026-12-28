@@ -39,6 +39,7 @@ public final class CouloirTestCommand implements CommandExecutor, TabCompleter {
     private int rows;
     private Location origin;
     private UUID runner;
+    private boolean animating;
 
     public CouloirTestCommand(Plugin plugin, CouloirField field, GameDisplay display) {
         this.plugin = plugin;
@@ -93,23 +94,27 @@ public final class CouloirTestCommand implements CommandExecutor, TabCompleter {
     }
 
     private void setup(Player p, String[] args) {
-        cancelTasks();
-        if (ready) {
-            field.cleanup();
-        }
-        int wanted = field.availableRows();
-        if (wanted <= 0) {
-            ready = false;
-            say(p, "§cAucune rangée utilisable. Vérifie §f/intrus verifier§c.");
-            return;
-        }
+        Integer requested = null;
         if (args.length > 1) {
             try {
-                wanted = Math.min(wanted, Math.max(1, Integer.parseInt(args[1])));
+                requested = Math.max(1, Integer.parseInt(args[1]));
             } catch (NumberFormatException e) {
                 say(p, "§cNombre de rangées invalide.");
                 return;
             }
+        }
+        cancelTasks();
+        if (ready) {
+            field.cleanup();
+            ready = false;
+        }
+        int wanted = field.availableRows();
+        if (wanted <= 0) {
+            say(p, "§cAucune rangée utilisable. Vérifie §f/intrus verifier§c.");
+            return;
+        }
+        if (requested != null) {
+            wanted = Math.min(wanted, requested);
         }
         field.prepare(List.of(p.getUniqueId()));
         rows = field.setup(wanted);
@@ -122,6 +127,7 @@ public final class CouloirTestCommand implements CommandExecutor, TabCompleter {
         tasks.forEach(BukkitTask::cancel);
         tasks.clear();
         runner = null;
+        animating = false;
     }
 
     private void later(long ticks, Runnable task) {
@@ -146,12 +152,21 @@ public final class CouloirTestCommand implements CommandExecutor, TabCompleter {
                 return;
             }
         }
-        origin = p.getLocation().clone();
+        if (animating) {
+            // Une animation tourne (ou le retour n'a pas eu lieu) : on l'arrête et on garde le point de départ d'origine.
+            cancelTasks();
+            field.endElimination(p.getUniqueId());
+            p.teleport(origin);
+        } else {
+            origin = p.getLocation().clone();
+        }
+        animating = true;
         long at = 0;
         for (Animation a : list) {
             later(at, () -> play(p, a));
             at += CouloirRules.ELIMINATION_TICKS + GAP_TICKS + 20;
         }
+        later(at - 20, () -> animating = false);
         say(p, list.size() + " animation(s). Reste où tu es, tu seras ramené à chaque fois.");
     }
 
