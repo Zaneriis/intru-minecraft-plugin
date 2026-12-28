@@ -324,6 +324,7 @@ public final class EscalierGame implements MiniGame {
             endGame();
             return;
         }
+        field.night();
         refreshIntrus();
     }
 
