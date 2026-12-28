@@ -194,14 +194,14 @@ public final class BukkitCouloirField implements CouloirField, Listener {
             double cx = 0;
             double cz = 0;
             double top = Double.NEGATIVE_INFINITY;
-            for (Spot door : row.doors()) {
-                cx += door.x();
-                cz += door.z();
-                top = Math.max(top, door.y());
+            for (Region door : row.doors()) {
+                cx += (door.minX() + door.maxX() + 1) / 2.0;
+                cz += (door.minZ() + door.maxZ() + 1) / 2.0;
+                top = Math.max(top, door.maxY() + 1);
             }
             cx /= row.doors().size();
             cz /= row.doors().size();
-            Location above = new Location(world, cx, top + 3.2, cz);
+            Location above = new Location(world, cx, top + 0.2, cz);
             boolean fixed = row.panel().isPresent() && row.panel().get().world().equals(world.getName());
             if (fixed) {
                 Spot s = row.panel().get();
@@ -227,13 +227,13 @@ public final class BukkitCouloirField implements CouloirField, Listener {
             return -1;
         }
         Location l = player.getLocation();
-        List<Spot> doors = layout.rows().get(row - 1).doors();
-        double radius = CouloirRules.DOOR_RADIUS * CouloirRules.DOOR_RADIUS;
+        List<Region> doors = layout.rows().get(row - 1).doors();
+        double m = CouloirRules.DOOR_MARGIN;
         for (int i = 0; i < doors.size(); i++) {
-            Spot d = doors.get(i);
-            double dx = l.getX() - d.x();
-            double dz = l.getZ() - d.z();
-            if (dx * dx + dz * dz <= radius && Math.abs(l.getY() - d.y()) <= CouloirRules.DOOR_HEIGHT) {
+            Region d = doors.get(i);
+            if (l.getX() >= d.minX() - m && l.getX() <= d.maxX() + 1 + m
+                    && l.getZ() >= d.minZ() - m && l.getZ() <= d.maxZ() + 1 + m
+                    && l.getY() >= d.minY() - CouloirRules.DOOR_BELOW && l.getY() <= d.maxY() + 1 + CouloirRules.DOOR_ABOVE) {
                 return i;
             }
         }
@@ -342,12 +342,14 @@ public final class BukkitCouloirField implements CouloirField, Listener {
         if (player == null || layout == null || row < 1 || row > layout.rows().size()) {
             return;
         }
-        Spot spot = layout.rows().get(row - 1).doors().get(door);
-        BlockDisplay outline = world.spawn(at(world, spot), BlockDisplay.class, e -> {
+        Region zone = layout.rows().get(row - 1).doors().get(door);
+        // Le contour couvre toute la porte, du coin bas au coin haut (légèrement rentré pour ne pas faire de z-fighting).
+        Location corner = new Location(world, zone.minX(), zone.minY(), zone.minZ());
+        BlockDisplay outline = world.spawn(corner, BlockDisplay.class, e -> {
             e.setVisibleByDefault(false); // personne ne le voit, sauf l'intrus à qui on le montre juste après
             e.setPersistent(false);
             e.setBlock(Material.WHITE_STAINED_GLASS.createBlockData());
-            e.setTransformation(new Transformation(new Vector3f(-0.45f, 0f, -0.45f), new AxisAngle4f(), new Vector3f(0.9f, 2f, 0.9f), new AxisAngle4f()));
+            e.setTransformation(new Transformation(new Vector3f(0.05f, 0.05f, 0.05f), new AxisAngle4f(), new Vector3f(zone.sizeX() - 0.1f, zone.sizeY() - 0.1f, zone.sizeZ() - 0.1f), new AxisAngle4f()));
             e.setGlowing(true);
             e.setGlowColorOverride(good ? Color.LIME : Color.RED);
         });

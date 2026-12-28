@@ -39,12 +39,11 @@ public final class CouloirRules {
     /** Pause sur le titre de fin avant de rendre le classement. */
     public static final long END_TITLE_TICKS = 40;
 
-    /** Un joueur franchit une porte quand il passe à moins de ce rayon (blocs, à l'horizontale) du centre de l'embrasure. */
-    public static final double DOOR_RADIUS = 0.75;
-    /** Écart de hauteur toléré avec le point de la porte (saut, escalier). */
-    public static final double DOOR_HEIGHT = 2.5;
-    /** Deux portes d'une même rangée plus proches que cela se chevaucheraient : refusé par {@code /intrus verifier}. */
-    public static final double MIN_DOOR_SPACING = 1.5;
+    /** Un joueur franchit une porte quand ses pieds sont dans le pavé de la porte, élargi de ce tour (blocs, à l'horizontale). */
+    public static final double DOOR_MARGIN = 0.4;
+    /** Écart de hauteur toléré sous le bas de la porte (marche) et au-dessus de son haut (saut). */
+    public static final double DOOR_BELOW = 1.0;
+    public static final double DOOR_ABOVE = 1.0;
 
     /** Chance que la porte révélée à l'intrus soit la bonne. */
     public static final double REVEAL_GOOD_CHANCE = 0.5;
