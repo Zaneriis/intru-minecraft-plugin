@@ -8,6 +8,9 @@ public final class TrouveBlocRules {
     /** Dix secondes pour casser un bloc de sa rangée (le délai repart à chaque rangée trouvée). */
     public static final long TURN_TICKS = 200;
 
+    /** Nombre de secondes finales d'un tour marquées par un tic. */
+    public static final int TICK_SECONDS = 3;
+
     /** Pause entre le titre d'arrivée et le premier tour. */
     public static final long FIRST_TURN_TICKS = 60;
 

@@ -70,15 +70,11 @@ module.exports = {
       const called = ctx.everyone.filter((c) => c.find('title', (e) => e.text === 'À toi !'));
       assert.equal(called.length, 1, `un seul joueur est appelé : ${called.map((c) => c.name)}`);
 
-      // 5. Plateau : 4 joueurs sur des rangées de 15, donc les 4 blocs du centre (positions 6 à 9, x = 505 à 508) sont de la
-      // terracotta jaune vernissée, tous les autres sont retirés.
+      // 5. Plateau : 4 joueurs sur des rangées de 15, donc 4 blocs au centre, espacés d'un bloc d'air (positions 4, 6, 8 et
+      // 10, x = 504, 506, 508 et 510) de terracotta jaune vernissée ; tous les autres sont retirés.
       for (const z of ROWS) {
-        assert.ok(await blockIs(505, z, TERRA), `bloc central 1 de la rangée z=${z}`);
-        assert.ok(await blockIs(508, z, TERRA), `bloc central 4 de la rangée z=${z}`);
-        assert.ok(await blockIs(504, z, 'air'), `bloc voisin à gauche de la rangée z=${z} retiré`);
-        assert.ok(await blockIs(509, z, 'air'), `bloc voisin à droite de la rangée z=${z} retiré`);
-        assert.ok(await blockIs(500, z, 'air'), `premier bloc de la rangée z=${z} retiré`);
-        assert.ok(await blockIs(514, z, 'air'), `dernier bloc de la rangée z=${z} retiré`);
+        for (const x of [504, 506, 508, 510]) assert.ok(await blockIs(x, z, TERRA), `bloc en jeu x=${x} de la rangée z=${z}`);
+        for (const x of [500, 503, 505, 507, 509, 511, 514]) assert.ok(await blockIs(x, z, 'air'), `x=${x} de la rangée z=${z} retiré`);
       }
       assert.ok(!ctx.admin.find('chat', (e) => /Exception|erreur interne/i.test(e.text)), "aucune erreur dans le chat pendant l'épreuve");
 

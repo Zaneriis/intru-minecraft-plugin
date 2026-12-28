@@ -329,6 +329,19 @@ class TrouveBlocGameTest {
     }
 
     @Test
+    void theLastThreeSecondsOfATurnAreTicked() {
+        game = new TrouveBlocGame(field, display, new Random(3));
+        game.start(context(Set.of(), List.of(alice, bob, carol)));
+        ticker.advance(TrouveBlocRules.FIRST_TURN_TICKS);
+        long before = display.sounds.stream().filter(s -> s.key().equals(Sounds.BONBLOC_TICK)).count();
+        ticker.advance(TrouveBlocRules.TURN_TICKS - TrouveBlocRules.TICK_SECONDS * 20L - 1);
+        assertEquals(before, display.sounds.stream().filter(s -> s.key().equals(Sounds.BONBLOC_TICK)).count(), "pas de tic avant");
+        ticker.advance(1 + 20L * TrouveBlocRules.TICK_SECONDS - 1);
+        assertEquals(before + TrouveBlocRules.TICK_SECONDS,
+                display.sounds.stream().filter(s -> s.key().equals(Sounds.BONBLOC_TICK)).count(), "un tic par seconde");
+    }
+
+    @Test
     void findingYourBlockMovesYouToTheNextRowRightAway() {
         play(Set.of());
         UUID id = game.activePlayer();

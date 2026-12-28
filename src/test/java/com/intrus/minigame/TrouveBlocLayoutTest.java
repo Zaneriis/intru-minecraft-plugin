@@ -46,13 +46,22 @@ class TrouveBlocLayoutTest {
     }
 
     @Test
-    void theBlocksInPlayAreThoseOfTheCenter() {
-        assertEquals(5, TrouveBlocLayout.centerOffset(15, 4), "4 sur 15 : positions 5 à 8");
-        assertEquals(6, TrouveBlocLayout.centerOffset(15, 3), "3 sur 15 : positions 6 à 8");
-        assertEquals(5, TrouveBlocLayout.centerOffset(15, 5), "5 sur 15 : positions 5 à 9");
+    void theBlocksInPlayAreThoseOfTheCenterWithAnAirBlockBetweenThem() {
+        assertEquals(2, TrouveBlocLayout.stride(15, 4));
+        assertEquals(4, TrouveBlocLayout.centerOffset(15, 4), "4 sur 15 : positions 4, 6, 8, 10 (à partir de 0)");
+        assertEquals(5, TrouveBlocLayout.centerOffset(15, 3), "3 sur 15 : positions 5, 7, 9");
+        assertEquals(3, TrouveBlocLayout.centerOffset(15, 5), "5 sur 15 : positions 3, 5, 7, 9, 11");
+        assertEquals(1, TrouveBlocLayout.centerOffset(10, 4));
+    }
+
+    @Test
+    void whenTheRowIsTooShortTheBlocksTouch() {
+        assertEquals(1, TrouveBlocLayout.stride(15, 15));
+        assertEquals(1, TrouveBlocLayout.stride(10, 6));
         assertEquals(0, TrouveBlocLayout.centerOffset(15, 15));
-        assertEquals(3, TrouveBlocLayout.centerOffset(10, 4));
         assertEquals(0, TrouveBlocLayout.centerOffset(4, 6), "jamais de décalage négatif");
+        assertEquals(2, TrouveBlocLayout.stride(15, 8));
+        assertEquals(0, TrouveBlocLayout.centerOffset(15, 8));
     }
 
     @Test

@@ -48,12 +48,21 @@ public final class TrouveBlocLayout {
     }
 
     /**
+     * Écart entre deux blocs en jeu : 2 (un bloc d'air entre chaque) quand la rangée est assez longue pour
+     * {@code players} blocs ainsi espacés, sinon 1 (côte à côte).
+     */
+    public static int stride(int length, int players) {
+        return players >= 1 && 2 * players - 1 <= length ? 2 : 1;
+    }
+
+    /**
      * Position du premier bloc utilisé dans une rangée de {@code length} blocs quand {@code players} blocs sont en jeu :
-     * on prend ceux du centre, côte à côte (4 sur 15 : les positions 5 à 8, comptées à partir de 0, soit 6 à 9 à partir de 1). Avec un nombre impair de blocs en trop, le
-     * décalage est arrondi vers le premier bloc.
+     * on prend ceux du centre, espacés de {@link #stride} (4 sur 15 : les positions 4, 6, 8 et 10, comptées à partir de 0).
+     * Avec un nombre impair de blocs en trop, le décalage est arrondi vers le premier bloc.
      */
     public static int centerOffset(int length, int players) {
-        return Math.max(0, (length - players) / 2);
+        int span = (Math.max(1, players) - 1) * stride(length, players) + 1;
+        return Math.max(0, (length - span) / 2);
     }
 
     private static int placed(Arenas arenas, int row) {
