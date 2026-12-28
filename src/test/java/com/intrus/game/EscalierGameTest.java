@@ -54,6 +54,13 @@ class EscalierGameTest {
             prepares++;
         }
 
+        int nights;
+
+        @Override
+        public void night() {
+            nights++;
+        }
+
         @Override
         public void build(List<UUID> players) {
             builds++;
@@ -453,5 +460,17 @@ class EscalierGameTest {
         assertEquals(1, field.prepares);
         game.stop();
         assertEquals(1, field.cleanups);
+    }
+
+    @Test
+    void theNightFallsOnArrivalAndIsKeptByEveryPoll() {
+        EscalierGame game = new EscalierGame(field, display);
+        game.prepare(context(Set.of(), List.of(alice, bob, carol)));
+        assertEquals(1, field.nights, "minuit dès l'arrivée");
+        game.start(context(Set.of(), List.of(alice, bob, carol)));
+        ticker.advance(EscalierRules.POLL_TICKS * 3);
+        assertTrue(field.nights >= 4, "le sondage remet minuit : " + field.nights);
+        game.stop();
+        assertEquals(1, field.cleanups, "cleanup remet midi côté Paper");
     }
 }

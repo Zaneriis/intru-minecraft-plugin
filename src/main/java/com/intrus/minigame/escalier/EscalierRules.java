@@ -42,6 +42,11 @@ public final class EscalierRules {
     /** La tête reste grossie ce temps après la montée. */
     public static final long HEAD_POP_TICKS = 10;
 
+    /** Minuit pendant l'épreuve (heure du jeu en ticks), midi une fois finie. */
+    public static final long NIGHT_TIME = 18000;
+
+    public static final long NOON_TIME = 6000;
+
     /** Pause entre la fin d'une montée et le tour suivant. */
     public static final long NEXT_ROUND_TICKS = 30;
 

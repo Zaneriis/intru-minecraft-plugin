@@ -56,6 +56,7 @@ public final class EscalierGame implements MiniGame {
     public void prepare(MiniGameContext context) {
         this.ctx = context;
         field.prepare(new ArrayList<>(context.participants()));
+        field.night();
     }
 
     @Override
