@@ -199,10 +199,12 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
                 Block block = world.getBlockAt(p.x(), p.y(), p.z());
                 original.putIfAbsent(p, block.getBlockData());
                 // Seuls les blocs du centre, autant que de joueurs, restent : les autres sont retirés jusqu'à la fin.
-                boolean inPlay = r < used && i >= offsets[r] && i < offsets[r] + blocksPerRow;
+                int rel = i - offsets[r];
+                int step = TrouveBlocLayout.stride(blocks.size(), blocksPerRow);
+                boolean inPlay = r < used && rel >= 0 && rel % step == 0 && rel / step < blocksPerRow;
                 block.setType(inPlay ? HIDDEN : Material.AIR, false);
                 if (inPlay) {
-                    index.put(p, new int[] {r, i - offsets[r]});
+                    index.put(p, new int[] {r, rel / step});
                 }
             }
         }
@@ -222,7 +224,8 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
     }
 
     private Block blockAt(int row, int idx) {
-        Pos p = loaded.get(row).blocks().get(offsets[row] + idx);
+        List<Pos> line = loaded.get(row).blocks();
+        Pos p = line.get(offsets[row] + idx * TrouveBlocLayout.stride(line.size(), perRow));
         return world.getBlockAt(p.x(), p.y(), p.z());
     }
 
@@ -283,7 +286,8 @@ public final class BukkitTrouveBlocField implements TrouveBlocField, Listener {
             return;
         }
         List<Pos> blocks = loaded.get(row).blocks();
-        Pos mid = blocks.get(Math.min(blocks.size() - 1, offsets[row] + perRow / 2));
+        Pos mid = blocks.get(Math.min(blocks.size() - 1,
+                offsets[row] + (perRow / 2) * TrouveBlocLayout.stride(blocks.size(), perRow)));
         Location at = new Location(world, mid.x() + 0.5, mid.y() + 3, mid.z() + 0.5);
         Firework firework = world.spawn(at, Firework.class, fw -> {
             var meta = fw.getFireworkMeta();

@@ -52,6 +52,7 @@ public final class TrouveBlocGame implements MiniGame {
     private final List<int[]> revealedThisTurn = new ArrayList<>();
     private final List<Ticker.Handle> handles = new ArrayList<>();
     private Ticker.Handle turnTimer;
+    private final List<Ticker.Handle> turnTicks = new ArrayList<>();
     private Ticker.Handle poll;
     private int pollCount;
     private int cursor = -1;
@@ -201,6 +202,14 @@ public final class TrouveBlocGame implements MiniGame {
                 timeUp(id);
             }
         });
+        // Un tic par seconde pendant les dernières secondes du tour.
+        for (int second = TrouveBlocRules.TICK_SECONDS; second >= 1; second--) {
+            turnTicks.add(ctx.ticker().schedule(TrouveBlocRules.TURN_TICKS - second * 20L, () -> {
+                if (!over && active != null && active.equals(id) && !resolving) {
+                    display.sound(audience(), Sounds.BONBLOC_TICK);
+                }
+            }));
+        }
     }
 
     private void announceTurnToOthers() {
@@ -433,6 +442,8 @@ public final class TrouveBlocGame implements MiniGame {
             turnTimer.cancel();
             turnTimer = null;
         }
+        turnTicks.forEach(Ticker.Handle::cancel);
+        turnTicks.clear();
     }
 
     private void cancelAll() {
