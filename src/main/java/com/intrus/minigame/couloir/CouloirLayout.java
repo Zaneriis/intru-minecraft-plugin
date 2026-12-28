@@ -20,12 +20,12 @@ public final class CouloirLayout {
     /** Le sol de l'ensemble des sections ne doit pas dépasser ce nombre de blocs (copie et effondrement sur le thread principal). */
     public static final long MAX_CELLS = 500_000;
 
-    public record Row(int number, List<Spot> doors, Region section, Optional<Spot> panel) {}
+    public record Row(int number, List<Region> doors, Region section, Optional<Spot> panel) {}
 
     public record Layout(List<Row> rows, Region arrival, double standY) {}
 
     private static boolean complete(Arenas arenas, int row) {
-        return arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)) >= CouloirRules.DOORS_PER_ROW
+        return doors(arenas, row).size() >= CouloirRules.DOORS_PER_ROW
                 && arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirSection(row)) >= 2;
     }
 
@@ -67,22 +67,38 @@ public final class CouloirLayout {
         long cells = 0;
         for (int row = 1; row <= ArenaDefinitions.COULOIR_ROWS; row++) {
             String label = "Rangée " + row;
-            int doors = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row));
+            int doors = doors(arenas, row).size();
+            int doorCorners = 0;
+            for (int d = 1; d <= ArenaDefinitions.COULOIR_DOORS; d++) {
+                doorCorners += arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row, d));
+            }
             int corners = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirSection(row));
-            if (row > ArenaDefinitions.COULOIR_REQUIRED_ROWS && doors == 0 && corners == 0) {
+            if (row > ArenaDefinitions.COULOIR_REQUIRED_ROWS && doorCorners == 0 && corners == 0
+                    && arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirLegacyDoor(row)) == 0) {
                 continue;
             }
-            if (doors > 0 && doors < CouloirRules.DOORS_PER_ROW) {
-                issues.add(label + " : " + doors + "/" + CouloirRules.DOORS_PER_ROW + " portes posées, la rangée est ignorée.");
+            for (int d = 1; d <= ArenaDefinitions.COULOIR_DOORS; d++) {
+                int n = arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row, d));
+                if (n == 1) {
+                    issues.add(label + " : porte " + d + " : un seul coin posé, il en faut deux.");
+                } else if (n >= 2 && door(arenas, row, d).isEmpty()) {
+                    issues.add(label + " : porte " + d + " : les deux coins ne sont pas dans le même monde.");
+                }
+            }
+            if (arenas.count(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirLegacyDoor(row)) > 0) {
+                issues.add(label + " : anciennes portes (un seul point) ignorées : repose chaque porte avec ses deux coins.");
+            }
+            if (doorCorners > 0 && doors < CouloirRules.DOORS_PER_ROW) {
+                issues.add(label + " : " + doors + "/" + CouloirRules.DOORS_PER_ROW + " portes posées en entier, la rangée est ignorée.");
             }
             if (corners == 1) {
                 issues.add("Section " + row + " : un seul coin posé, il en faut deux.");
             }
-            List<Spot> spots = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row));
-            for (int i = 0; i < spots.size(); i++) {
-                for (int j = i + 1; j < spots.size(); j++) {
-                    if (spots.get(i).distanceSquared(spots.get(j)) < CouloirRules.MIN_DOOR_SPACING * CouloirRules.MIN_DOOR_SPACING) {
-                        issues.add(label + " : portes " + (i + 1) + " et " + (j + 1) + " à moins de " + CouloirRules.MIN_DOOR_SPACING + " blocs l'une de l'autre.");
+            List<Region> zones = doors(arenas, row);
+            for (int i = 0; i < zones.size(); i++) {
+                for (int j = i + 1; j < zones.size(); j++) {
+                    if (zones.get(i).intersects(zones.get(j))) {
+                        issues.add(label + " : les portes se chevauchent.");
                     }
                 }
             }
@@ -110,6 +126,24 @@ public final class CouloirLayout {
             }
         }
         return issues;
+    }
+
+    /** La porte {@code door} de la rangée {@code row} : deux coins posés dans le même monde, s'ils le sont. */
+    static Optional<Region> door(Arenas arenas, int row, int door) {
+        List<Spot> corners = arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row, door));
+        if (corners.size() < 2 || !corners.get(0).world().equals(corners.get(1).world())) {
+            return Optional.empty();
+        }
+        return Optional.of(Region.of(corners.get(0), corners.get(1)));
+    }
+
+    /** Les portes de la rangée {@code row} posées en entier, dans l'ordre (porte 1, 2, 3). */
+    static List<Region> doors(Arenas arenas, int row) {
+        List<Region> doors = new ArrayList<>();
+        for (int d = 1; d <= ArenaDefinitions.COULOIR_DOORS; d++) {
+            door(arenas, row, d).ifPresent(doors::add);
+        }
+        return doors;
     }
 
     /** Le décor de la rangée {@code row} (deux coins posés dans le même monde), s'il est posé. */
@@ -160,7 +194,7 @@ public final class CouloirLayout {
             if (section.isEmpty()) {
                 return Optional.empty();
             }
-            rows.add(new Row(row, arenas.spots(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(row)), section.get(),
+            rows.add(new Row(row, doors(arenas, row), section.get(),
                     arenas.first(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirPanel(row))));
         }
         double standY = corners.stream().mapToDouble(Spot::y).max().orElse(arrival.get().maxY() + 1);

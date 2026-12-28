@@ -45,7 +45,11 @@ module.exports = {
       let lines = (await ctx.cmd('verifier')).join(' | ');
       assert.match(lines, /✘ Le couloir des portes/, lines);
       for (let r = 0; r < 3; r++) {
-        for (const [x, y, z] of ROWS[r]) await ctx.placeAt(x, y, z, `point poser ${game} porte${r + 1}`);
+        // Chaque porte : deux coins (un en bas, l'autre trois blocs plus haut).
+        for (const [d, [x, y, z]] of ROWS[r].entries()) {
+          await ctx.placeAt(x, y, z, `point poser ${game} porte${r + 1}_${d + 1}_coin`);
+          await ctx.placeAt(x, y + 2, z, `point poser ${game} porte${r + 1}_${d + 1}_coin`);
+        }
         for (const [x, y, z] of SECTIONS[r]) await ctx.placeAt(x, y, z, `point poser ${game} section${r + 1}_coin`);
       }
       lines = (await ctx.cmd('verifier')).join(' | ');
@@ -130,7 +134,11 @@ module.exports = {
       for (const [x, y, z] of SPAWNS) await ctx.placeAt(x, y, z, `point retirer ${game} spawn`);
       await ctx.placeAt(...SPECTATOR, `point retirer ${game} spectateur`);
       for (let r = 0; r < 3; r++) {
-        for (const [x, y, z] of ROWS[r]) await ctx.placeAt(x, y, z, `point retirer ${game} porte${r + 1}`);
+        // Chaque porte : deux coins (un en bas, l'autre trois blocs plus haut).
+        for (const [d, [x, y, z]] of ROWS[r].entries()) {
+          await ctx.placeAt(x, y, z, `point retirer ${game} porte${r + 1}_${d + 1}_coin`);
+          await ctx.placeAt(x, y + 2, z, `point retirer ${game} porte${r + 1}_${d + 1}_coin`);
+        }
         for (const [x, y, z] of SECTIONS[r]) await ctx.placeAt(x, y, z, `point retirer ${game} section${r + 1}_coin`);
       }
       await ctx.placeAt(...ARRIVAL, `point retirer ${game} arrivee`);

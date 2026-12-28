@@ -121,8 +121,8 @@ public final class ArenaDefinitions {
     public static final String TIR_CIBLE_TRAPPE = "cible_trappe";
 
     /**
-     * Le couloir des portes : une plateforme de départ (les spawns) puis, pour chaque rangée, trois portes (un point
-     * posé sur le bloc au centre de chaque embrasure) et le sol de la section qui précède la rangée (deux coins,
+     * Le couloir des portes : une plateforme de départ (les spawns) puis, pour chaque rangée, trois portes (deux coins
+     * par porte, posés sur les blocs de deux coins opposés de l'embrasure) et le sol de la section qui précède la rangée (deux coins,
      * debout sur le sol à chaque coin ; la section 1 est la plateforme de départ). Un point d'arrivée récupère ceux qui
      * ont traversé la dernière rangée. Seules les trois premières rangées sont obligatoires : les suivantes servent
      * quand elles sont posées en entier (document : 10 rangées au plus, selon le nombre de joueurs).
@@ -134,8 +134,13 @@ public final class ArenaDefinitions {
     public static final int COULOIR_REQUIRED_ROWS = 3;
     public static final int COULOIR_DOORS = 3;
 
-    /** Les trois portes de la rangée {@code row} (de 1 à 10). */
-    public static String couloirDoor(int row) {
+    /** Les deux coins de la porte {@code door} (de 1 à 3) de la rangée {@code row} (de 1 à 10). */
+    public static String couloirDoor(int row, int door) {
+        return "porte" + row + "_" + door + "_coin";
+    }
+
+    /** Ancien format (un point par porte, avant les zones) : plus lu, mais signalé par le verify pour qu'on les repose. */
+    public static String couloirLegacyDoor(int row) {
         return "porte" + row;
     }
 
@@ -265,7 +270,9 @@ public final class ArenaDefinitions {
             types.add(PointType.block(COULOIR_ARRIVEE, "Arrivée : coin de la zone (bloc)", 2, false));
             for (int row = 1; row <= COULOIR_ROWS; row++) {
                 boolean optional = row > COULOIR_REQUIRED_ROWS;
-                types.add(PointType.block(couloirDoor(row), "Rangée " + row + " : porte (bloc au centre de l'embrasure)", COULOIR_DOORS, optional));
+                for (int door = 1; door <= COULOIR_DOORS; door++) {
+                    types.add(PointType.block(couloirDoor(row, door), "Rangée " + row + " : coin de la porte " + door + " (bloc en bas, puis bloc en haut de l'embrasure)", 2, optional));
+                }
                 types.add(PointType.block(couloirSection(row), "Section " + row + " : coin du sol", 2, optional));
                 types.add(PointType.block(couloirDecor(row), "Rangée " + row + " : coin du décor à retirer si la rangée n'est pas jouée (portes, murs ; un coin au sol, l'autre sur le bloc le plus haut ; facultatif)", 2, true));
                 types.add(new PointType(couloirPanel(row), "Rangée " + row + " : panneau « Rangée " + row + "/N » (centre du texte, pose-toi à hauteur d'yeux en regardant vers ceux qui le liront, optionnel : sinon il est au-dessus des portes)", 1, true));

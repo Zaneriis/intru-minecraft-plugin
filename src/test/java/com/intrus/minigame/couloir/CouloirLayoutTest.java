@@ -66,4 +66,40 @@ class CouloirLayoutTest {
         assertTrue(CouloirLayout.decor(arenas, 5).isPresent());
         assertTrue(CouloirLayout.decor(arenas, 4).isEmpty());
     }
+
+    @Test
+    void aDoorIsAZoneMadeOfTwoCornersAndTheRowNeedsThreeOfThem() {
+        Arenas arenas = new Arenas(dir);
+        String first = ArenaDefinitions.couloirDoor(1, 1);
+        assertEquals(2, ArenaDefinitions.type(ArenaDefinitions.COULOIR, first).orElseThrow().needed());
+        arenas.place(ArenaDefinitions.COULOIR, first, spot(10.5, -50, 10.5));
+        assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("Rangée 1") && i.contains("porte 1") && i.contains("un seul coin")));
+        arenas.place(ArenaDefinitions.COULOIR, first, spot(11.5, -48, 10.5));
+        Optional<Region> door = CouloirLayout.door(arenas, 1, 1);
+        assertTrue(door.isPresent());
+        assertEquals(2, door.get().sizeX());
+        assertEquals(3, door.get().sizeY());
+        assertEquals(1, door.get().sizeZ());
+        assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("1/3 portes")));
+        assertEquals(1, CouloirLayout.doors(arenas, 1).size());
+    }
+
+    @Test
+    void overlappingDoorsOfTheSameRowAreRefused() {
+        Arenas arenas = new Arenas(dir);
+        for (int d = 1; d <= 2; d++) {
+            arenas.place(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(2, d), spot(10.5 + d, -50, 10.5));
+            arenas.place(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDoor(2, d), spot(11.5 + d, -48, 10.5));
+        }
+        assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("Rangée 2") && i.contains("chevauchent")));
+    }
+
+    @Test
+    void oldSinglePointDoorsAreReportedSoTheyGetPlacedAgain() throws java.io.IOException {
+        com.intrus.arena.ArenaData old = new com.intrus.arena.ArenaData();
+        old.add(ArenaDefinitions.couloirLegacyDoor(1), spot(10.5, -50, 10.5));
+        com.intrus.arena.ArenaStore.save(dir, ArenaDefinitions.COULOIR, old);
+        Arenas arenas = new Arenas(dir);
+        assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("Rangée 1") && i.contains("anciennes portes")));
+    }
 }
