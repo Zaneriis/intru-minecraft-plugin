@@ -29,6 +29,12 @@ public interface EscalierField {
     /** Protège les joueurs (invulnérables, rien à casser, poser, jeter) dès les règles. Peut être appelé plusieurs fois. */
     void prepare(List<UUID> players);
 
+    /**
+     * Met le monde de l'épreuve à minuit. Appelé à l'arrivée puis à chaque sondage : le temps qui passe ne ramène pas
+     * le jour pendant l'épreuve. {@link #cleanup()} remet midi.
+     */
+    void night();
+
     /** Monte le panneau vide pour ces joueurs (une colonne chacun, dans l'ordre), les têtes et les pseudos colorés. */
     void build(List<UUID> players);
 

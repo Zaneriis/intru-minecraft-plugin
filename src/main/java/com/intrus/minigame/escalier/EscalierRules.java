@@ -42,6 +42,11 @@ public final class EscalierRules {
     /** La tête reste grossie ce temps après la montée. */
     public static final long HEAD_POP_TICKS = 10;
 
+    /** Minuit pendant l'épreuve (heure du jeu en ticks), midi une fois finie. */
+    public static final long NIGHT_TIME = 18000;
+
+    public static final long NOON_TIME = 6000;
+
     /** Pause entre la fin d'une montée et le tour suivant. */
     public static final long NEXT_ROUND_TICKS = 30;
 
@@ -64,7 +69,7 @@ public final class EscalierRules {
     public enum Reason {
         /** Personne n'a choisi. */
         NO_CHOICE,
-        /** Tous les choix sont identiques : il n'y a pas de minorité. */
+        /** Un seul groupe non vide (tous les choix sont identiques) : ce groupe est la seule minorité non nulle et avance. */
         SAME,
         /** Les trois groupes ont la même taille. */
         ALL_EQUAL,
@@ -84,7 +89,7 @@ public final class EscalierRules {
 
     /**
      * Applique la règle : le plus petit groupe non vide avance de sa valeur. Deux groupes à égalité pour la minorité
-     * avancent tous les deux ; trois groupes égaux, un seul groupe ou aucun choix : personne n'avance.
+     * avancent tous les deux ; trois groupes égaux ou aucun choix : personne n'avance. Un seul groupe non vide (0, 0 et 1) : il avance, les groupes vides ne comptent jamais.
      */
     public static Outcome resolve(Collection<Integer> picks) {
         Map<Integer, Integer> counts = new LinkedHashMap<>();
@@ -104,7 +109,7 @@ public final class EscalierRules {
             return new Outcome(counts, Set.of(), Reason.NO_CHOICE);
         }
         if (filled.size() == 1) {
-            return new Outcome(counts, Set.of(), Reason.SAME);
+            return new Outcome(counts, Set.of(filled.get(0)), Reason.SAME);
         }
         int min = Integer.MAX_VALUE;
         int max = 0;

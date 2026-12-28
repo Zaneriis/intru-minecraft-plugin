@@ -56,6 +56,7 @@ public final class EscalierGame implements MiniGame {
     public void prepare(MiniGameContext context) {
         this.ctx = context;
         field.prepare(new ArrayList<>(context.participants()));
+        field.night();
     }
 
     @Override
@@ -178,7 +179,7 @@ public final class EscalierGame implements MiniGame {
             }
         }
         for (UUID id : active) {
-            if (outcome.reason() == EscalierRules.Reason.ALL_EQUAL || outcome.reason() == EscalierRules.Reason.SAME) {
+            if (outcome.reason() == EscalierRules.Reason.ALL_EQUAL) {
                 display.title(List.of(id), MessageKind.ALERT, "Égalité : personne n'avance", detail);
             } else if (gains.containsKey(id)) {
                 display.title(List.of(id), MessageKind.SUCCESS, "+" + EscalierRules.stepsLabel(gains.get(id)), detail);
@@ -323,6 +324,7 @@ public final class EscalierGame implements MiniGame {
             endGame();
             return;
         }
+        field.night();
         refreshIntrus();
     }
 

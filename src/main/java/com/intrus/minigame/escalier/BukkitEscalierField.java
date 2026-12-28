@@ -88,6 +88,8 @@ public final class BukkitEscalierField implements EscalierField, Listener {
     private final Map<String, String> originalTeams = new HashMap<>();
     private final Map<UUID, ItemStack[]> savedItems = new HashMap<>();
     private final Set<UUID> locked = new HashSet<>();
+    /** Les mondes passés à minuit : remis à midi à la fin. */
+    private final Map<UUID, World> nightWorlds = new HashMap<>();
     private final Set<UUID> invulnerable = new HashSet<>();
     private BiConsumer<UUID, Integer> handler = (id, value) -> {};
 
@@ -154,7 +156,13 @@ public final class BukkitEscalierField implements EscalierField, Listener {
             player.setInvulnerable(true);
             invulnerable.add(id);
             locked.add(id);
+            nightWorlds.putIfAbsent(player.getWorld().getUID(), player.getWorld());
         }
+    }
+
+    @Override
+    public void night() {
+        nightWorlds.values().forEach(w -> w.setTime(EscalierRules.NIGHT_TIME));
     }
 
     @Override
@@ -427,6 +435,8 @@ public final class BukkitEscalierField implements EscalierField, Listener {
             saved.forEach((pos, data) -> world.getBlockAt(pos.x(), pos.y(), pos.z()).setBlockData(data, false));
         }
         saved.clear();
+        nightWorlds.values().forEach(w -> w.setTime(EscalierRules.NOON_TIME));
+        nightWorlds.clear();
         columns.clear();
         invulnerable.clear();
         locked.clear();
