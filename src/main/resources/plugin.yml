@@ -10,6 +10,10 @@ commands:
   intrus:
     description: Commandes du mode « L'intrus »
     usage: /intrus <start|stop|skip|status|liste|verifier|point|setup|tester|spectateur|joueur|force|setintrus|config>
+  couloirtest:
+    description: TEMPORAIRE, tester les animations du Couloir hors partie
+    usage: /couloirtest <setup|anim|indice|fissure|effondrement|course|arrivee|spectateur|fin|aide>
+    permission: intrus.admin
 
 permissions:
   intrus.admin:

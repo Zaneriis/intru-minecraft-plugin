@@ -130,6 +130,13 @@ public class IntrusPlugin extends JavaPlugin {
                 false,
                 () -> new CouloirGame(couloirField, display, new Random())));
         getServer().getPluginManager().registerEvents(couloirField, this);
+        // TEMPORAIRE : /couloirtest (à supprimer avec CouloirTestCommand et l'entrée de plugin.yml)
+        PluginCommand couloirTest = getCommand("couloirtest");
+        if (couloirTest != null) {
+            com.intrus.command.CouloirTestCommand tester = new com.intrus.command.CouloirTestCommand(this, couloirField, display);
+            couloirTest.setExecutor(tester);
+            couloirTest.setTabCompleter(tester);
+        }
         com.intrus.minigame.trouvebloc.BukkitTrouveBlocField trouveField =
                 new com.intrus.minigame.trouvebloc.BukkitTrouveBlocField(arenas);
         registry.register(new MiniGameRegistry.Entry(
