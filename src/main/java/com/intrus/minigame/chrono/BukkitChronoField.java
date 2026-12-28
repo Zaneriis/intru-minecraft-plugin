@@ -25,6 +25,8 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Lightable;
 import org.bukkit.block.data.type.Switch;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Mannequin;
@@ -264,6 +266,31 @@ public final class BukkitChronoField implements ChronoField, Listener {
         if (block.getBlockData() instanceof Switch lever && lever.isPowered() != powered) {
             lever.setPowered(powered);
             block.setBlockData(lever, true); // avec mise à jour : le levier alimente la redstone autour (lampes, etc.)
+            refreshLamps(block, lever);
+        }
+    }
+
+    /**
+     * Le levier alimente surtout le bloc qui le porte, dont les voisins (lampes) ne sont pas prévenus par un simple
+     * changement de données : on remet à jour à la main les lampes autour du levier et de son support.
+     */
+    private static void refreshLamps(Block lever, Switch data) {
+        Block support = switch (data.getAttachedFace()) {
+            case FLOOR -> lever.getRelative(BlockFace.DOWN);
+            case CEILING -> lever.getRelative(BlockFace.UP);
+            default -> lever.getRelative(data.getFacing().getOppositeFace());
+        };
+        for (Block center : new Block[] {lever, support}) {
+            for (BlockFace face : new BlockFace[] {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
+                Block near = center.getRelative(face);
+                if (near.getType() == Material.REDSTONE_LAMP && near.getBlockData() instanceof Lightable lamp) {
+                    boolean lit = near.isBlockIndirectlyPowered();
+                    if (lamp.isLit() != lit) {
+                        lamp.setLit(lit);
+                        near.setBlockData(lamp, false);
+                    }
+                }
+            }
         }
     }
 
