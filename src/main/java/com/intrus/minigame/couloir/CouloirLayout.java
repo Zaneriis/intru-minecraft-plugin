@@ -101,8 +101,6 @@ public final class CouloirLayout {
             issues.add("Arrivée : un seul coin posé, il en faut deux.");
         } else if (arrival.size() >= 2 && arrivalZone(arrival).isEmpty()) {
             issues.add("Arrivée : les deux coins ne sont pas dans le même monde.");
-        } else if (arrival.size() >= 2 && Math.floor(arrival.get(0).y()) != Math.floor(arrival.get(1).y())) {
-            issues.add("Arrivée : les deux coins sont à des hauteurs différentes, les joueurs apparaîtront à la hauteur du plus haut (pose une zone plate).");
         }
         int usable = usableRows(arenas);
         for (int row = usable + 2; row <= ArenaDefinitions.COULOIR_ROWS; row++) {

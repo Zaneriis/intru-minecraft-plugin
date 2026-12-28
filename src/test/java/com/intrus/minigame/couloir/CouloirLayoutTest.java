@@ -49,6 +49,16 @@ class CouloirLayoutTest {
     }
 
     @Test
+    void arrivalCornersAtDifferentHeightsDoNotBlockTheArena() {
+        Arenas arenas = new Arenas(dir);
+        arenas.place(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE, spot(500.5, -50, 535.5));
+        assertTrue(CouloirLayout.issues(arenas).stream().anyMatch(i -> i.contains("un seul coin")));
+        arenas.place(ArenaDefinitions.COULOIR, ArenaDefinitions.COULOIR_ARRIVEE, spot(506.5, -46, 540.5));
+        assertTrue(CouloirLayout.issues(arenas).isEmpty(), "une zone en pente reste jouable : on court jusqu'à elle");
+        assertTrue(CouloirLayout.arrivalReady(arenas));
+    }
+
+    @Test
     void decorsOfDifferentRowsAreKeptApart() {
         Arenas arenas = new Arenas(dir);
         arenas.place(ArenaDefinitions.COULOIR, ArenaDefinitions.couloirDecor(5), spot(10.5, -50, 10.5));
